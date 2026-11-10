@@ -1,0 +1,24 @@
+﻿codigo_pcge,descripcion_resumida,uso_propuesto,preparacion_para_imputar,presupuesto_esencial
+101,Caja,Operación,Base; definir detalle propio,N
+1041,Banca operativa,Operación,Base; definir detalle propio,N
+1212,Cobros documentados,Operación,Base; definir detalle propio,N
+20111,Stock adquirido al costo,Operación,Detalle base disponible,N
+40111,IGV propio,Operación,Detalle base disponible,N
+4212,Deuda documentada a proveedores,Operación,Base; definir detalle propio,N
+6011,Compra de stock,Operación,Base; definir detalle propio,N
+6111,Variación del stock,Operación,Base; definir detalle propio,N
+69121,Costo local a terceros,Operación,Detalle base disponible,N
+7012,Ingreso por venta local,Operación,Base; definir detalle propio,N
+4111,Nómina pendiente,Personal,Base; definir detalle propio,N
+6211,Sueldos del personal,Presupuesto,Base; definir detalle propio,S
+63111,Transporte de carga,Presupuesto,Detalle base disponible,N
+6352,Arrendamiento de locales,Presupuesto,Base; definir detalle propio,S
+6361,Consumo eléctrico,Presupuesto,Base; definir detalle propio,S
+6363,Consumo de agua,Presupuesto,Base; definir detalle propio,N
+6365,Conectividad de internet,Presupuesto,Base; definir detalle propio,N
+6371,Promoción publicitaria,Presupuesto,Base; definir detalle propio,N
+33611,Equipos informáticos al costo,Activos,Detalle base disponible,N
+39527,Depreciación acumulada de equipos diversos,Activos,Detalle base disponible,N
+68415,Gasto por depreciar equipos diversos,Activos,Detalle base disponible,N
+676,Pérdida cambiaria,Moneda extranjera,Base; definir detalle propio,N
+776,Ganancia cambiaria,Moneda extranjera,Base; definir detalle propio,N

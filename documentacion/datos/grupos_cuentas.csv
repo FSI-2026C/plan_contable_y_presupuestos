@@ -1,0 +1,5 @@
+﻿codigo_grupo,descripcion_resumida,origen,detalle_de_referencia,condicion
+12,Cobros comerciales a terceros,PCGE,1212,Agrupadora
+60,Compras,PCGE,6011,Agrupadora
+61,Variación de inventarios,PCGE,6111,Agrupadora
+90,Rama interna de costos,Configuración empresarial del elemento 9,,No habilitada para imputación hasta validar detalle

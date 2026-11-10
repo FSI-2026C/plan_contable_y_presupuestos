@@ -1,0 +1,20 @@
+name: Funcionalidad
+description: Proponer un cambio verificable sin asignación automática.
+body:
+  - type: textarea
+    id: necesidad
+    attributes:
+      label: Necesidad y alcance
+    validations:
+      required: true
+  - type: textarea
+    id: aceptacion
+    attributes:
+      label: Criterios de aceptación
+      description: Describir resultados observables.
+    validations:
+      required: true
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Verificación y dependencias

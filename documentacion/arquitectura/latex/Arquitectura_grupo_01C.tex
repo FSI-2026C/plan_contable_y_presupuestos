@@ -1,0 +1,625 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\pdfglyphtounicode{dotlessi}{0069}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor,titlesec}
+\definecolor{unsa}{HTML}{7D0B14}
+\titleformat{\section}{\normalfont\normalsize\bfseries\color{unsa}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\color{unsa}}{\thesubsection.}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{unsa}}{\thesubsubsection.}{0.6em}{}
+\pdfinfoomitdate=1
+\usepackage{booktabs,tabularx,longtable,array}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{enumitem}
+\usepackage{needspace,tocloft}
+\setlength{\cftsecnumwidth}{2.4em}
+\renewcommand{\cfttoctitlefont}{\normalsize\bfseries\color{unsa}}
+\usepackage{listings}
+\usepackage{microtype}
+\microtypesetup{expansion=false}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\normalsize\color{unsa} Arquitectura del módulo I}
+\fancyhead[R]{\normalsize\color{unsa} Grupo 01C}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{1.2em}
+\linespread{1.08}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\setlist[itemize]{topsep=3pt,itemsep=3pt,leftmargin=*}
+\setlist[enumerate]{topsep=3pt,itemsep=3pt,leftmargin=*}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
+ keepspaces=true,frame=single,showstringspaces=false,aboveskip=8pt,belowskip=8pt}
+\hypersetup{pdftitle={Arquitectura del modulo I: Estructura y planificacion contable},pdfauthor={Grupo 01C}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+{\normalsize\bfseries\color{unsa} UNIVERSIDAD NACIONAL DE SAN AGUSTÍN\\DE AREQUIPA\par}
+\vspace{0.25cm}
+{\normalsize Facultad de Ingeniería de Producción y Servicios\\
+Escuela Profesional de Ingeniería de Sistemas\par}
+\vspace{0.55cm}
+\includegraphics[height=3.7cm]{assets/logo_unsa.jpg}\par
+\vspace{0.5cm}
+{\normalsize\bfseries\color{unsa} Propuesta de arquitectura tecnológica\par}
+\vspace{0.2cm}
+{\normalsize\bfseries\color{unsa} Módulo I: Estructura y planificación contable\par}
+{\normalsize Tribu de Finanzas --- Grupo 01C\par}
+\vspace{0.45cm}
+\textbf{Asignatura:} Fundamentos de Sistemas de Información\\
+\textbf{Docente:} Juan Carlos Juarez Bueno
+\vspace{0.5cm}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}Y L{4.2cm}@{}}
+\toprule
+\textbf{Integrante} & \textbf{Rol} \\
+\midrule
+Schreiber Landeo Diego Hans & Scrum Master \\
+Aliaga Chaiña Sandra Gabriela & Product Owner \\
+Ayque Puraca, Tania Luz & Backend \\
+Ramirez Ccahuana Max Edu & Frontend \\
+Quispe Bedregal Joaquín Alejandro & QA / Pruebas \\
+Rojas Condori Fabiana Paola & Arquitectura \\
+Choque Sánchez Alejandra Camila & DevOps \\
+Condori Catunta Joselin Sharon & Patrones de diseño \\
+\bottomrule
+\end{tabularx}}
+\vfill
+Arequipa --- Perú
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+{\small\setlength{\parskip}{0pt}\linespread{1}\selectfont
+\tableofcontents}
+\newpage
+
+\Needspace{7\baselineskip}
+\section{Objetivo y alcance del módulo}
+La propuesta define la arquitectura del módulo I para administrar el catálogo base PCGE, los planes y cuentas de cada empresa, las dimensiones contables y el presupuesto maestro. El primer incremento se limita al CRUD de cuentas: registrar, consultar, modificar e inactivar. El diseño utiliza Python con Django REST Framework (DRF), React con Vite y TypeScript, PostgreSQL y Tailwind CSS, conforme al stack comunicado para el proyecto.
+
+Se busca una solución con controles de acceso verificables, capacidad de crecimiento y un esfuerzo de implementación razonable para ocho integrantes. La coordinación con el resto de equipos tiene como finalidad alcanzar un consenso sobre el stack, los contratos de intercambio y las responsabilidades de los maestros compartidos. Los acuerdos de integración que requieren definición conjunta se mantienen identificados.
+
+La arquitectura cubre los tres componentes asignados: cuentas, segmentación y presupuesto. El alcance funcional esencial se limita a cuentas por empresa y plan, centros de costo, presupuesto anual con asignación mensual y aprobación simple. Incluye un recorrido real con los módulos II y III. Las funciones avanzadas se conservan como evolución, sin convertirlas en condiciones de la entrega esencial.
+
+\subsection{Primer incremento y evolución funcional}
+\begin{itemize}
+\item \textbf{Primer incremento:} mantenimiento de cuentas por empresa y plan, búsqueda, filtros, validaciones de jerarquía, vigencia y baja lógica; contrato OpenAPI y recorrido web.
+\item \textbf{Prerrequisitos:} empresa de prueba autorizada, plan, nodos PCGE y tipos de plan previamente cargados. Son consultas o semillas controladas para este incremento.
+\item \textbf{Entregables esenciales posteriores al CRUD:} centros de costo y habilitación por cuenta; presupuesto en PEN con techos anuales y asignaciones mensuales; aprobación simple y comparación básica con ejecución de 02C.
+\item \textbf{Ampliaciones opcionales:} auxiliares, conversión monetaria, reformulación asistida, reportes avanzados e intercambios de cierre por lotes.
+\item \textbf{Dependencias:} el Motor Contable controla asientos, reglas ejecutables y periodos; el Módulo III administra tesorería y reportabilidad. 01C no crea otro libro diario ni saldos paralelos.
+\end{itemize}
+
+\Needspace{7\baselineskip}
+\section{Decisión arquitectónica y tecnologías}
+\subsection{Backend modular y tres capas de ejecución}
+Se propone una aplicación Django organizada por responsabilidades dentro del módulo. La interfaz React consume su API HTTP y PostgreSQL almacena los datos. Se mantiene la separación entre presentación, aplicación y persistencia, sin introducir microservicios para cada maestro.
+
+El módulo publica contratos REST para los demás equipos. Su integración no presupone una base compartida: si el ERP consolida las apps en un solo proyecto, podrán utilizar servicios internos y relaciones acordadas; si los equipos despliegan APIs separadas, se conservarán referencias externas y límites de propiedad. La topología conjunta debe confirmarse con arquitectura.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+ box/.style={draw,align=center,text width=3.7cm,minimum height=1.65cm,inner sep=6pt,font=\small},
+ arr/.style={-{Latex[length=2mm]},thick},node distance=0.85cm]
+\node[box] (ui) {\textbf{Presentación}\\React + Vite\\TypeScript + Tailwind};
+\node[box,right=of ui] (api) {\textbf{Aplicación}\\Django REST Framework\\Servicios del módulo};
+\node[box,right=of api] (db) {\textbf{Persistencia}\\ORM y migraciones\\PostgreSQL};
+\draw[arr] (ui) -- node[above,font=\scriptsize]{JSON} (api);
+\draw[arr] (api) -- node[above,font=\scriptsize]{SQL} (db);
+\node[draw,align=center,below=0.85cm of api,text width=4.8cm,inner sep=6pt,font=\small] (contract) {Contrato OpenAPI\\Documentación y tipos de cliente};
+\draw[arr] (api) -- (contract);
+\end{tikzpicture}
+\caption{Capas del módulo y contrato compartido con sus consumidores.}
+\end{figure}
+
+\subsection{Justificación del stack definido}
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}L{3.5cm}Y@{}}
+\toprule
+\textbf{Tecnología} & \textbf{Aplicación concreta en 01C} \\
+\midrule
+Python + Django + DRF & ORM, migraciones y autenticación como base; serializers y vistas REST para el CRUD; servicios para reglas contables. \\
+PostgreSQL & Claves y restricciones, transacciones y NUMERIC(18,2) para el presupuesto. \\
+React + Vite + TypeScript & Componentes para tablas y formularios; desarrollo local y compilación; tipos de solicitudes y respuestas derivados del contrato. \\
+Tailwind CSS & Escala visual común para formularios, tablas y estados; sin introducir una segunda biblioteca de componentes por defecto. \\
+\bottomrule
+\end{tabularx}
+\caption{Relación entre las tecnologías y las necesidades del módulo.}
+\end{table}
+
+Se mantendrá un conjunto acotado de dependencias. Las versiones de las dependencias deben fijarse y comprobarse conjuntamente antes de crear la estructura inicial del proyecto. Compartir Python o PostgreSQL con otro ERP tampoco implica compatibilidad directa con su modelo de datos.
+
+\Needspace{7\baselineskip}
+\section{Contrato entre backend y frontend: OpenAPI}
+\subsection{Por qué Django no reemplaza el contrato}
+OpenAPI es una especificación para describir una API HTTP: rutas, parámetros, esquemas de entrada y salida, autenticación y respuestas. No ejecuta endpoints ni reemplaza DRF o React. Swagger UI es una interfaz para consultar y probar ese contrato; OpenAPI es el documento que interpreta.
+
+Django aporta funcionalidades del servidor y DRF construye la API. Ninguno genera por sí solo los tipos que necesita React. Se propone \textbf{DRF + drf-spectacular + OpenAPI + openapi-typescript}, con \textbf{openapi-fetch} como cliente tipado. DRF recomienda drf-spectacular como reemplazo de su generador de esquemas incorporado, que está deprecado.
+
+\subsection{Alternativas consideradas}
+{\small
+\begin{longtable}{@{}L{0.22\linewidth}L{0.35\linewidth}L{0.38\linewidth}@{}}
+\toprule
+\textbf{Alternativa} & \textbf{Ventaja para el equipo} & \textbf{Costo o límite y decisión} \\
+\midrule\endhead
+REST y tipos manuales & Pocas dependencias y arranque inmediato del primer formulario. & Exige sincronizar manualmente TypeScript, serializers y documentación. Útil para una prueba corta; no se propone como contrato compartido. \\
+REST + OpenAPI y tipos generados & Documenta el API y permite derivar los tipos del cliente desde el mismo esquema. & Requiere configurar el generador y revisar el contrato en cada cambio. Se selecciona por facilitar el trabajo paralelo backend/frontend. \\
+GraphQL & Permite consultas tipadas en las que el cliente selecciona campos. & Requiere otro esquema y resolvers, junto con reglas de autorización y control del costo de consultas. No se justifica para un CRUD y consumidores REST ya propuestos. \\
+Plantillas de Django & Reduce el intercambio de datos tipados si el servidor renderiza las páginas. & Cambia la separación de interfaz y el stack React establecido. No se selecciona para este proyecto. \\
+\bottomrule
+\end{longtable}}
+
+La elección de OpenAPI responde a consistencia y coordinación, no a una promesa de que acelere las consultas SQL. Tampoco sustituye la validación de seguridad o de negocio. No se requiere Axios además de openapi-fetch para el mismo recorrido; se mantendrá un único cliente común.
+
+\subsection{Flujo de trabajo propuesto}
+\begin{enumerate}
+\item Backend y frontend acuerdan campos, estados, códigos de error y ejemplos a partir del diccionario. Se separan las representaciones de creación, lectura y modificación parcial.
+\item Backend implementa serializers y vistas; drf-spectacular obtiene el esquema y se complementan las acciones o errores que no puedan inferirse automáticamente.
+\item Se exporta y valida \code{documentacion/contratos/openapi.yaml}. Se usa inicialmente OpenAPI 3.0.3 como formato de intercambio compatible con las herramientas seleccionadas, sin afirmar que sea la última edición de la especificación.
+\item Frontend genera \code{esquema.d.ts} con openapi-typescript y utiliza los tipos con openapi-fetch. Se evita editar manualmente el archivo generado.
+\item En cada cambio se vuelve a generar el esquema y el cliente, se revisa su diferencia y se comprueba que TypeScript y los casos de API sigan siendo válidos.
+\end{enumerate}
+
+Los tipos generados actúan durante la compilación: no verifican automáticamente que un servidor externo responda datos válidos en ejecución. Esa garantía exige pruebas de contrato y validación del backend; la validación adicional en ejecución se incorpora donde exista una entrada externa que la necesite.
+
+Los siguientes comandos documentan el procedimiento futuro. No acreditan que el backend exista ni que el contrato haya sido generado en esta entrega:
+\par\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+# Desde backend/
+python manage.py spectacular --file ../documentacion/contratos/openapi.yaml \
+  --validate --fail-on-warn
+
+# Desde frontend/, con dependencias locales instaladas
+npx openapi-typescript ../documentacion/contratos/openapi.yaml \
+  -o src/compartido/api/esquema.d.ts
+\end{lstlisting}
+\end{minipage}
+
+El flujo de calidad incluye validar el esquema y atender sus advertencias; la opción \code{COMPONENT_SPLIT_REQUEST} ayuda a representar de forma separada entradas y salidas. Se incluirán pruebas que comparen respuestas reales con el contrato: regenerar tipos no detecta por sí solo todos los cambios incompatibles.
+
+\Needspace{24\baselineskip}
+\Needspace{7\baselineskip}
+\section{Organización interna y patrones de diseño}
+\Needspace{21\baselineskip}
+\subsection{Estructura inicial}
+Los identificadores de negocio y el nombre de la aplicación se escribirán en español, sin tildes ni espacios. Se conservará la organización convencional del proyecto Django y los nombres técnicos de sus archivos y carpetas. En Python se utilizará \code{snake_case}, por ejemplo \code{crear_cuenta}; las clases utilizarán nombres como \code{CuentaContable}. TypeScript seguirá sus convenciones con nombres en español, como \code{consultarCuenta}. Los campos JSON y rutas del módulo también se definirán en español.
+
+Los nombres de bibliotecas, opciones de configuración, cabeceras HTTP y archivos convencionales de Django, como \code{models.py}, \code{serializers.py}, \code{views.py}, \code{urls.py} y \code{migrations/}, conservarán su escritura técnica original. Los módulos de organización services.py y selectors.py también mantienen nombres convencionales; las funciones propias dentro de ellos se nombrarán en español.
+
+\par\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+trabajo_final/
+  backend/
+    manage.py
+    config/
+      __init__.py  settings.py
+      urls.py  asgi.py  wsgi.py
+    apps/estructura_contable/
+      __init__.py  apps.py  admin.py
+      models.py  serializers.py
+      views.py  urls.py
+      services.py  selectors.py
+      integrations/  migrations/  tests/
+  frontend/src/
+    modulos/estructura_contable/
+      paginas/  componentes/  api/
+    compartido/api/
+      cliente.ts
+      esquema.d.ts
+  documentacion/contratos/
+    openapi.yaml
+\end{lstlisting}
+\end{minipage}
+
+
+Las vistas coordinan HTTP y permisos; los serializers validan estructura; los servicios aplican escrituras y reglas; el archivo selectors.py concentra las lecturas filtradas; el ORM accede a PostgreSQL. No se añade una clase de repositorio por tabla que repita operaciones ya disponibles en Django.
+
+\subsection{Patrones con una finalidad concreta}
+\begin{itemize}
+\item \textbf{Capa de servicios:} concentra alta, modificación y baja para que API y administración no apliquen reglas diferentes. Los casos de negocio se prueban desde esta capa.
+\item \textbf{Adaptador:} aísla la consulta a identidad, uso de cuentas en 02C y catálogos compartidos. Una respuesta simulada de desarrollo puede sustituirse por la integración acordada.
+\item \textbf{Representaciones de transferencia:} serializers y esquemas OpenAPI separan el JSON público de los modelos internos; un UUID técnico no reemplaza el código contable visible.
+\item \textbf{Composición de componentes:} React reutiliza listado, formulario y manejo de estados. Los permisos efectivos continúan verificándose en el servidor.
+\end{itemize}
+El Transactional Outbox de Distribución es relevante para su publicación de eventos; no se incorpora al CRUD de cuentas sin un requisito de entrega durable. Si más adelante 01C debe publicar cambios con reintentos garantizados, se evaluará y se ampliará el diccionario antes de implementarlo.
+
+\Needspace{7\baselineskip}
+\section{Persistencia y coherencia con el diccionario}
+
+\subsection{Estándar contable y codificación adoptada}
+El catálogo se basa en el \textbf{Plan Contable General Empresarial Modificado 2019 (PCGE)}, aprobado por la Resolución CNC N.\textsuperscript{o} 002-2019-EF/30 y publicado por el MEF. El tipo de plan se identifica con \textbf{01} en la Tabla 17 de SUNAT; este identificador no es el código de una cuenta ni el identificador del plan de una empresa.
+
+La jerarquía base utiliza elemento, cuenta, subcuenta, divisionaria y subdivisionaria, con uno a cinco dígitos. El PCGE admite detalle adicional empresarial que preserve su estructura. El desarrollo de cuentas o subcuentas oficiales no previstas está sujeto al procedimiento correspondiente; el CRUD no habilita a inventar libremente códigos oficiales.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}L{2cm}Y@{}}
+\toprule
+\textbf{Nivel} & \textbf{Dígitos} & \textbf{Ejemplo de rama} \\
+\midrule
+Elemento & 1 & 2 \\
+Cuenta & 2 & 20 \\
+Subcuenta & 3 & 201 \\
+Divisionaria & 4 & 2011 \\
+Subdivisionaria & 5 & 20111 \\
+Detalle propio & Adicionales & 20111001: ampliación interna de ejemplo, no código oficial independiente. \\
+\bottomrule
+\end{tabularx}
+\caption{Separación entre la jerarquía del PCGE y el detalle propio de una empresa.}
+\end{table}
+
+\textbf{Regla de identificación definida por 01C:} cada cuenta operativa tiene un UUID técnico y un código contable de texto, con hasta 24 dígitos y unicidad por empresa y plan. El máximo se adopta para compatibilidad con el campo de cuenta del formato PLE 5.3; no exige completar 24 posiciones. El UUID se genera en el backend y no se escribe como parte del código visible.
+
+Empresa y centro de costo permanecen en campos separados del código de cuenta. La estructura admite un auxiliar opcional para una ampliación posterior; en la entrega esencial se utiliza sin auxiliar. La combinación para presentación se arma con esas referencias; no se introduce dentro del código de cuenta. La clasificación por elemento tampoco determina automáticamente si una cuenta admite movimientos o si puede recibir presupuesto.
+
+\subsection{Grupos de cuentas 12, 60, 61 y 90}
+El catálogo debe mostrar tanto las cuentas agrupadoras como sus detalles. Los códigos 1212, 6011 y 6111 se entienden dentro de las ramas 12, 60 y 61, respectivamente; mostrar solo el último nivel dificulta comprender su función.
+
+{\small
+\begin{longtable}{@{}L{0.12\linewidth}L{0.33\linewidth}L{0.50\linewidth}@{}}
+\toprule
+\textbf{Cuenta} & \textbf{Significado} & \textbf{Aplicación en el módulo} \\
+\midrule\endhead
+12 & Cuentas por cobrar comerciales a terceros. & Agrupa documentos pendientes de cobro. Rama de ejemplo: 12--121--1212; no representa dinero disponible en caja o banco. \\
+60 & Compras. & Clasifica adquisiciones por su naturaleza. Rama de mercaderías: 60--601--6011. \\
+61 & Variación de inventarios. & Interviene en la transferencia de compras al inventario y sus variaciones. Rama de mercaderías: 61--611--6111; se distingue de la compra y del costo de venta. \\
+90 & Rama interna de costos del elemento 9. & Se admite como configuración del plan empresarial para el criterio del curso. Su denominación y detalle se validan antes de imputar; no se presenta como una cuenta universal con nombre fijo en el catálogo oficial. \\
+\bottomrule
+\end{longtable}}
+
+\textbf{Relación entre 60 y 61:} una compra de mercadería puede registrar su naturaleza en 60 y su obligación en 42; la incorporación al inventario utiliza 20 y 61 conforme a la regla contable aplicable. El Motor Contable define y ejecuta esos asientos. 01C proporciona las cuentas y su jerarquía; no calcula el kardex ni duplica las operaciones de Compras o Almacén.
+
+\textbf{Tratamiento de 90:} el PCGE deja el desarrollo analítico del elemento 9 a las necesidades de la entidad. 01C permitirá configurar 90 como rama propia vinculada a ese elemento, sin asignarle una denominación oficial inventada ni confundirla con un centro de costo. Si se incorpora una contabilización por destino, su regla se coordina con II. El presupuesto esencial conserva las cuentas de gasto definidas y no suma el mismo importe otra vez en 90.
+
+Estos cuatro grupos se incluyen en la explicación y en la estructura que puede mantener el CRUD. La entrega esencial no exige implementar un sistema de costos adicional ni todas sus reglas de distribución.
+
+\subsection{Catálogo inicial para el ERP comercial}
+Se propone la siguiente selección para los flujos comerciales y administrativos del proyecto. Las descripciones están resumidas para explicar su uso; el catálogo base conservará la denominación oficial al cargarse. No constituye el PCGE completo ni obliga a habilitar todas las cuentas para cada empresa. Se agregarán los ancestros de cada rama y las cuentas adicionales que requieran las operaciones confirmadas por el Product Owner.
+
+{\small
+\begin{longtable}{@{}L{0.12\linewidth}L{0.40\linewidth}L{0.17\linewidth}L{0.25\linewidth}@{}}
+\toprule
+\textbf{Base\newline PCGE} & \textbf{Finalidad resumida} & \textbf{Uso previsto} & \textbf{Preparación} \\
+\midrule\endhead
+101 & Caja & Operación & Base; definir detalle propio \\
+1041 & Banca operativa & Operación & Base; definir detalle propio \\
+1212 & Cobros documentados & Operación & Base; definir detalle propio \\
+20111 & Stock adquirido al costo & Operación & Detalle base disponible \\
+40111 & IGV propio & Operación & Detalle base disponible \\
+4212 & Deuda documentada a proveedores & Operación & Base; definir detalle propio \\
+6011 & Compra de stock & Operación & Base; definir detalle propio \\
+6111 & Variación del stock & Operación & Base; definir detalle propio \\
+69121 & Costo local a terceros & Operación & Detalle base disponible \\
+7012 & Ingreso por venta local & Operación & Base; definir detalle propio \\
+4111 & Nómina pendiente & Personal & Base; definir detalle propio \\
+6211 & Sueldos del personal & Presupuesto & Base; definir detalle propio \\
+63111 & Transporte de carga & Presupuesto & Detalle base disponible \\
+6352 & Arrendamiento de locales & Presupuesto & Base; definir detalle propio \\
+6361 & Consumo eléctrico & Presupuesto & Base; definir detalle propio \\
+6363 & Consumo de agua & Presupuesto & Base; definir detalle propio \\
+6365 & Conectividad de internet & Presupuesto & Base; definir detalle propio \\
+6371 & Promoción publicitaria & Presupuesto & Base; definir detalle propio \\
+33611 & Equipos informáticos al costo & Activos & Detalle base disponible \\
+39527 & Depreciación acumulada de equipos diversos & Activos & Detalle base disponible \\
+68415 & Gasto por depreciar equipos diversos & Activos & Detalle base disponible \\
+676 & Pérdida cambiaria & Moneda extranjera & Base; definir detalle propio \\
+776 & Ganancia cambiaria & Moneda extranjera & Base; definir detalle propio \\
+
+\bottomrule
+\end{longtable}}
+
+``Base; definir detalle propio'' indica que la rama debe completarse en el plan empresarial antes de habilitar su cuenta operativa. ``Detalle base disponible'' identifica un código de cinco dígitos que puede servir de base operativa si no se desagrega y si cumple las reglas del plan. La imputabilidad se decide sobre la estructura habilitada de la empresa; no se infiere únicamente del número de dígitos.
+
+\textbf{Distinción para la parametrización:} 69121 identifica el costo de mercaderías de venta local a terceros; 69111 corresponde a exportación a terceros. No se intercambian por ser códigos parecidos. En la rama de ingreso local se conserva 7012 como referencia base y se completa su detalle mediante parametrización validada, sin asumir equivalencias automáticas entre ediciones del catálogo.
+
+El catálogo de 23 ramas es una referencia de crecimiento, no una lista de funciones obligatorias. Para la demostración se carga únicamente el subconjunto necesario y sus ancestros; las cuentas de activos y moneda extranjera se habilitarán cuando se incorporen esos flujos. La selección no cubre por sí sola todos los asientos de apertura, patrimonio, cierre o impuestos de una empresa real: esas ramas se completarán según sus operaciones y políticas.
+
+\subsection{Reglas de configuración de las cuentas}
+\begin{enumerate}
+\item El catálogo base se carga de manera controlada. El usuario del CRUD mantiene las cuentas del plan empresarial y sus ampliaciones, sin reescribir el estándar oficial para todas las empresas.
+\item Un código oficial puede replicarse como código operativo de una empresa, o servir de base para un detalle propio. Por ejemplo, 20111 puede agruparse y la empresa utilizar 20111001 como hoja interna; ese sufijo es una convención del proyecto.
+\item Antes del primer movimiento se fija la granularidad. Una cuenta con hijos se usa como agrupadora; no se habilita simultáneamente para imputación directa. Las ampliaciones posteriores respetan las restricciones de uso histórico.
+\item La cuenta operativa debe referenciar su nodo PCGE compatible más específico y mantener el prefijo correspondiente. No se completan todos los códigos con ceros ni se asume que cada prefijo truncado exista en el catálogo.
+\item El presupuesto esencial cubre gastos operativos: bases PCGE 6211, 6352 y 6361, con detalle empresarial antes de imputar. Caja, bancos, cobros, proveedores, compras de inventario y costo de ventas no reciben presupuesto de gasto en este alcance. Presupuestar ingresos u otras categorías se deja como ampliación.
+\item El elemento 9 se parametriza según el modelo de costos de la empresa. No se presentan números como 94 o 95 como una codificación universal obligatoria; su uso y relación con los centros se coordinan con Costos y el Motor Contable.
+\end{enumerate}
+
+\textbf{Identidad y empresa:} 01C define la identificación y el estándar de las cuentas. El Product Owner coordinará el identificador corporativo de empresa y su acceso con el resto del ERP. La cuenta consumirá esa referencia, sin crear otro maestro corporativo de empresas dentro del módulo.
+
+\subsection{Claves lógicas y representación física}
+El diccionario mantiene claves lógicas de empresa, plan y código. Se conserva la propuesta de UUID técnico para entidades operativas y restricciones únicas para las claves de negocio. El modelo siguiente incluye previsiones de evolución: auxiliar y cuenta--auxiliar no se implementan en la entrega esencial. Django 5.2 documenta limitaciones en relaciones hacia claves primarias compuestas; no se presupone que el soporte de \code{CompositePrimaryKey} resuelva todas las FK o su uso en administración.
+
+{\small
+\begin{longtable}{@{}L{0.25\linewidth}L{0.37\linewidth}L{0.33\linewidth}@{}}
+\toprule
+\textbf{Entidad} & \textbf{Representación física propuesta} & \textbf{Unicidad de negocio} \\
+\midrule\endhead
+Plan por empresa & UUID; referencia de empresa; código de plan. & Empresa + código de plan. \\
+Cuenta contable & UUID; referencia de plan; código de cuenta. & Plan + código de cuenta. \\
+Centro / auxiliar & UUID; referencia de empresa; código local. & Empresa + código local. \\
+Cuenta--centro / cuenta--auxiliar & UUID; referencias de cuenta y dimensión. & Cuenta + dimensión. \\
+Presupuesto & UUID; plan, código, año y versión. & Plan + código; plan + año + versión. \\
+Techo por centro & UUID; presupuesto y centro. & Presupuesto + centro. \\
+Asignación mensual & UUID; techo, cuenta, mes e importe. & Techo + cuenta + mes. \\
+\bottomrule
+\end{longtable}}
+
+Los catálogos de código simple y la empresa corporativa conservan su identificador de referencia. La empresa de una cuenta se deriva del plan; la moneda y el año del detalle se obtienen del presupuesto. Una FK a un UUID existente no demuestra que dos entidades pertenezcan a la misma empresa: esa pertenencia requiere reglas adicionales.
+
+\subsection{Restricciones y cuatro formas normales}
+Se conservan atributos atómicos, claves de negocio completas y descripciones en sus maestros. En la entrega esencial se implementa la habilitación cuenta--centro. La relación cuenta--auxiliar queda prevista para una ampliación independiente; si se incorpora, se validará la independencia entre dimensiones antes de afirmar 4FN para esa descomposición.
+
+La unicidad, los rangos y el orden de fechas se implementan con las restricciones correspondientes. Las comprobaciones sobre otras filas o tablas, como ciclos, pertenencia de dimensiones o sumas presupuestales, se resuelven mediante servicios transaccionales y refuerzos SQL versionados cuando corresponda; no se describen como simples \code{CHECK} de una fila.
+
+Añadir una PK sustituta no demuestra normalización. La representación física deberá incorporarse a una nueva versión del diccionario antes de generar migraciones. Las claves físicas y las tablas adicionales de integración se definirán de forma explícita en el diccionario antes de implementar sus migraciones.
+
+\subsection{Migraciones, datos iniciales y trazabilidad}
+El historial de migraciones será la fuente de evolución estructural. Las reglas SQL adicionales se versionarán junto con las migraciones. \code{sqlmigrate} permite inspeccionar una migración; su último archivo no representa por sí solo toda la base. El esquema \code{estructura_contable} propuesto requiere creación y mapeo explícitos, o un acuerdo para sustituirlo por prefijos en un esquema común.
+
+Los cambios de cuentas registrarán actor, instante y acción en el mecanismo de auditoría acordado. Si 01C necesita una tabla propia de auditoría, deberá agregarse expresamente al diccionario físico. Las semillas de PCGE y Tabla 17 se validarán contra su fuente; los registros de demostración se identificarán como datos de prueba.
+
+\Needspace{7\baselineskip}
+\section{Primer CRUD y contrato HTTP}
+\subsection{Recurso, campos y operaciones}
+La ruta base se mantiene como propuesta:
+\begin{center}
+\small\path{/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/}
+\end{center}
+La cuenta conserva \code{codigo_cuenta} de hasta 24 caracteres, denominación, nodo PCGE base, padre opcional, naturaleza habitual, imputabilidad, fechas de vigencia y estado A/I. La empresa y el plan se resuelven desde el contexto autorizado, no desde campos alternativos del cuerpo.
+
+{\small
+\begin{longtable}{@{}L{0.24\linewidth}L{0.37\linewidth}L{0.34\linewidth}@{}}
+\toprule
+\textbf{Método y sufijo} & \textbf{Finalidad} & \textbf{Respuesta principal} \\
+\midrule\endhead
+GET / & Listado paginado con búsqueda y filtros. & 200; resultados y metadatos de paginación. \\
+POST / & Alta de una cuenta del plan. & 201; UUID y códigos de negocio. \\
+GET /\{id\_cuenta\}/ & Consulta individual en el ámbito autorizado. & 200; 404 si no pertenece al ámbito visible. \\
+PATCH /\{id\_cuenta\}/ & Modificación de campos permitidos. & 200; 400 o 409 según la causa. \\
+POST /\{id\_cuenta\}/\newline desactivar/ & Baja lógica con validación de dependencias. & 200; 409 si hay una condición bloqueante. \\
+\bottomrule
+\end{longtable}}
+No se expone borrado físico en este recorrido: DELETE devuelve 405. El alta comienza en A; el código será inmutable desde la creación para simplificar la integración y la identidad de las cuentas. La regla de inmutabilidad del código debe reflejarse en el diccionario y en los criterios de aceptación.
+
+\Needspace{18\baselineskip}
+\subsection{Ejemplo ilustrativo de creación}
+\par\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+Authorization: Bearer <token_acceso>
+X-Empresa-ID: DEMO
+Content-Type: application/json
+
+{
+  "codigo_cuenta": "20111001",
+  "nombre": "Inventario operativo de prueba",
+  "codigo_pcge": "20111",
+  "id_cuenta_padre": "a41d5d42-c637-4a99-b6ba-095e3e2b3980",
+  "naturaleza": "D",
+  "imputable": true,
+  "fecha_inicio": "2026-01-01",
+  "fecha_fin": null
+}
+\end{lstlisting}
+\end{minipage}
+
+El ejemplo exige que la empresa, el plan y el nodo base existan. El padre debe ser la cuenta agrupadora 20111 del plan de prueba; 20111001 es un detalle interno creado debajo de ella. Los códigos e identificadores mostrados no son evidencia de una ejecución. OpenAPI deberá documentar qué atributos son obligatorios, de solo lectura y anulables, además de los límites de longitud.
+
+\subsection{Errores y dependencias externas}
+Se propone una envoltura común \code{error} con \code{codigo}, \code{mensaje} y \code{campos}. Los errores de formato usan 400; token inválido o ausente, 401 con el esquema Bearer seleccionado; permisos insuficientes, 403; objeto fuera del ámbito visible, 404; duplicado o conflicto de estado, 409. Si una operación necesita comprobar dependencias externas y ese servicio no está disponible, devuelve 503 sin confirmar la modificación.
+
+La consulta previa de duplicados mejora el mensaje, pero la restricción única resuelve también solicitudes concurrentes. Los importes presupuestales futuros se publican como cadenas decimales, por ejemplo \code{"12000.00"}, y el navegador no realiza cálculos financieros críticos con \code{number}.
+
+\Needspace{7\baselineskip}
+\section{Seguridad y autorización multiempresa}
+\subsection{Autenticación común y contexto de empresa}
+Como criterio de coordinación con el Motor Contable, se propone utilizar JWT y \code{X-Empresa-ID} como mecanismo común de integración. El emisor, la librería de validación, las claves, la caducidad y la renovación deben acordarse con la identidad del ERP. DRF permite integrar mecanismos de autenticación externos; JWT no equivale a una autorización empresarial automática.
+
+El servidor valida el token y la pertenencia del usuario o servicio a la empresa seleccionada. Si el código de la ruta y la cabecera difieren, se rechaza la solicitud; después se filtran los objetos por empresa y plan. La cabecera selecciona contexto y nunca concede acceso por sí sola. Se definen dos roles funcionales: Consulta y Responsable contable. El Responsable contable mantiene los maestros de 01C y formula, aprueba o anula presupuestos dentro de sus empresas autorizadas. El rol del proyecto, Product Owner, no concede automáticamente permisos en la aplicación.
+
+\subsection{Controles proporcionados al incremento}
+\begin{itemize}
+\item Autorización en listados, consulta individual y creación/modificación; serializers con campos permitidos explícitos. El cliente no decide empresa, rol ni estado reservado.
+\item Token de acceso de corta duración en memoria del navegador. Evitar almacenar credenciales duraderas en \code{localStorage}. La renovación se coordina con identidad; si emplea cookies, requiere sus controles CSRF y configuración adecuada de cookies.
+\item HTTPS y servidor de aplicación para despliegue; \code{DEBUG=False}, hosts explícitos y secretos fuera del repositorio. Las variables \code{VITE_*} son públicas y no contienen secretos.
+\item Formularios React sin insertar HTML arbitrario del usuario, validación del backend y límites de paginación/entrada. CORS restringido al despliegue acordado; CORS no reemplaza permisos.
+\item Registro de fallos y acciones relevantes sin tokens ni credenciales; validación del esquema y pruebas de aislamiento de empresas.
+\end{itemize}
+Son requisitos del diseño, no resultados de una auditoría sobre código existente. La puesta en producción deberá verificar la configuración real siguiendo la lista de despliegue de Django. Un UUID dificulta enumeración trivial, pero no sustituye el control de acceso.
+
+\Needspace{7\baselineskip}
+\section{Integración con Motor Contable y Módulo III}
+\subsection{Propiedad de datos y acuerdos mínimos}
+{\small
+\begin{longtable}{@{}L{0.24\linewidth}L{0.34\linewidth}L{0.37\linewidth}@{}}
+\toprule
+\textbf{Dato} & \textbf{Responsabilidad propuesta} & \textbf{Contrato pendiente} \\
+\midrule\endhead
+Cuentas y planes & 01C mantiene; 02C y 03C consultan. & Identificador técnico o código, empresa, plan, estado, vigencia e imputabilidad. \\
+Centros de costo & 01C como custodio propuesto, coordinado con Costos y Personal. & Catálogo por empresa y autoridad de escritura. Los auxiliares quedan fuera del alcance esencial. \\
+Ejercicio presupuestal & 01C registra año calendario del presupuesto. & No equivale a abrir/cerrar un periodo. La consulta de ejercicios solicitada por 02C requiere definir su semántica. \\
+Periodos contables & 02C conserva periodos y controla el registro de asientos; coordina cierre con 03C. & API y autoridad para cierre/reapertura; 01C no crea un segundo maestro. \\
+Reglas de contabilización & 02C mantiene y ejecuta plantillas; 01C aporta cuentas válidas. & Finanzas acuerda y aprueba la matriz. No trasladar automáticamente el CRUD de reglas a 01C. \\
+Monedas & 03C como propietario propuesto; 01C consume PEN activo. & Una fuente y un identificador compartidos; sin cotización para el alcance esencial. \\
+Empresas e identidad & Maestro corporativo compartido. & EmpCod, pertenencias, JWT y selección de empresa. \\
+\bottomrule
+\end{longtable}}
+
+01C define el contrato de cuentas mediante UUID técnico, código contable de hasta 24 dígitos y contexto de empresa y plan. Los consumidores deberán adaptar sus referencias: el campo de 20 posiciones de 02C no cubre todo el dominio definido; \code{CtaConRef} de 03C deberá indicar expresamente si transporta UUID o código. La coordinación concreta el mapeo de esos campos, no delega la definición del maestro de cuentas.
+
+\subsection{Consulta operativa y validación de cuentas}
+El Motor requiere comprobar cuentas, centros y dimensiones antes de contabilizar. 01C ofrecerá consultas de solo lectura con contexto de empresa/plan y fecha efectiva. El resultado incluirá identidad, estado, vigencia, imputabilidad y dimensiones autorizadas. La consulta individual cubre el recorrido mínimo. Una consulta agrupada para múltiples líneas se evaluará después, manteniendo el contrato documentado en OpenAPI.
+
+La integración con 02C exige centro de costo en las cuentas de gasto presupuestables del alcance esencial; en la contrapartida de banco puede omitirse. Si se envía un centro, debe pertenecer a la empresa y estar habilitado para esa cuenta. No se exige auxiliar en esta entrega.
+
+No se realizará una consulta HTTP lenta dentro de una transacción que mantenga bloqueos de correlativos o de asientos. El Motor debe acordar validación previa y datos de referencia identificados, o un espejo de solo lectura con política de actualización. El corte temporal de esas referencias debe quedar definido antes de permitir contabilización con caché.
+
+\subsection{Evolución posterior: cierres y envíos por lotes}
+El intercambio de datos de cierre por lotes queda como ampliación posterior. El recorrido esencial entre I, II y III utiliza sus APIs para monedas, cuentas, operación contable y consulta de ejecución, sin implementar un importador de lotes en 01C. Cada envío deberá identificar empresa, origen, periodo, fecha de corte, versión de esquema, identificador del lote y comprobación de integridad. Su recepción debe poder repetirse sin duplicar datos y debe producir un resultado con errores identificables.
+
+El formato, la frecuencia y la responsabilidad de los envíos se acordarán con 02C y 03C. La instantánea de saldos es responsabilidad del receptor correspondiente; no constituye un saldo nuevo guardado en el catálogo de cuentas de 01C.
+
+\subsection{Consistencia local y cambios distribuidos}
+\code{transaction.atomic} cubre operaciones de la base local, no la confirmación simultánea de APIs independientes. La baja de una cuenta no debe invalidar movimientos históricos. Si depende del uso de cuentas en 02C, la decisión se coordina mediante un contrato de consulta y una política de vigencia de cambios; si no se puede comprobar una dependencia bloqueante, la operación queda sin confirmar.
+
+Una consulta remota seguida de una escritura local tampoco elimina por sí sola una carrera con otra API. Se acordarán cambios con fecha efectiva y revisión identificable antes de integrar bajas y contabilización concurrentes. No se declara una transacción distribuida inexistente ni se añade una cola para ocultar ese acuerdo pendiente.
+
+\Needspace{7\baselineskip}
+\section{Escalabilidad y operación para esta escala}
+La arquitectura comienza con una API y PostgreSQL, con responsabilidades internas separadas. Crecer consiste primero en controlar consultas, tamaños de respuesta y transacciones; replicar componentes se evalúa cuando las mediciones lo justifiquen.
+
+\begin{enumerate}
+\item \textbf{Acceso acotado:} listados paginados, tamaño máximo configurable e índices de las claves de negocio y filtros comprobados mediante planes de consulta. Se evita consultar relaciones fila por fila.
+\item \textbf{Transacciones breves:} bloquear el plan al alterar jerarquías; para presupuesto bloquear cabecera y techo en orden consistente. Todos los caminos de escritura deben seguir el mismo protocolo.
+\item \textbf{Servicios externos:} tiempo máximo de espera y manejo explícito de indisponibilidad. Reintentar lecturas puede ser aceptable; reintentar escrituras requiere idempotencia y semántica acordada.
+\item \textbf{Evolución gradual:} caché solo con política de vigencia para maestros; procesos asíncronos si exportaciones o importaciones superan el tiempo aceptable de una solicitud. Kubernetes y un microservicio por tabla no se requieren en el incremento inicial.
+\end{enumerate}
+
+DevOps preparará un entorno reproducible, por ejemplo Docker Compose para backend, frontend y PostgreSQL, y una verificación de integración continua. Compose es una herramienta de entorno local, no una garantía de alta disponibilidad. El despliegue inicial puede usar un único servidor con proxy y HTTPS; disponibilidad, recuperación y capacidad se deben medir y verificar.
+
+\Needspace{7\baselineskip}
+\section{Calidad, reparto de trabajo y aceptación}
+\subsection{Revisión del contrato y pruebas}
+Backend comprobará la generación de OpenAPI y los casos de entrada/salida; frontend regenerará tipos y ejecutará comprobación estática y build. QA verificará el recorrido web y pruebas contra PostgreSQL, especialmente restricciones y concurrencia. Si el proyecto incorpora Make, se centralizarán estas tareas en sus objetivos existentes; no se crearán runners duplicados.
+
+Los criterios mínimos del primer CRUD son:
+\begin{enumerate}
+\item Crear y recuperar una cuenta válida del plan autorizado; buscarla y filtrar su estado.
+\item Rechazar duplicados, incluso bajo dos altas concurrentes, y devolver un error documentado.
+\item Impedir acceso cruzado, diferencias entre cabecera y ruta, padres de otro plan, ciclos y fechas incompatibles.
+\item Inactivar sin borrar el historial; rechazar dependencias locales bloqueantes y no confirmar cuando una comprobación externa obligatoria no esté disponible.
+\item Mantener respuestas compatibles con OpenAPI, incluidos errores, valores nulos y paginación; regenerar tipos ante cambios.
+\item Confirmar que la interfaz maneje cargas, validaciones y errores sin exponer credenciales ni presentar una escritura fallida como exitosa.
+\end{enumerate}
+
+\subsection{Responsabilidades del equipo}
+La asignación nominal se presenta en la portada. Para el incremento, Scrum Master coordina dependencias y seguimiento; Product Owner concreta campos y criterios de aceptación; Backend implementa API y migraciones; Frontend integra el cliente tipado; QA verifica reglas y recorrido; Arquitectura mantiene decisiones y contratos; DevOps prepara entorno y verificaciones; Patrones de diseño revisa la separación de responsabilidades sin agregar abstracciones innecesarias.
+
+El orden de implementación será: acuerdos mínimos de identidad y cuentas, revisión del diccionario físico, contrato y semillas de prueba, API, interfaz y pruebas de integración. No se asignan fechas individuales no acordadas. El documento es una propuesta de diseño: no acredita que estas verificaciones ya se ejecutaron sobre una aplicación.
+
+
+\Needspace{7\baselineskip}
+\section{Plan de desarrollo del módulo completo}
+\subsection{Organización por entregables esenciales}
+El desarrollo se organiza para demostrar los tres componentes del módulo y una integración real con II y III. Se priorizan reglas necesarias para preservar identificadores, pertenencia a empresa, unicidad y consistencia de importes. Los siguientes son hitos de desarrollo; sus fechas se acordarán con el calendario del curso.
+
+{\small
+\begin{longtable}{@{}L{0.19\linewidth}L{0.38\linewidth}L{0.38\linewidth}@{}}
+\toprule
+\textbf{Etapa} & \textbf{Producto esencial} & \textbf{Condición de finalización} \\
+\midrule\endhead
+Preparación & Contrato de empresa e identidad, moneda PEN, esquema y diccionario físico, OpenAPI y semillas de demostración. & Entorno reproducible, empresa y plan de prueba autorizados; dependencias externas y contratos mínimos identificados. \\
+Primer entregable & CRUD de cuentas por empresa y plan, consulta para otros módulos, jerarquía y baja lógica. & Crear, consultar, editar e inactivar; impedir duplicados, ciclos y acceso cruzado. \\
+Segundo entregable & Centros de costo por empresa y habilitación cuenta--centro. & Selección de un centro válido; consulta de dimensiones requeridas. Sin auxiliares ni restricciones de combinaciones adicionales. \\
+Tercer entregable & Presupuesto anual en PEN; techo por centro; asignación mensual a gastos; aprobación y anulación simples. & Totales exactos, asignaciones dentro del techo, aprobado protegido y una versión activa por plan y año. \\
+Integración funcional & Moneda desde III; una salida de tesorería contabilizada por II con cuentas de I; consulta básica de ejecución desde I. & Recorrido real con identificadores compartidos, reintento sin duplicado y comparación mensual de planificado frente a ejecutado. \\
+\bottomrule
+\end{longtable}}
+
+La integración se prepara desde el primer entregable y se demuestra al completar el alcance esencial. Las respuestas simuladas pueden utilizarse durante el desarrollo, pero no sustituyen la demostración final entre los tres módulos.
+
+\subsection{Recorrido mínimo de integración entre I, II y III}
+El escenario utiliza una empresa y un plan de prueba, moneda PEN, centro ADM y dos cuentas empresariales: 6361001 para el gasto eléctrico, vinculada a la base 6361, y 1041001 para la contrapartida bancaria, vinculada a 1041. Son ampliaciones internas ilustrativas; sus padres y referencias deben existir y estar correctamente habilitados.
+
+\begin{enumerate}
+\item El Módulo III publica PEN como moneda activa. 01C consulta ese catálogo y formula un presupuesto anual de S/12\,000 para ADM, con S/1\,000 por mes en la cuenta de gasto. El Responsable contable lo aprueba.
+\item En III se registra una salida de tesorería de S/100, asociada al pago de energía del escenario de prueba. III conserva su identificador de operación y solicita su contabilización al Motor mediante el contrato acordado.
+\item II consulta las cuentas y la habilitación de ADM en I. Con periodo abierto y moneda válida, registra un asiento ilustrativo de S/100 al debe en 6361001 y S/100 al haber en 1041001. El centro ADM acompaña al gasto; no es obligatorio en la contrapartida bancaria.
+\item II devuelve el identificador del asiento y conserva la referencia a la operación de III. Los reintentos de la misma operación no deben generar otro asiento; la idempotencia es responsabilidad del Motor y del emisor conforme a su contrato.
+\item I consulta a II la ejecución mensual por empresa, plan, cuenta y centro. La pantalla muestra S/1\,000 presupuestados, S/100 ejecutados y S/900 de diferencia para ese mes. La consulta incluye solo asientos contabilizados y considera sus extornos según el contrato del Motor.
+\end{enumerate}
+
+Los valores sirven para probar integración y partida doble, no para representar la liquidación tributaria de una factura real. La comparación presupuestal es informativa: I no bloquea automáticamente la contabilización de II por exceder el presupuesto ni mantiene otro libro diario.
+
+\subsection{Contratos mínimos para la demostración integrada}
+{\small
+\begin{longtable}{@{}L{0.15\linewidth}L{0.42\linewidth}L{0.38\linewidth}@{}}
+\toprule
+\textbf{Proveedor} & \textbf{Operación requerida} & \textbf{Datos de intercambio} \\
+\midrule\endhead
+I & Consultar cuenta y centros habilitados para la fecha de operación. & Empresa, plan, UUID y código, estado, vigencia, imputabilidad y exigencia de centro. \\
+III & Consultar monedas y registrar la salida de tesorería de prueba. & PEN activo; operación, fecha, importe, cuenta bancaria y referencia contable. \\
+II & Recibir el evento contable y devolver su resultado. & Empresa, referencia de origen, clave idempotente, fecha, moneda, importes y asiento generado o error. \\
+II & Consultar ejecución agrupada de una cuenta y centro por mes. & Empresa, plan, cuenta, centro, año, mes, moneda, importe neto contabilizado y fecha de consulta. \\
+\bottomrule
+\end{longtable}}
+
+01C publica la consulta de sus maestros y la comparación presupuestal. II conserva sus reglas, asientos y agregación de ejecución; III conserva monedas y movimientos de tesorería. Las rutas y los esquemas de las operaciones externas deben confirmarse con sus responsables; aquí se fija la información mínima que requiere el recorrido.
+
+\subsection{Ampliaciones fuera de la entrega esencial}
+Auxiliares contables, presupuestos de ingresos, conversión de monedas, comparación de versiones, reformulación asistida, aprobación multinivel, reportes financieros avanzados, importación de cierres por lotes y publicación durable de eventos quedan como evolución. La justificación es mantener un recorrido completo, verificable y viable para el equipo sin implementar procesos que no son necesarios para demostrar las tres funciones asignadas y la integración entre módulos.
+
+\subsection{Responsables y trabajo transversal}
+El Product Owner prioriza los entregables y confirma las áreas, dimensiones y reglas presupuestales. Arquitectura mantiene el modelo y los contratos compartidos; Backend implementa servicios y persistencia; Frontend integra las pantallas y tipos generados; QA define y ejecuta los escenarios; DevOps conserva el entorno y las verificaciones; Patrones de diseño revisa las responsabilidades; Scrum Master gestiona seguimiento e impedimentos.
+
+Cada entregable incluye actualización del diccionario y OpenAPI, migraciones, interfaz, pruebas, revisión del equipo y demostración. Los controles de seguridad, auditoría y manejo de errores forman parte de cada avance. Las fechas se establecerán en la planificación del equipo según las dependencias y el calendario del curso.
+
+\subsection{Coordinación de maestros compartidos e integración}
+Un maestro compartido mantiene una identificación y un significado comunes para todos sus consumidores. Cada maestro tendrá un único responsable de mantenimiento; los demás módulos consultarán sus datos y conservarán sus referencias. Compartir el maestro no obliga a compartir físicamente una base de datos: el acceso puede resolverse mediante una tabla común o un contrato API, según la organización del ERP.
+
+Los centros de costo forman un catálogo por empresa que debe ser utilizado de manera consistente por Presupuestos, Personal, Costos y el Motor Contable. La empresa determina sus áreas reales; los equipos acuerdan quién permite registrarlas y mantenerlas. Se propone 01C como custodio, sujeto a coordinación con Costos y Personal. No todos los módulos necesitan usar centros, pero quienes los utilicen deben reconocer los mismos identificadores y reglas.
+
+{\small
+\begin{longtable}{@{}L{0.23\linewidth}L{0.35\linewidth}L{0.37\linewidth}@{}}
+\toprule
+\textbf{Con quién} & \textbf{Acuerdo que debe concretarse} & \textbf{Resultado esperado} \\
+\midrule\endhead
+Coordinación general del ERP & Maestro de empresas, identidad, pertenencia de usuarios, permisos y autenticación. Participan representantes de las distintas tribus. & Responsable corporativo asignado; identificador de empresa y mecanismo de autorización comunes. 01C consume esa referencia. \\
+Costos y Personal & Centros de costo por empresa, códigos compartidos, jerarquía y autoridad de mantenimiento. & Catálogo coherente, sin duplicados entre módulos; confirmación de la custodia propuesta en 01C y de los permisos de modificación. \\
+Módulo III & Responsable del catálogo de monedas y consulta de código, nombre y estado; referencia a las cuentas de 01C. & Una fuente de monedas y un contrato de consulta. La entrega esencial usa PEN; la conversión queda como ampliación. \\
+Módulo II & Consulta de cuentas y dimensiones, adaptación al UUID/código definidos por 01C, periodos y consulta de uso histórico y ejecución. & Contrato que permite validar cuentas sin duplicar su maestro; ejecución identificada por empresa, plan, centro, cuenta y periodo para la comparación presupuestal. \\
+Arquitectura general & Backend y base compartidos o integración mediante APIs; propiedad de migraciones y nomenclatura global. & Topología y responsables documentados; resolución de ambigüedades del prefijo F1 y de las referencias entre módulos. \\
+\bottomrule
+\end{longtable}}
+
+La coordinación de empresas, usuarios y acceso se llevará al nivel general del ERP desde el equipo 01C. Con el Módulo III se solicita un contrato para consumir su catálogo de monedas; no un desarrollo paralelo del mismo maestro para Presupuestos. Un presupuesto formulado en una sola moneda no necesita convertir importes ni consultar tipos de cambio.
+
+\subsection{Reglas funcionales definidas para 01C}
+Estas decisiones concretan el alcance esencial y se incorporarán al diccionario físico y a los criterios de aceptación antes de programar. Las áreas se presentan como plantilla de demostración configurable; no se atribuyen a una empresa real ni sustituyen el acuerdo corporativo del maestro de centros.
+
+{\small
+\begin{longtable}{@{}L{0.25\linewidth}L{0.70\linewidth}@{}}
+\toprule
+\textbf{Aspecto} & \textbf{Regla adoptada} \\
+\midrule\endhead
+Cuentas presupuestables & Gastos operativos con bases 6211, 6352 y 6361. Detalles empresariales iniciales: 6211001, 6352001 y 6361001. Cada detalle se valida contra su base y se habilita como hoja del plan. \\
+Centros iniciales & ADM: Administración; VEN: Ventas; LOG: Logística. Son códigos locales por empresa. El recorrido integrado utiliza ADM. \\
+Segmentación & El presupuesto siempre exige centro. Para imputar los gastos presupuestables se exige un centro habilitado; fuera de ellos es opcional y se valida si se envía. El auxiliar permanece vacío. \\
+Ejercicio y moneda & Año calendario; una moneda PEN por presupuesto en la entrega esencial; distribución por los meses 1 a 12, sin conversión monetaria. \\
+Techos y asignación & Techo anual no negativo por centro; importes mensuales no negativos por cuenta; suma de asignaciones del centro no mayor que su techo. NUMERIC(18,2). \\
+Estados & BOR: editable; APR: aprobado y protegido; ANU: anulado y conservado. Solo se aprueba si hay al menos un techo y una asignación válidos. \\
+Correcciones & Un aprobado no se edita. El Responsable contable puede anularlo con motivo y crear otro presupuesto en BOR. Sin copia automática ni asistente de reformulación; se conserva el anterior. \\
+Unicidad & Como máximo un presupuesto APR por empresa, plan y año. El número de versión permite distinguir registros corregidos; no se implementa una pantalla de comparación de versiones. \\
+Seguimiento & Diferencia mensual = presupuesto del mes menos ejecución neta informada por II, en PEN. Es una consulta informativa, sin bloquear asientos ni almacenar saldos duplicados. \\
+\bottomrule
+\end{longtable}}
+
+\subsection{Permisos funcionales esenciales}
+\begin{itemize}
+\item \textbf{Consulta:} lista cuentas, centros y presupuestos de sus empresas autorizadas; consulta la comparación presupuestal. No crea, modifica, aprueba ni anula.
+\item \textbf{Responsable contable:} mantiene cuentas y centros de 01C, formula y modifica BOR, aprueba o anula presupuestos y consulta la ejecución. Sus permisos están limitados a las empresas autorizadas.
+\end{itemize}
+
+No se exige separación de formulador y aprobador en esta entrega académica. La aprobación simple protege el presupuesto frente a ediciones accidentales; un flujo con personas distintas o varios niveles se incorpora solo si el alcance lo requiere. Los roles de Scrum del equipo no asignan permisos automáticamente a los usuarios de la aplicación.
+
+Estas reglas quedan definidas por 01C para el alcance esencial. Permanecen sujetos a coordinación externa el identificador de empresa, la identidad común, la custodia compartida de centros, la consulta de moneda PEN, los contratos del Motor y la topología del ERP. Los detalles que aparezcan al integrar se registrarán en los contratos sin presentar una dependencia pendiente como ya implementada.
+\end{document}

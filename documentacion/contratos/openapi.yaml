@@ -1,0 +1,42 @@
+openapi: 3.0.3
+info:
+  title: Estructura y planificación contable
+  version: 0.1.0
+  description: API del módulo I, grupo 01C. Base técnica inicial.
+paths:
+  /api/v1/estado/:
+    get:
+      operationId: consultar_estado
+      description: Check database availability before declaring the service ready.
+      tags:
+      - v1
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estado'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Estado'
+          description: ''
+components:
+  schemas:
+    Estado:
+      type: object
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoEnum'
+      required:
+      - estado
+    EstadoEnum:
+      enum:
+      - disponible
+      - no_disponible
+      type: string
+      description: |-
+        * `disponible` - disponible
+        * `no_disponible` - no_disponible

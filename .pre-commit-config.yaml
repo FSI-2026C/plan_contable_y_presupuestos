@@ -1,0 +1,23 @@
+repos:
+  - repo: local
+    hooks:
+      - id: backend-ruff
+        name: Backend Ruff
+        entry: bash -c 'cd backend && uv run ruff check . && uv run ruff format --check .'
+        language: system
+        files: ^backend/.*\.py$
+        pass_filenames: false
+      - id: frontend-eslint
+        name: Frontend ESLint
+        entry: npm --prefix frontend run lint
+        language: system
+        files: ^frontend/.*\.[jt]sx?$
+        exclude: ^frontend/src/compartido/api/esquema\.d\.ts$
+        pass_filenames: false
+      - id: frontend-prettier
+        name: Frontend Prettier
+        entry: npm --prefix frontend run format:check
+        language: system
+        files: ^frontend/
+        exclude: ^frontend/(package-lock\.json|src/compartido/api/esquema\.d\.ts)$
+        pass_filenames: false

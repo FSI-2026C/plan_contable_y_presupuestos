@@ -1,0 +1,63 @@
+# Propuesta de reparto del proyecto
+
+[Volver al índice de planificación](../planificacion.md)
+
+**Estado: reparto aprobado para su publicación en GitHub.** Cada una de las 61 subtareas tiene un encargado propuesto en su documento. Se utilizan los nombres abreviados del [equipo](../../README.md#equipo). La propuesta conserva las 16 tarjetas principales y no atribuye a los integrantes trabajo inicial que no hayan realizado.
+
+## Criterios de evaluación
+
+Se ha considerado el alcance escrito de cada subtarea, afinidad con el rol, dependencias, riesgo de integración y posibilidad de aportar código verificable. Se asume disponibilidad semejante porque todavía no se conocen las horas ni la experiencia individual. Las estimaciones se ajustarán con esa información.
+
+| Complejidad | Puntos relativos | Interpretación                                                              |
+| ----------- | ---------------- | --------------------------------------------------------------------------- |
+| Baja        | 2                | Verificación acotada, acuerdo o ajuste conocido                             |
+| Media       | 3                | Un componente o automatización con integración y pruebas                    |
+| Alta        | 5                | Reglas transaccionales, permisos, varios componentes o integración incierta |
+
+Los puntos expresan esfuerzo relativo previsto: no son horas, avance realizado ni una calificación individual. Una espera externa se registra como bloqueo. Dos tareas de 5 puntos pueden tener riesgos diferentes; si resultan demasiado amplias, se desglosan antes de programar.
+
+## Carga y aportes propuestos
+
+| Integrante y rol             | Subtareas   | Puntos       | Aporte de código previsto                                                                  |
+| ---------------------------- | ----------- | ------------ | ------------------------------------------------------------------------------------------ |
+| Diego · Scrum Master         | 8           | 26           | Navegación y sesión, interfaz de centros y demostración integrada                          |
+| Sandra · Product Owner       | 8           | 29           | Consultas de cuentas, cabecera de presupuesto, protección de estados y comparación mensual |
+| Tania · Backend              | 6           | 28           | Persistencia de cuentas/centros, jerarquías y asignaciones transaccionales                 |
+| Max · Frontend               | 6           | 26           | Formulario/API de alta, listados, edición y distribución mensual                           |
+| Joaquín · QA / Pruebas       | 8           | 28           | Pruebas automatizadas, seguridad/concurrencia y nuevo borrador tras anulación              |
+| Fabiana · Arquitectura       | 8           | 28           | Autenticación y errores, modelo físico, contratos y adaptador a II                         |
+| Alejandra · DevOps           | 9 + 1 cond. | 27 + 3 cond. | Carga de datos, comprobación de moneda y automatización de arranque/recuperación           |
+| Joselin · Patrones de diseño | 7           | 29           | Auditoría, baja lógica, habilitaciones y reglas de aprobación                              |
+
+Son **60 subtareas esenciales, con 221 puntos**, y una adicional condicional de despliegue público: TT06.5, de 3 puntos. La carga esencial queda entre 26 y 29 puntos por persona. La cantidad de tareas varía porque no tienen el mismo tamaño.
+
+El detalle de encargados está en [cuentas](cuentas.md), [centros](centros-de-costo.md), [presupuestos](presupuestos.md), [ejecución](ejecucion.md) y [tareas técnicas](tareas-tecnicas.md).
+
+## Cómo se reparte la responsabilidad
+
+- El encargado implementa y demuestra todo el alcance de su subtarea. En tareas mixtas, también le corresponde la parte API/frontend descrita; no queda trabajo servidor implícitamente encargado a Tania. Utiliza los servicios ya definidos por otras subtareas.
+- Los roles orientan el trabajo y conservan su función transversal. Diego y Sandra tienen funcionalidades propias; Joaquín también implementa el nuevo BOR tras anulación. Los patrones se aplican donde resuelven reglas concretas, sin añadir capas artificiales.
+- Alejandra conserva el CI y los contenedores existentes. Su trabajo nuevo incluye carga repetible y copia/restauración automatizada; las comprobaciones ya satisfechas se reconocen sin rehacerlas.
+- Las correcciones sustanciales que aparezcan al verificar la base se registran con su alcance y encargado; TT01.2 no absorbe indefinidamente problemas de todo el proyecto.
+
+## Dependencias y orden de arranque
+
+La carga total no equivale a una carga semanal idéntica. Max concentra pantallas; Tania, reglas y persistencia; Fabiana necesita contratos externos. El [orden de trabajo](orden-de-trabajo.md) determina qué puede iniciarse.
+
+Para preparar el primer entregable se priorizan:
+
+1. **Alejandra:** TT01.1–TT01.4 para cerrar la verificación de la base existente.
+2. **Sandra:** TT02.1–TT02.2 para concretar identidad, empresas y maestros externos.
+3. **Tania y Fabiana:** TT03.1 y TT03.2, respectivamente, para alinear diccionario e identificación antes de generar modelos.
+4. **Fabiana y Diego:** HU01.1 y HU01.2 cuando esté disponible el contrato de identidad; **Joaquín** prepara HU01.3 a partir de ese contrato.
+5. **Tania, Max y Joselin:** HU02.1, HU02.2 y HU02.4, respectivamente, con sus dependencias listas. Las pruebas de HU02.3 corresponden a **Joaquín**.
+
+Los componentes visuales y pruebas pueden prepararse contra contratos definidos; su aceptación requiere el recorrido real. Las migraciones paralelas de cuentas, centros y presupuestos se coordinan antes de integrarlas para conservar un historial coherente.
+
+## Ajustes surgidos de la revisión
+
+Tres revisiones separadas contrastaron alcance, reparto y base existente. Confirmaron la cobertura esencial y concretaron tareas de errores comunes, ciclo de autenticación, campos reservados, baja sin borrado físico, límites de bloqueo durante HTTP y comprobación del contrato local.
+
+Se intercambiaron TT03.2 y HU05.1: Fabiana define el modelo físico y Tania implementa la persistencia o adaptador de centros. Esto conserva sus cargas y evita concentrar el diseño físico previo y su implementación en Backend. Las pruebas específicas permanecen repartidas entre quienes implementan y QA.
+
+El reparto asigna solo encargados y su publicación está autorizada. Las fechas siguen pendientes del calendario del curso; ninguna casilla se marca terminada por asignarla. Si una persona aún no tiene acceso al repositorio, su nombre se conserva en la tarea hasta poder vincular su cuenta.

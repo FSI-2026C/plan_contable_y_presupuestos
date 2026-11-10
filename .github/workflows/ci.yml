@@ -1,0 +1,113 @@
+name: Verificaciones
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: plan_contable
+          POSTGRES_USER: plan_contable
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U plan_contable -d plan_contable"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: ci-only-key-not-for-deployment
+      DJANGO_DEBUG: 'false'
+      POSTGRES_DB: plan_contable
+      POSTGRES_USER: plan_contable
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.1'
+      - name: Instalar dependencias
+        run: |
+          if [ -f backend/uv.lock ]; then uv sync --locked --project backend;
+          else uv sync --project backend; fi
+      - name: Formato, lint, configuración y migraciones
+        working-directory: backend
+        run: |
+          uv run ruff format --check .
+          uv run ruff check .
+          uv run python manage.py check
+          uv run python manage.py makemigrations --check --dry-run
+      - name: Pruebas con PostgreSQL
+        working-directory: backend
+        run: uv run python manage.py test
+      - name: Exportar contrato desde DRF
+        run: uv run --project backend python backend/manage.py spectacular --file documentacion/contratos/openapi.yaml --validate --fail-on-warn
+      - name: Conservar resolución Python
+        uses: actions/upload-artifact@v4
+        with:
+          name: resolucion-python
+          path: backend/uv.lock
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contrato-openapi
+          path: documentacion/contratos/openapi.yaml
+
+  frontend:
+    needs: backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - uses: actions/download-artifact@v4
+        with:
+          name: contrato-openapi
+          path: documentacion/contratos
+      - name: Instalar dependencias y generar tipos
+        working-directory: frontend
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund;
+          else npm install --no-audit --no-fund; fi
+          npm run api:generar
+      - name: Detectar cambios del contrato normalizado
+        shell: bash
+        run: |
+          if git show HEAD:frontend/src/compartido/api/esquema.d.ts | head -1 | grep -q 'Initial contract snapshot'; then
+            echo 'Primera generación: revisar e incorporar el contrato y los tipos de los artefactos.'
+          else
+            git diff --exit-code -- documentacion/contratos/openapi.yaml frontend/src/compartido/api/esquema.d.ts
+          fi
+      - name: Formato, lint, tipos, pruebas y build
+        working-directory: frontend
+        run: |
+          npm run format:check
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Guardar contratos y resolución de dependencias
+        uses: actions/upload-artifact@v4
+        with:
+          name: bootstrap-generado
+          path: |
+            frontend/package-lock.json
+            documentacion/contratos/openapi.yaml
+            frontend/src/compartido/api/esquema.d.ts
