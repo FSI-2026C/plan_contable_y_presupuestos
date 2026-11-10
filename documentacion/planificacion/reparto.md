@@ -2,7 +2,7 @@
 
 [Volver al índice de planificación](../planificacion.md)
 
-**Estado: reparto aprobado para su publicación en GitHub.** Cada una de las 61 subtareas tiene un encargado propuesto en su documento. Se utilizan los nombres abreviados del [equipo](../../README.md#equipo). La propuesta conserva las 16 tarjetas principales y no atribuye a los integrantes trabajo inicial que no hayan realizado.
+**Estado: publicado en [GitHub Projects](https://github.com/orgs/FSI-2026C/projects/2).** Cada una de las 61 subtareas tiene un encargado propuesto en su documento. Se utilizan los nombres abreviados del [equipo](../../README.md#equipo). La propuesta conserva las 16 tarjetas principales y no atribuye a los integrantes trabajo inicial que no hayan realizado.
 
 ## Criterios de evaluación
 
@@ -60,4 +60,4 @@ Tres revisiones separadas contrastaron alcance, reparto y base existente. Confir
 
 Se intercambiaron TT03.2 y HU05.1: Fabiana define el modelo físico y Tania implementa la persistencia o adaptador de centros. Esto conserva sus cargas y evita concentrar el diseño físico previo y su implementación en Backend. Las pruebas específicas permanecen repartidas entre quienes implementan y QA.
 
-El reparto asigna solo encargados y su publicación está autorizada. Las fechas siguen pendientes del calendario del curso; ninguna casilla se marca terminada por asignarla. Si una persona aún no tiene acceso al repositorio, su nombre se conserva en la tarea hasta poder vincular su cuenta.
+El reparto está publicado con un encargado por subtarea. Hay 43 subtareas vinculadas a cuentas de GitHub y 18 con el encargado por nombre y la etiqueta cuenta-pendiente: corresponden a Diego y Alejandra. Las fechas siguen pendientes del calendario del curso; asignar una tarjeta no acredita su ejecución.

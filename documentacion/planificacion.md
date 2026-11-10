@@ -2,7 +2,7 @@
 
 Esta planificación cubre el alcance esencial del grupo 01C: cuentas, centros, presupuestos e integración con II y III. Se organiza en documentos por tema para consultar cada parte según el trabajo que se vaya a realizar.
 
-Los identificadores HU y TT son referencias de esta documentación, no números de issues ya creados. Los encargados están definidos en el reparto aprobado para su publicación en GitHub. Las fechas se ajustarán al calendario del curso.
+Los identificadores HU y TT son referencias de esta documentación, no números de issues ya creados. El reparto de encargados está publicado en [GitHub Projects](https://github.com/orgs/FSI-2026C/projects/2). Las fechas se ajustarán al calendario del curso.
 
 ## Por dónde empezar
 

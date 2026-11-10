@@ -2,7 +2,7 @@
 
 [Volver al índice de planificación](../planificacion.md)
 
-El Project [plan_contable_y_presupuestos_tareas](https://github.com/orgs/FSI-2026C/projects/2) tiene cinco vistas: Backlog, Priority board, Team items, Roadmap y My items. Actualmente no contiene tarjetas. Ya existen los campos Status, Assignees, Priority, Size, Estimate, Start date, Target date, Milestone, Parent issue y Sub-issues progress, entre otros. Priority todavía no tiene opciones y no se encontró un campo de iteración.
+El Project [plan_contable_y_presupuestos_tareas](https://github.com/orgs/FSI-2026C/projects/2) tiene cinco vistas: Backlog, Priority board, Team items, Roadmap y My items. Contiene 16 tarjetas principales y 61 subtareas, organizadas por hitos y con relaciones de dependencia. Ya existen los campos Status, Assignees, Priority, Size, Estimate, Start date, Target date, Milestone, Parent issue y Sub-issues progress, entre otros. Priority todavía no tiene opciones y no se encontró un campo de iteración.
 
 ## Tablero, dependencias y evidencia
 

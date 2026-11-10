@@ -64,11 +64,9 @@ Los CSV se pueden consultar directamente en GitHub. Son material de diseño: las
 
 La base prepara una página que consulta `GET /api/v1/estado/` para comprobar la conexión del backend con PostgreSQL. Todavía no incluye el CRUD contable, autenticación común del ERP ni integración real con los módulos II y III.
 
-Ya existen los lockfiles y los archivos generados de OpenAPI y TypeScript. Para completar la verificación del arranque se necesita:
+Los lockfiles, el esquema OpenAPI y los tipos generados están versionados. Backend y frontend pasaron la [verificación de CI](https://github.com/FSI-2026C/plan_contable_y_presupuestos/actions/runs/42893325997), incluidas las pruebas del backend sobre PostgreSQL.
 
-- Revisar y versionar `uv.lock`, `package-lock.json`, el esquema y los tipos generados.
-- Comprobar la instalación reproducible y la regeneración del contrato sin diferencias imprevistas.
-- Registrar los resultados de Django, las pruebas, el build y los contenedores, y comprobar CI tras publicar el repositorio.
+Queda comprobar el arranque completo de los contenedores y la instalación reproducible en los equipos de desarrollo. La validación local de PostgreSQL requiere un entorno que permita sus conexiones.
 
 El detalle de lo que sí se comprobó está en [avances y verificaciones](documentacion/avances.md).
 

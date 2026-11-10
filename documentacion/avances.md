@@ -25,7 +25,14 @@ El [backlog completo](planificacion.md) reconoce la base existente y organiza el
 | Configuración Compose                                    | Válida; construcción y arranque de los contenedores pendientes de comprobar                                               |
 | Arquitectura LaTeX                                       | PDF compilado en 25 páginas                                                                                               |
 
-El commit y la carga del backlog están autorizados. El resultado remoto se consulta en el repositorio, Actions y Projects; una configuración preparada no se presenta como una ejecución remota aprobada.
+## Publicación y verificación remota
+
+- Base inicial publicada en `1ed7911`; corrección del contrato en `f28eb91`.
+- [CI de la corrección](https://github.com/FSI-2026C/plan_contable_y_presupuestos/actions/runs/42893325997): backend y frontend aprobados. El backend ejecutó sus pruebas sobre PostgreSQL en GitHub Actions.
+- [Projects](https://github.com/orgs/FSI-2026C/projects/2): 16 tarjetas principales, 61 subtareas y 27 dependencias. Las estimaciones corresponden a las subtareas, para evitar duplicar su esfuerzo en las tarjetas principales.
+- 43 subtareas tienen cuenta asignada; las 18 de Diego y Alejandra conservan su nombre y la etiqueta cuenta-pendiente hasta poder vincular sus cuentas.
+
+La primera ejecución detectó una etiqueta OpenAPI inferida distinta entre entornos. Se fijó explícitamente `estructura_contable` y se comprobó la misma salida con DEBUG activado y desactivado. La carga del backlog no marca ninguna funcionalidad de negocio como terminada.
 
 ## Trabajo funcional pendiente
 
