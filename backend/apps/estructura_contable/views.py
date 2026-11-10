@@ -21,6 +21,7 @@ class EstadoView(APIView):
 
     @extend_schema(
         operation_id="consultar_estado",
+        tags=["estructura_contable"],
         responses={200: EstadoSerializer, 503: EstadoSerializer},
         auth=[],
     )

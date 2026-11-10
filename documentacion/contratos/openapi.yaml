@@ -9,7 +9,7 @@ paths:
       operationId: consultar_estado
       description: Check database availability before declaring the service ready.
       tags:
-      - v1
+      - estructura_contable
       responses:
         '200':
           content:
