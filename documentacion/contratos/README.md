@@ -48,3 +48,9 @@ Los contratos de cuentas, centros y presupuestos son parte del diseño, pero tod
 Tania coordina con Max, Fabiana y II/III el contrato de sesión, empresas, usuarios, asignaciones y centros: rutas, campos, respuestas, contexto autorizado y errores. La publicación implementada se obtiene desde DRF con `make contrato`, incluyendo OpenAPI y los tipos generados; se verifica con `make contrato-check`.
 
 Max puede preparar pantallas en paralelo. Sus PR de HU01.2 y HU05.2 permanecen en Draft mientras no estén disponibles el contrato y las API de Tania. Solo solicita revisión tras integrar y comprobar el backend real. Los PR de trabajo se dirigen a `develop`; después se publica el incremento mediante un PR de `develop` a `main`. La documentación de una propuesta no acredita un endpoint disponible.
+
+## Contrato mínimo propuesto para la tribu
+
+Consultar la [guía mínima de integración](../integracion/minimo-funcional.md) antes de programar los consumidores: fija el prefijo propuesto `/api/comun/v1/`, sesión de servidor, validación de empresa y referencias compartidas de PEN y centros. Es diseño pendiente de implementación y aceptación de II/III; no añade endpoints disponibles al OpenAPI generado actual.
+
+Tania coordina su aplicación con los equipos y genera el contrato desde las operaciones DRF implementadas. No se modifica manualmente `openapi.yaml` para presentar el diseño como API existente. El esquema publicado y los tipos se regeneran con `make contrato` y se verifican con `make contrato-check`.

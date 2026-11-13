@@ -2,6 +2,12 @@
 
 Los acuerdos descritos en la arquitectura son propuestas de integración hasta su confirmación conjunta. La definición de este complemento se limita a los módulos I (01C), II (02C) y III (03C) de la tribu contable, que utilizarán una base PostgreSQL compartida.
 
+## Guía de integración mínima
+
+La [guía mínima para 01C, 02C y 03C](minimo-funcional.md) concreta una sesión común mediante cookie, la validación de empresa en cada backend, las rutas propuestas, PEN como moneda de demostración y los centros iniciales ADM/VEN/LOG. Conserva los campos del diccionario y evita duplicar los maestros de la base consolidada.
+
+Las definiciones de 01C están publicadas para revisión de los consumidores. La aceptación de II/III para acceso y centros, y el mapeo de tablas físicas del integrador, siguen pendientes de registrar. TT02.1 y TT02.2 deben reflejar ese avance sin marcar como confirmados acuerdos que aún no tienen evidencia.
+
 ## Complemento de empresas y usuarios — 13/11/2026
 
 Se conserva la entidad `F1M_EMPRESA` y sus cinco atributos de `grupo_01C.xlsx`: `EmpCod` A(64), `EmpRuc` A(11) obligatorio, `EmpRazSoc` A(200), `EmpPru` S/N y `EmpEstReg` A/I. Se proponen `F1M_USUARIO` y `F1M_USUARIO_EMPRESA` como complemento con las mismas convenciones. No son entidades ya presentes en los tres diccionarios.
