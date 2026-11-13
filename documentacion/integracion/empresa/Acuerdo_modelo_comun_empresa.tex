@@ -1,0 +1,230 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xcolor,titlesec,enumitem,listings,microtype}
+\microtypesetup{expansion=false}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\definecolor{unsa}{HTML}{7D0B14}
+\definecolor{papergray}{HTML}{F4F5F7}
+\titleformat{\section}{\large\bfseries\color{unsa}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Tribu contable: empresas y usuarios}
+\fancyhead[R]{\small FSI --- PostgreSQL}
+\fancyfoot[L]{\small Versión 3.2.0 · 13/11/2026}
+\fancyfoot[R]{\small\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.14}
+\setlist[itemize]{leftmargin=*,itemsep=3pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=3pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{papergray},
+  frame=single,rulecolor=\color{black!15},breaklines=true,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=7pt,belowskip=7pt}
+\hypersetup{pdftitle={Complemento de diccionario: empresas y usuarios},
+  pdfauthor={Sandra Gabriela Aliaga Chaina},
+  pdfsubject={Complemento de los diccionarios 01C, 02C y 03C}}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries\color{unsa} Empresas, usuarios y acceso por empresa\par}
+{\normalsize Complemento de la base compartida de la tribu contable\par}
+\end{center}
+\textbf{Alcance:} módulos I (01C), II (02C) y III (03C).\\
+\textbf{Responsable de definición:} Aliaga Chaiña Sandra Gabriela.\\
+\textbf{Entrega:} tres estructuras para añadir a la base PostgreSQL existente.
+
+\section{Convenciones y correspondencia}
+Se conserva el formato de los diccionarios: entidad lógica, nemotécnico,
+clave, tipo, longitud, alias y condiciones. \code{F1}, \code{F2} y \code{F3}
+identifican el origen de las entidades de los módulos I, II y III; \code{M}
+identifica un maestro. Las FK conservan el nemotécnico del atributo destino.
+\code{A} indica texto y \code{N}, numérico; los campos de este complemento
+son de tipo A y no tienen decimales.
+
+Se conserva \code{F1M_EMPRESA}, ya definida por 01C. Las dos entidades nuevas
+se presentan como complemento de ese diccionario y son compartidas por los
+tres módulos. El prefijo indica el origen de la definición; no limita su uso a 01C.
+
+Los alias y nombres físicos de este complemento se definen en español, sin
+tildes y con snake\_case. Se propone el esquema \code{fin_comun} para las
+tres tablas comunes. Esta decisión sustituye para este complemento la
+propuesta de alias en inglés de 01C; los nemotécnicos y tipos se conservan.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}L{4.3cm}L{4.8cm}Y@{}}
+\toprule
+\textbf{Entidad lógica} & \textbf{Tabla física propuesta} & \textbf{Origen}\\
+\midrule
+\code{F1M_EMPRESA} & \code{fin_comun.empresa} & Existente en 01C.\\
+\code{F1M_USUARIO} & \code{fin_comun.usuario} & Nueva definición.\\
+\code{F1M_USUARIO_EMPRESA} & \code{fin_comun.usuario_empresa} & Nueva definición.\\
+\bottomrule
+\end{tabularx}}
+
+\section{\code{F1M_EMPRESA} --- Empresa}
+Empresa titular de los planes, cuentas y operaciones. Se conservan los cinco
+atributos y sus tipos, longitudes y nulabilidad de \code{grupo_01C.xlsx}.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}L{2.35cm}L{1cm}L{0.9cm}L{1cm}L{2.8cm}Y@{}}
+\toprule
+\textbf{Nemotécnico} & \textbf{Clave} & \textbf{Tipo} & \textbf{Long} & \textbf{Alias SQL} & \textbf{Condiciones}\\
+\midrule
+\code{EmpCod} & K & A & 64 & \code{codigo_empresa} & PK; obligatorio; estable y no vacío.\\
+\code{EmpRuc} & --- & A & 11 & \code{ruc} & Obligatorio; 11 dígitos; no único por sí solo.\\
+\code{EmpRazSoc} & --- & A & 200 & \code{razon_social} & Obligatorio; texto no vacío.\\
+\code{EmpPru} & --- & A & 1 & \code{empresa_prueba} & Obligatorio; S: prueba, N: oficial.\\
+\code{EmpEstReg} & --- & A & 1 & \code{estado_registro} & Obligatorio; A: activo, I: inactivo.\\
+\bottomrule
+\end{tabularx}}
+
+\code{EmpCod} permanece como \code{VARCHAR(64)}: no se exige convertirlo a
+UUID físico. Una empresa oficial y su espacio de prueba pueden compartir
+RUC y deben conservar códigos distintos. No se añade nombre comercial,
+fecha de registro ni otras columnas al maestro existente.
+
+\newpage
+\section{\code{F1M_USUARIO} --- Usuario}
+Cuenta de usuario común a los tres módulos. Los archivos 01C, 02C y 03C
+revisados no contienen un maestro de usuarios; los atributos siguientes son
+una \textbf{definición nueva}, con la misma convención de nemotécnicos.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}L{2.35cm}L{1cm}L{0.9cm}L{1cm}L{2.8cm}Y@{}}
+\toprule
+\textbf{Nemotécnico} & \textbf{Clave} & \textbf{Tipo} & \textbf{Long} & \textbf{Alias SQL} & \textbf{Condiciones}\\
+\midrule
+\code{UsuCod} & K & A & 64 & \code{codigo_usuario} & PK; obligatorio, estable y no vacío.\\
+\code{UsuLog} & --- & A & 150 & \code{nombre_usuario} & Usuario de acceso; obligatorio, sin espacios exteriores y único sin distinguir mayúsculas.\\
+\code{UsuNom} & --- & A & 200 & \code{nombre_completo} & Nombre completo; obligatorio y no vacío.\\
+\code{UsuCor} & --- & A & 254 & \code{correo} & Correo opcional; único sin distinguir mayúsculas si existe; ausencia con NULL.\\
+\code{UsuPwdHash} & --- & A & 255 & \code{hash_contrasena} & Hash codificado de contraseña; obligatorio y no vacío. No guarda la contraseña original.\\
+\code{UsuRol} & --- & A & 3 & \code{rol_usuario} & Rol general obligatorio: ADM o USR. Por defecto USR.\\
+\code{UsuEstReg} & --- & A & 1 & \code{estado_registro} & Obligatorio; A: activo, I: inactivo.\\
+\bottomrule
+\end{tabularx}}
+
+El componente de autenticación genera y verifica el hash. Este complemento
+solo define dónde se almacena; el campo no se incluye en las consultas
+funcionales de los módulos.
+
+\section{\code{F1M_USUARIO_EMPRESA} --- Acceso por empresa}
+Relación N:M: un usuario puede acceder a varias empresas y una empresa puede
+tener varios usuarios. Cada par se registra una sola vez.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}L{2.35cm}L{1cm}L{0.9cm}L{1cm}L{2.8cm}Y@{}}
+\toprule
+\textbf{Nemotécnico} & \textbf{Clave} & \textbf{Tipo} & \textbf{Long} & \textbf{Alias SQL} & \textbf{Condiciones}\\
+\midrule
+\code{UsuCod} & K/FK & A & 64 & \code{codigo_usuario} & Obligatorio; FK a \code{F1M_USUARIO.UsuCod}.\\
+\code{EmpCod} & K/FK & A & 64 & \code{codigo_empresa} & Obligatorio; FK a \code{F1M_EMPRESA.EmpCod}.\\
+\code{UemEstReg} & --- & A & 1 & \code{estado_registro} & Obligatorio; A: acceso habilitado, I: revocado.\\
+\bottomrule
+\end{tabularx}}
+
+\textbf{PK:} \code{(UsuCod, EmpCod)}. Las FK restringen el borrado de registros
+referenciados. El acceso requiere usuario, empresa y relación activos; esa
+comprobación corresponde al backend. El rol general se obtiene de
+\code{UsuRol}; no se asignan roles distintos por empresa o módulo.
+
+\subsection{Correspondencia con 02C y 03C}
+\begin{itemize}
+\item \textbf{03C:} \code{F3T_CTA_TES.EmpRef}, A(64), referencia a
+\code{F1M_EMPRESA.EmpCod}. Puede conservar su nombre existente: en la base
+compartida apunta a \code{fin_comun.empresa.codigo_empresa}.
+\item \textbf{02C:} el archivo revisado no declara un maestro Empresa ni un
+atributo de empresa explícito. Su integrador debe ubicar la referencia en el
+modelo consolidado; este complemento no modifica sus tablas.
+\item \textbf{Actor de 02C:} \code{AudUsu}, A(80), admite usuario o servicio.
+No se convierte automáticamente en FK a \code{UsuCod}, porque sus alcances
+no son equivalentes.
+\end{itemize}
+
+\newpage
+\section{Portal común para los tres módulos}
+Se prevé un mini backend y frontend común que gestione estas tres estructuras
+y sirva como entrada a 01C, 02C y 03C. La interfaz permite iniciar sesión,
+elegir una empresa asignada y abrir el módulo correspondiente. La
+administración de empresas, usuarios y accesos se concentra en este portal.
+
+\subsection{Roles generales}
+\begin{tabularx}{\textwidth}{@{}L{2.8cm}Y@{}}
+\toprule
+\textbf{Rol} & \textbf{Operaciones permitidas}\\
+\midrule
+\code{ADM} & Crear y editar empresas; activarlas o inactivarlas. Crear y administrar usuarios, sus roles y estados; asignar o revocar acceso a empresas. También utilizar las funciones contables de las empresas asignadas.\\
+\code{USR} & Entrar en las empresas asignadas y utilizar las funciones contables habituales de los tres módulos. No administrar empresas, usuarios ni asignaciones.\\
+\bottomrule
+\end{tabularx}
+
+Ambos roles pueden consultar y registrar información contable según las
+reglas funcionales del módulo. El rol ADM no concede por sí solo acceso a los
+datos contables de todas las empresas: se conserva la relación de asignación.
+El backend común exige ADM para las operaciones administrativas, incluido
+el cambio de rol; un usuario no puede elevar su rol desde el formulario.
+
+\subsection{Responsabilidades del componente común y de cada módulo}
+\begin{itemize}
+\item \textbf{Componente común:} implementar el inicio y cierre de sesión,
+verificar contraseñas, administrar las tres tablas, validar el rol y las
+asignaciones, y mostrar la selección de empresa y los enlaces a los módulos.
+\item \textbf{Cada módulo:} integrar una comprobación de sesión y contexto
+en su backend, obtener del componente común el usuario, su rol y la empresa
+autorizada, y filtrar sus datos por esa empresa. No necesita otro mantenimiento
+de usuarios o empresas ni otro inicio de sesión.
+\end{itemize}
+
+Se recomienda servir el portal y los módulos bajo un mismo origen, con rutas
+distintas, para utilizar una sesión común mediante cookie HttpOnly y Secure
+en el despliegue HTTPS. Cada backend valida esa sesión con el componente
+común para la empresa solicitada; no basta con leer un identificador recibido
+del navegador. Compartir PostgreSQL o redirigir a una pantalla no autentica
+por sí solo al usuario. La validación debe cubrir también el acceso directo
+a la API. El almacenamiento técnico de sesión se resolverá con el mecanismo
+del framework elegido; no se añade otra entidad funcional al complemento.
+
+\textbf{Recorrido:} iniciar sesión $\rightarrow$ seleccionar empresa
+$\rightarrow$ elegir módulo I, II o III $\rightarrow$ trabajar con la misma
+identidad y empresa autorizada.
+
+\textbf{Estado:} se documenta el diseño del portal y la integración requerida.
+El mini backend, el frontend y sus validaciones todavía no están implementados.
+
+\newpage
+\section{SQL del complemento}
+Se ejecuta \code{empresa_usuarios.sql} en la base compartida existente.
+Crea únicamente las tres tablas del esquema propuesto, con sus índices y
+restricciones. Si la tabla de empresa ya fue creada desde 01C, se reutiliza
+ese maestro y se adapta la referencia del complemento; no se crea otra copia.
+
+\lstinputlisting[language=SQL]{empresa_usuarios.sql}
+
+\subsection{Fuentes del diseño}
+\code{grupo_01C.xlsx}: Entidades, Tablas de Datos, Leyenda y Nombres físicos.
+\code{grupo_02C.xlsx}: Entidades, Datos y Regla de actor de auditoría.
+\code{grupo_03C.xlsx}: Entidades, Tablas de Datos y regla \code{RE_EMP_REF}.
+Los Excel originales no se modifican. La validación y las claves físicas
+utilizan las restricciones de PostgreSQL:
+\url{https://www.postgresql.org/docs/17/ddl-constraints.html}.
+La validación de acceso en cada solicitud y el manejo de sesión se apoyan en
+las guías de OWASP:
+\url{https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html}
+y \url{https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html}.
+\end{document}
