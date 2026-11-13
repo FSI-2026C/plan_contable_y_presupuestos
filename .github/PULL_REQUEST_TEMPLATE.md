@@ -13,3 +13,6 @@ Enlace al requisito, caso de prueba o avance. Agregar captura o demostración cu
 ## Integración
 
 ¿Modifica API, migraciones, variables de entorno o acuerdos con otros módulos?
+
+- [ ] La base es `develop`, este PR integra `develop` hacia `main`, o se declara una base temporal para una pila cuyo destino final es `develop`.
+- [ ] Si depende del contrato o API de Tania, permanece en Draft hasta poder integrar y verificar el backend real.
