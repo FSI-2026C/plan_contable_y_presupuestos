@@ -41,4 +41,19 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 - [ ] HU06.2 Implementar la interfaz de habilitación y el endpoint acordado de consulta de dimensiones para el módulo II, incluida la fecha de operación, utilizando las reglas de HU06.1.
 - [ ] HU06.3 Probar asociaciones duplicadas, centros de otra empresa, referencias inactivas y exigencia de centro para gastos presupuestables.
 
+### HU06.3 · Preparación inicial de casos de prueba
+
+Esta matriz prepara los escenarios; no acredita pruebas ejecutadas. Antes de automatizarlos, se necesitan las entidades y reglas implementadas por HU03, HU05 y HU06.1. La validez por fecha debe seguir la vigencia que acuerde el contrato.
+
+| Caso | Preparación y acción | Resultado esperado |
+| --- | --- | --- |
+| Asociación duplicada | Crear una habilitación cuenta–centro válida e intentar crearla de nuevo. | Rechazar el duplicado y conservar una sola asociación. |
+| Centro de otra empresa | Intentar habilitar para la cuenta un centro perteneciente a otra empresa. | Rechazar la asociación sin guardar una referencia cruzada. |
+| Centro inactivo o fuera de vigencia | Intentar una nueva habilitación para una operación cuya fecha cae fuera de la vigencia del centro. | Rechazarla; conservar las referencias históricas ya registradas. |
+| Gasto presupuestable sin centro | Crear una asignación para una cuenta de gasto presupuestable sin centro habilitado. | Rechazar la operación. |
+| Cuenta que no exige centro | Registrar una cuenta que no exige dimensión sin enviar centro y luego enviar uno inválido. | Permitir omitirlo; validar su pertenencia y vigencia si se proporciona. |
+| Presupuesto sin centro | Intentar asignar presupuesto sin centro habilitado. | Rechazar la asignación, pues el presupuesto siempre requiere centro. |
+
+Al convertir los casos en pruebas, usar la fecha de operación del contrato de dimensiones y comprobar también el estado de la base después del rechazo.
+
 **Aceptación:** los gastos presupuestables exigen un centro habilitado; las demás cuentas validan el centro si se envía. El presupuesto siempre exige centro. La contrapartida bancaria de la demostración puede utilizarse sin centro; el auxiliar permanece vacío.

@@ -47,6 +47,21 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 - [ ] HU08.3 Construir edición mensual y totales calculados por el backend; manejar decimales del contrato sin utilizar cálculos financieros críticos con `number`.
 - [ ] HU08.4 Probar sumas exactas, límite del techo, dos ediciones simultáneas, asociaciones ajenas y protección frente a edición fuera de BOR.
 
+### HU08.2 · Borrador de reglas de validación
+
+Esta matriz organiza las reglas que ya constan en la historia; no representa validaciones implementadas ni ejecutadas. La vigencia se comprobará según las fechas que definan los contratos y modelos de HU02, HU06 y HU07.
+
+| Dato o condición | Aceptar cuando… | Rechazar cuando… |
+| --- | --- | --- |
+| Cuenta | Pertenece al plan del presupuesto, está vigente y es imputable. | Es agrupadora, no imputable, ajena al plan o inválida para el periodo. |
+| Centro | Está habilitado para esa cuenta y es válido para la empresa y fecha. | No existe, pertenece a otra empresa, está inactivo, vencido o no está habilitado. |
+| Mes | Es un entero entre 1 y 12 del año del presupuesto. | Está fuera del rango, no es entero o pertenece a otro ejercicio. |
+| Importe | Es decimal exacto de dos posiciones y no es negativo. | Es negativo, excede la precisión NUMERIC(18,2) o se redondea silenciosamente. |
+| Bases esenciales | La cuenta tiene el detalle empresarial requerido para 6211, 6352 o 6361. | Se intenta imputar directamente a una base que requiere detalle. |
+| Estado del presupuesto | Está en BOR y la escritura respeta el techo anual por centro. | Está aprobado/anulado o la asignación supera el techo disponible. |
+
+Los casos ejecutables deben cubrir valores frontera (meses 1 y 12, importe cero, límite del techo), cuenta/centro ajenos y detalle empresarial ausente. Las restricciones de techo y estado complementan HU08.1/HU08.4.
+
 **Aceptación:** la suma de asignaciones de un centro no supera su techo anual; las restricciones se mantienen también bajo concurrencia. El detalle empresarial está parametrizado antes de imputar y todas las escrituras respetan un orden de bloqueo consistente.
 
 ## HU09 · Aprobar y anular el presupuesto
@@ -61,5 +76,20 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 - [ ] HU09.2 Implementar confirmaciones y representación del estado; proteger todas las rutas de escritura de un aprobado o anulado.
 - [ ] HU09.3 Permitir crear un nuevo BOR tras anular el aprobado, conservando su versión anterior y sin copia automática.
 - [ ] HU09.4 Probar aprobaciones simultáneas, intentos de edición por API, permisos y trazabilidad de las transiciones.
+
+### HU09.1 · Borrador de transiciones y rechazos
+
+Esta tabla prepara la lógica de la historia. Debe confirmarse con el contrato físico de TT03.2 antes de implementar las transiciones.
+
+| Transición o intento | Condiciones | Resultado esperado |
+| --- | --- | --- |
+| BOR → APR | Usuario Responsable contable; al menos un techo y una asignación válidos; ningún otro APR para la misma empresa, plan y año. | Aprobar una sola vez y conservar actor, fecha y versión. |
+| BOR → APR sin contenido válido | Falta un techo o asignación válida. | Rechazar; conservar el presupuesto en BOR. |
+| BOR → APR cuando ya existe otro APR | Otra aprobación para empresa/plan/año ya está vigente, incluso bajo concurrencia. | Rechazar con conflicto; no dejar dos presupuestos APR. |
+| APR → ANU | Se proporciona motivo y el actor tiene permiso Responsable contable. | Anular conservando la versión aprobada y el motivo. |
+| APR o ANU → edición de importes | Se intenta modificar el contenido de un estado protegido. | Rechazar la escritura y conservar el historial. |
+| ANU → nuevo BOR | Se crea otra versión para corregir el presupuesto anulado. | Crear un BOR nuevo sin copiar asignaciones automáticamente; conservar la versión ANU. |
+
+La regla de si un BOR vacío puede anularse aún no está expresada en esta tarea; confirmarla antes de agregar esa transición al contrato.
 
 **Aceptación:** un aprobado queda protegido; Consulta no aprueba ni anula; dos aprobaciones concurrentes no producen dos presupuestos APR para el mismo ámbito. La corrección conserva el presupuesto anterior y su motivo de anulación.

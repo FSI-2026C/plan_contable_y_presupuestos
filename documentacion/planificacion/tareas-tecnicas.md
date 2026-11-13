@@ -96,6 +96,19 @@ El trabajo existente se reconoce como base técnica. No se vuelve a repartir com
 - [ ] TT04.4 Comprobar contratos, nulos, paginación, decimales, timeouts y servicios externos indisponibles; validar el formato común de errores de negocio y los códigos 400/401/403/404/409/503 acordados, conservando el contrato propio del endpoint de estado. Confirmar que los simuladores no acrediten integración final.
 - [ ] TT04.5 Medir consultas del listado para detectar lecturas repetidas por fila, revisar auditoría y comprobar que cada defecto corregido tenga una verificación de regresión pertinente.
 
+### TT04.3 · Preparación inicial de escenarios concurrentes
+
+Estos son escenarios de diseño, no pruebas ejecutadas. Requieren modelos, restricciones y servicios implementados por HU02, HU04, HU08 y HU09; la verificación final debe correr con PostgreSQL real y transacciones concurrentes independientes.
+
+| Operación concurrente | Invariante a comprobar |
+| --- | --- |
+| Dos altas con el mismo código de cuenta y plan | Solo una alta se confirma; la otra recibe conflicto y no duplica el código. |
+| Dos cambios que juntos crearían un ciclo jerárquico | La jerarquía final sigue acíclica; al menos una operación se rechaza. |
+| Dos asignaciones que compiten por el saldo restante de un techo | La suma confirmada no supera el techo anual; una operación incompatible falla. |
+| Dos aprobaciones del mismo ámbito empresa/plan/año | Como máximo una termina en APR. |
+
+Para cada caso, preparar datos aislados, ejecutar ambas operaciones solapadas, esperar su finalización y comprobar tanto respuestas como invariantes persistidos. No usar SQLite como sustituto de la prueba PostgreSQL.
+
 **Cierre:** resultados vinculados a las historias y defectos resueltos o explícitamente pendientes. Las pruebas de cada historia se implementan con ella; esta tarea reúne las comprobaciones entre componentes y los resultados por hito.
 
 ## TT05 · Demostrar la integración real entre I, II y III
