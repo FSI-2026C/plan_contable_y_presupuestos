@@ -42,7 +42,7 @@ Para comenzar, los tres equipos utilizan una base PostgreSQL compartida y una ú
 
 Los otros equipos deben empezar por la **[guía mínima de integración](documentacion/integracion/minimo-funcional.md)**: contiene el contrato propuesto de acceso, los datos compartidos, las responsabilidades y la lista de confirmaciones. La [estructura de empresas y usuarios](documentacion/integracion/empresa/Acuerdo_modelo_comun_empresa.pdf) y su [SQL de referencia](documentacion/integracion/empresa/empresa_usuarios.sql) complementan la base existente.
 
-**Disponibilidad real:** el portal y esas rutas están pendientes de implementación; OpenAPI generado solo contiene `/api/v1/estado/`. II/III todavía deben confirmar el acceso común y los centros; el integrador debe comunicar sus tablas físicas y las rutas de cada interfaz. Publicar el diseño no acredita que esos acuerdos externos estén aceptados.
+**Disponibilidad real:** el backend prepara la cookie del navegador en `GET /api/comun/v1/csrf/`. El inicio de sesión y las demás operaciones del portal están pendientes. II/III todavía deben confirmar el acceso común y los centros; el integrador debe comunicar sus tablas físicas y las rutas de cada interfaz.
 
 ## Contratos y cuentas para la integración
 
@@ -151,7 +151,7 @@ Para trabajar con recarga automática se usa el flujo de desarrollo anterior; lo
 
 El usuario de PostgreSQL para las pruebas Django necesita permiso para crear una base temporal. El usuario inicial de la imagen oficial lo tiene; en un servidor compartido debe utilizarse una cuenta de pruebas separada.
 
-Con `DJANGO_DEBUG=true`, un administrador autenticado puede abrir `/api/documentacion/` y `/api/esquema/`. Crear su usuario con `cd backend && uv run python manage.py createsuperuser`. Estos endpoints no se publican con DEBUG desactivado. La única ruta pública propia es la comprobación de estado. La sesión del arranque es provisional. El portal previsto utilizará sesión de servidor y validación común de empresa según la [guía mínima](documentacion/integracion/minimo-funcional.md); todavía debe implementarse e integrarse con II/III.
+Con `DJANGO_DEBUG=true`, un administrador autenticado puede abrir `/api/documentacion/` y `/api/esquema/`. Crear su usuario con `cd backend && uv run python manage.py createsuperuser`. Estos endpoints no se publican con DEBUG desactivado. Las rutas públicas propias son la comprobación de estado y la preparación de la cookie CSRF. La sesión común del portal y la validación de empresa están previstas en la [guía mínima](documentacion/integracion/minimo-funcional.md).
 
 ## Integración continua
 

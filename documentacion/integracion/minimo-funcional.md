@@ -2,7 +2,7 @@
 
 Alcance: módulos I (01C), II (02C) y III (03C). Definición preparada por Sandra el 13/11/2026 para coordinar TT02.1 y TT02.2. La propuesta utiliza la base PostgreSQL que ya integra los tres diccionarios.
 
-**Estado:** decisiones de 01C y contrato mínimo propuesto para los consumidores. 03C confirmó PEN, según lo comunicado por Sandra. La aceptación de II/III para el acceso y los centros sigue pendiente de registrar. El portal y las rutas descritas aquí todavía no están implementados; OpenAPI generado solo publica `/api/v1/estado/`.
+**Estado:** decisiones de 01C y contrato mínimo propuesto para los consumidores. 03C confirmó PEN, según lo comunicado por Sandra. La aceptación de II/III para el acceso y los centros sigue pendiente de registrar. El primer incremento añade la preparación de CSRF. Las sesiones y las rutas de administración están pendientes.
 
 ## Qué se necesita para la primera integración
 
@@ -45,7 +45,7 @@ Los módulos II/III no necesitan copiar contraseñas, compartir la clave secreta
 
 ### Rutas propuestas del componente común
 
-Prefijo reservado para el portal: `/api/comun/v1/`. Los endpoints contables existentes o previstos de 01C conservan sus rutas. **Esta tabla es diseño para implementar y publicar en OpenAPI, no una API ya disponible.**
+Prefijo del portal: `/api/comun/v1/`. `GET /api/comun/v1/csrf/` responde `204` y prepara la cookie `csrftoken` sin exigir inicio de sesión. Las demás rutas de la tabla describen el contrato propuesto.
 
 | Método y ruta                                                                                                   | Entrada o uso                                                               | Resultado mínimo                                                                                             |
 | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
