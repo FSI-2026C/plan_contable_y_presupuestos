@@ -87,6 +87,21 @@ Para los endpoints nuevos se propone un error de negocio común:
 
 Una empresa contradictoria o un cuerpo inválido devuelve 400; sesión ausente o vencida, 401; acceso denegado, 403; recurso no visible dentro del contexto, 404. Si la validación común no está disponible, el consumidor devuelve 503 y no ejecuta la operación como si estuviera autorizada. El endpoint de estado existente conserva su contrato propio.
 
+### Ejemplo para revisar el acceso entre módulos
+
+El portal lista las empresas del maestro común que estén activas y tengan una asignación activa para el usuario de la sesión. El integrador debe confirmar dónde consultar ese maestro y las asignaciones en el entorno compartido. `codigo_empresa` identifica la empresa solicitada. La autorización se calcula con la sesión y las asignaciones.
+
+Para revisar el contrato, supongamos que `USR-DEMO` tiene acceso únicamente a `EMP-DEMO` y que usuario, empresa y asignación están activos. Al recibir una petición contable, II o III consulta `GET /api/comun/v1/acceso/?codigo_empresa=EMP-DEMO` con la sesión del usuario. Aplica los siguientes resultados antes de ejecutar su operación:
+
+| Situación | Resultado esperado |
+| --------- | ------------------ |
+| Sesión válida para `USR-DEMO` y empresa `EMP-DEMO` asignada | `200`. El consumidor filtra sus datos por `EMP-DEMO` y aplica los permisos de su operación. |
+| Sesión válida para `USR-DEMO` y otra empresa sin asignación activa | `403`. El consumidor rechaza la operación. |
+| Sesión ausente o vencida | `401`. El usuario vuelve a iniciar sesión. |
+| Servicio común sin respuesta | `503` en el consumidor. La operación queda sin ejecutar. |
+
+Los identificadores del ejemplo son ficticios. Estos resultados describen el contrato que se propone revisar con II y III antes de probar la integración real.
+
 ## Moneda: reutilizar PEN de 03C
 
 La referencia lógica es `F3Z_MONEDA.MonCod`, tipo A(3), con valor `PEN`. El catálogo de III contiene su nombre, símbolo y estado: `MonNom`, `MonSim` y `MonEst`. Para la demostración, PEN debe estar activo.
