@@ -1,5 +1,5 @@
-import { Inicio } from './modulos/estructura_contable/paginas/Inicio';
+import { Portal } from './modulos/portal_comun/paginas/Portal';
 
 export default function App() {
-  return <Inicio />;
+  return <Portal />;
 }

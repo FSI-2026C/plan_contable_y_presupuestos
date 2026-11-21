@@ -1,0 +1,251 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  cerrarSesion as apiCerrarSesion,
+  consultarSesion,
+  iniciarSesion as apiIniciarSesion,
+  type CredencialesRequest,
+  type Empresa,
+  type Usuario,
+} from '../api/sesion';
+import { ContextoSesion, type ContextoSesionTipo } from './contextoDefinicion';
+
+const CLAVE_EMPRESA_SESION = 'portal_comun_empresa_activa';
+const CLAVE_PLAN_SESION = 'portal_comun_plan_activo';
+
+export function ProveedorSesion({ children }: { children: React.ReactNode }) {
+  const [usuario, establecerUsuario] = useState<Usuario | null>(null);
+  const [empresas, establecerEmpresas] = useState<Empresa[]>([]);
+  const [empresaSeleccionada, establecerEmpresaSeleccionada] =
+    useState<Empresa | null>(null);
+  const [planSeleccionado, establecerPlanSeleccionado] = useState<
+    string | null
+  >(null);
+  const [cargando, establecerCargando] = useState<boolean>(true);
+  const [error, establecerError] = useState<string | null>(null);
+
+  const sincronizarEmpresaGuardada = useCallback((listaEmpresas: Empresa[]) => {
+    const guardada =
+      typeof sessionStorage !== 'undefined'
+        ? sessionStorage.getItem(CLAVE_EMPRESA_SESION)
+        : null;
+
+    if (guardada) {
+      const coincidencia = listaEmpresas.find(
+        (item) => item.codigo_empresa === guardada,
+      );
+
+      if (coincidencia) {
+        establecerEmpresaSeleccionada(coincidencia);
+
+        return;
+      }
+    }
+
+    const primera = listaEmpresas[0];
+
+    if (primera && listaEmpresas.length === 1) {
+      establecerEmpresaSeleccionada(primera);
+
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(CLAVE_EMPRESA_SESION, primera.codigo_empresa);
+      }
+    } else {
+      establecerEmpresaSeleccionada(null);
+    }
+  }, []);
+
+  const refrescarSesion = useCallback(async () => {
+    establecerCargando(true);
+    establecerError(null);
+
+    try {
+      const resultado = await consultarSesion();
+
+      if (resultado.autenticado) {
+        establecerUsuario(resultado.sesion.usuario);
+        establecerEmpresas(resultado.sesion.empresas);
+        sincronizarEmpresaGuardada(resultado.sesion.empresas);
+
+        const planGuardado =
+          typeof sessionStorage !== 'undefined'
+            ? sessionStorage.getItem(CLAVE_PLAN_SESION)
+            : null;
+
+        establecerPlanSeleccionado(planGuardado ?? 'PCGE-2026');
+      } else {
+        establecerUsuario(null);
+        establecerEmpresas([]);
+        establecerEmpresaSeleccionada(null);
+        establecerPlanSeleccionado(null);
+
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem(CLAVE_EMPRESA_SESION);
+          sessionStorage.removeItem(CLAVE_PLAN_SESION);
+        }
+
+        if (resultado.mensaje) {
+          establecerError(resultado.mensaje);
+        }
+      }
+    } catch (err) {
+      console.error('Error al actualizar contexto de sesión:', err);
+      establecerError('No se pudo verificar la sesión.');
+    } finally {
+      establecerCargando(false);
+    }
+  }, [sincronizarEmpresaGuardada]);
+
+  useEffect(() => {
+    let montado = true;
+
+    async function cargarInicial() {
+      try {
+        const resultado = await consultarSesion();
+
+        if (!montado) {
+          return;
+        }
+
+        if (resultado.autenticado) {
+          establecerUsuario(resultado.sesion.usuario);
+          establecerEmpresas(resultado.sesion.empresas);
+          sincronizarEmpresaGuardada(resultado.sesion.empresas);
+
+          const planGuardado =
+            typeof sessionStorage !== 'undefined'
+              ? sessionStorage.getItem(CLAVE_PLAN_SESION)
+              : null;
+
+          establecerPlanSeleccionado(planGuardado ?? 'PCGE-2026');
+        } else {
+          establecerUsuario(null);
+          establecerEmpresas([]);
+          establecerEmpresaSeleccionada(null);
+          establecerPlanSeleccionado(null);
+
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem(CLAVE_EMPRESA_SESION);
+            sessionStorage.removeItem(CLAVE_PLAN_SESION);
+          }
+        }
+      } catch (err) {
+        if (montado) {
+          console.error('Error al inicializar sesión:', err);
+          establecerError('No se pudo verificar la sesión inicial.');
+        }
+      } finally {
+        if (montado) {
+          establecerCargando(false);
+        }
+      }
+    }
+
+    void cargarInicial();
+
+    return () => {
+      montado = false;
+    };
+  }, [sincronizarEmpresaGuardada]);
+
+  const iniciarSesion = useCallback(
+    async (credenciales: CredencialesRequest): Promise<boolean> => {
+      establecerCargando(true);
+      establecerError(null);
+
+      const resultado = await apiIniciarSesion(credenciales);
+
+      if (resultado.exito) {
+        await refrescarSesion();
+
+        return true;
+      }
+
+      establecerError(resultado.mensaje);
+      establecerCargando(false);
+
+      return false;
+    },
+    [refrescarSesion],
+  );
+
+  const cerrarSesion = useCallback(async (): Promise<void> => {
+    establecerCargando(true);
+
+    try {
+      await apiCerrarSesion();
+    } finally {
+      establecerUsuario(null);
+      establecerEmpresas([]);
+      establecerEmpresaSeleccionada(null);
+      establecerPlanSeleccionado(null);
+
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(CLAVE_EMPRESA_SESION);
+        sessionStorage.removeItem(CLAVE_PLAN_SESION);
+      }
+
+      establecerCargando(false);
+    }
+  }, []);
+
+  const seleccionarEmpresa = useCallback(
+    (codigoEmpresa: string) => {
+      const encontrada = empresas.find(
+        (item) => item.codigo_empresa === codigoEmpresa,
+      );
+
+      if (encontrada) {
+        establecerEmpresaSeleccionada(encontrada);
+
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(
+            CLAVE_EMPRESA_SESION,
+            encontrada.codigo_empresa,
+          );
+        }
+      }
+    },
+    [empresas],
+  );
+
+  const seleccionarPlan = useCallback((codigoPlan: string) => {
+    establecerPlanSeleccionado(codigoPlan);
+
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(CLAVE_PLAN_SESION, codigoPlan);
+    }
+  }, []);
+
+  const valor = useMemo<ContextoSesionTipo>(
+    () => ({
+      usuario,
+      empresas,
+      empresaSeleccionada,
+      planSeleccionado,
+      cargando,
+      error,
+      iniciarSesion,
+      cerrarSesion,
+      seleccionarEmpresa,
+      seleccionarPlan,
+      refrescarSesion,
+    }),
+    [
+      usuario,
+      empresas,
+      empresaSeleccionada,
+      planSeleccionado,
+      cargando,
+      error,
+      iniciarSesion,
+      cerrarSesion,
+      seleccionarEmpresa,
+      seleccionarPlan,
+      refrescarSesion,
+    ],
+  );
+
+  return (
+    <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>
+  );
+}
