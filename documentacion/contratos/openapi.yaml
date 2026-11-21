@@ -4,6 +4,177 @@ info:
   version: 0.1.0
   description: API del módulo I, grupo 01C. Base técnica inicial.
 paths:
+  /api/comun/v1/acceso/:
+    get:
+      operationId: validar_acceso_portal
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: query
+        name: codigo_empresa
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acceso'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/comun/v1/csrf/:
+    get:
+      operationId: preparar_csrf_portal
+      description: Prepara la cookie CSRF del navegador para el portal común.
+      tags:
+      - portal_comun
+      responses:
+        '204':
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie csrftoken para las operaciones del portal.
+          description: No response body
+  /api/comun/v1/sesion/:
+    get:
+      operationId: consultar_sesion_portal
+      parameters:
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: iniciar_sesion_portal
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredencialesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CredencialesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CredencialesRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    delete:
+      operationId: cerrar_sesion_portal
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      responses:
+        '204':
+          description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/estado/:
     get:
       operationId: consultar_estado
@@ -25,6 +196,62 @@ paths:
           description: ''
 components:
   schemas:
+    Acceso:
+      type: object
+      properties:
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+        codigo_empresa:
+          type: string
+      required:
+      - codigo_empresa
+      - usuario
+    CredencialesRequest:
+      type: object
+      properties:
+        nombre_usuario:
+          type: string
+          minLength: 1
+          maxLength: 150
+        contrasena:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1024
+      required:
+      - contrasena
+      - nombre_usuario
+    DetalleError:
+      type: object
+      properties:
+        codigo:
+          type: string
+        mensaje:
+          type: string
+        campos:
+          type: object
+          additionalProperties: {}
+      required:
+      - campos
+      - codigo
+      - mensaje
+    Empresa:
+      type: object
+      properties:
+        codigo_empresa:
+          type: string
+        razon_social:
+          type: string
+      required:
+      - codigo_empresa
+      - razon_social
+    ErrorPortal:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/DetalleError'
+      required:
+      - error
     Estado:
       type: object
       properties:
@@ -40,3 +267,36 @@ components:
       description: |-
         * `disponible` - disponible
         * `no_disponible` - no_disponible
+    RolUsuarioEnum:
+      enum:
+      - ADM
+      - USR
+      type: string
+      description: |-
+        * `ADM` - ADM
+        * `USR` - USR
+    Sesion:
+      type: object
+      properties:
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+        empresas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Empresa'
+      required:
+      - empresas
+      - usuario
+    Usuario:
+      type: object
+      properties:
+        codigo_usuario:
+          type: string
+        nombre_usuario:
+          type: string
+        rol_usuario:
+          $ref: '#/components/schemas/RolUsuarioEnum'
+      required:
+      - codigo_usuario
+      - nombre_usuario
+      - rol_usuario

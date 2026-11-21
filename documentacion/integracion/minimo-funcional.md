@@ -2,7 +2,7 @@
 
 Alcance: módulos I (01C), II (02C) y III (03C). Definición preparada por Sandra el 13/11/2026 para coordinar TT02.1 y TT02.2. La propuesta utiliza la base PostgreSQL que ya integra los tres diccionarios.
 
-**Estado:** decisiones de 01C y contrato mínimo propuesto para los consumidores. 03C confirmó PEN, según lo comunicado por Sandra. La aceptación de II/III para el acceso y los centros sigue pendiente de registrar. El portal y las rutas descritas aquí todavía no están implementados; OpenAPI generado solo publica `/api/v1/estado/`.
+**Estado:** el código de 01C incluye preparación de CSRF, sesión de navegador y validación de empresa. La administración de los maestros está pendiente. 03C confirmó PEN, según lo comunicado por Sandra. Falta la aceptación de II/III para el acceso y los centros y verificar el mapeo en el entorno compartido.
 
 ## Qué se necesita para la primera integración
 
@@ -45,7 +45,7 @@ Los módulos II/III no necesitan copiar contraseñas, compartir la clave secreta
 
 ### Rutas propuestas del componente común
 
-Prefijo reservado para el portal: `/api/comun/v1/`. Los endpoints contables existentes o previstos de 01C conservan sus rutas. **Esta tabla es diseño para implementar y publicar en OpenAPI, no una API ya disponible.**
+Prefijo del portal: `/api/comun/v1/`. El código implementa `/csrf/`, `/sesion/` y `/acceso/`. Las rutas de administración de la tabla siguen propuestas.
 
 | Método y ruta                                                                                                   | Entrada o uso                                                               | Resultado mínimo                                                                                             |
 | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -59,6 +59,8 @@ Prefijo reservado para el portal: `/api/comun/v1/`. Los endpoints contables exis
 | `GET, POST /api/comun/v1/asignaciones/` y `PATCH /api/comun/v1/asignaciones/{codigo_usuario}/{codigo_empresa}/` | Administrar el acceso; solo ADM.                                            | Asignar o revocar sin duplicar el par usuario–empresa.                                                       |
 
 La lista administrativa de empresas puede incluir todas las empresas; el selector de trabajo usa únicamente las asignadas que devuelve `GET /sesion/`. Los backends de II/III solo consumen la validación de acceso para su integración; no duplican el mantenimiento administrativo.
+
+El inicio y el cierre de sesión reciben `X-CSRFToken` con el valor de `csrftoken` vigente. El inicio rota ambas cookies. `GET /sesion/` devuelve `usuario` y una lista `empresas` con `codigo_empresa` y `razon_social`. El backend lee `fin_comun.usuario`, `fin_comun.usuario_empresa` y `fin_comun.empresa` según el SQL de referencia, verifica hashes compatibles con Django y usa la tabla técnica de sesiones del framework. Las migraciones habituales de Django preparan la tabla de sesiones. El integrador conserva la autoridad sobre las tablas compartidas.
 
 Ejemplo ilustrativo de respuesta de validación de acceso:
 
@@ -86,6 +88,21 @@ Para los endpoints nuevos se propone un error de negocio común:
 ```
 
 Una empresa contradictoria o un cuerpo inválido devuelve 400; sesión ausente o vencida, 401; acceso denegado, 403; recurso no visible dentro del contexto, 404. Si la validación común no está disponible, el consumidor devuelve 503 y no ejecuta la operación como si estuviera autorizada. El endpoint de estado existente conserva su contrato propio.
+
+### Ejemplo para revisar el acceso entre módulos
+
+El portal lista las empresas del maestro común que estén activas y tengan una asignación activa para el usuario de la sesión. El integrador debe confirmar dónde consultar ese maestro y las asignaciones en el entorno compartido. `codigo_empresa` identifica la empresa solicitada. La autorización se calcula con la sesión y las asignaciones.
+
+Para revisar el contrato, supongamos que `USR-DEMO` tiene acceso únicamente a `EMP-DEMO` y que usuario, empresa y asignación están activos. Al recibir una petición contable, II o III consulta `GET /api/comun/v1/acceso/?codigo_empresa=EMP-DEMO` con la sesión del usuario. Aplica los siguientes resultados antes de ejecutar su operación:
+
+| Situación | Resultado esperado |
+| --------- | ------------------ |
+| Sesión válida para `USR-DEMO` y empresa `EMP-DEMO` asignada | `200`. El consumidor filtra sus datos por `EMP-DEMO` y aplica los permisos de su operación. |
+| Sesión válida para `USR-DEMO` y otra empresa sin asignación activa | `403`. El consumidor rechaza la operación. |
+| Sesión ausente o vencida | `401`. El usuario vuelve a iniciar sesión. |
+| Servicio común sin respuesta | `503` en el consumidor. La operación queda sin ejecutar. |
+
+Los identificadores del ejemplo son ficticios. Estos resultados describen el contrato que se propone revisar con II y III antes de probar la integración real.
 
 ## Moneda: reutilizar PEN de 03C
 
