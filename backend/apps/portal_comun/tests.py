@@ -46,9 +46,7 @@ class SesionPortalTests(SimpleTestCase):
         self.cliente = Client(enforce_csrf_checks=True)
         self.ruta_sesion = reverse("portal-sesion")
         self.ruta_acceso = reverse("portal-acceso")
-        self.usuario = UsuarioComun(
-            "USR-1", "usuario", "USR", make_password("prueba")
-        )
+        self.usuario = UsuarioComun("USR-1", "usuario", "USR", make_password("prueba"))
         self.empresa = {"codigo_empresa": "EMP-01", "razon_social": "Empresa de prueba"}
         self.buscar_usuario = self.enterContext(
             patch(

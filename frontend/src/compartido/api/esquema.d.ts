@@ -4,6 +4,55 @@
  */
 
 export interface paths {
+    "/api/comun/v1/acceso/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["validar_acceso_portal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comun/v1/csrf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Prepara la cookie CSRF del navegador para el portal común. */
+        get: operations["preparar_csrf_portal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comun/v1/sesion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultar_sesion_portal"];
+        put?: never;
+        post: operations["iniciar_sesion_portal"];
+        delete: operations["cerrar_sesion_portal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/estado/": {
         parameters: {
             query?: never;
@@ -25,6 +74,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Acceso: {
+            usuario: components["schemas"]["Usuario"];
+            codigo_empresa: string;
+        };
+        CredencialesRequest: {
+            nombre_usuario: string;
+            contrasena: string;
+        };
+        DetalleError: {
+            codigo: string;
+            mensaje: string;
+            campos: {
+                [key: string]: unknown;
+            };
+        };
+        Empresa: {
+            codigo_empresa: string;
+            razon_social: string;
+        };
+        ErrorPortal: {
+            error: components["schemas"]["DetalleError"];
+        };
         Estado: {
             estado: components["schemas"]["EstadoEnum"];
         };
@@ -34,6 +105,21 @@ export interface components {
          * @enum {string}
          */
         EstadoEnum: "disponible" | "no_disponible";
+        /**
+         * @description * `ADM` - ADM
+         *     * `USR` - USR
+         * @enum {string}
+         */
+        RolUsuarioEnum: "ADM" | "USR";
+        Sesion: {
+            usuario: components["schemas"]["Usuario"];
+            empresas: components["schemas"]["Empresa"][];
+        };
+        Usuario: {
+            codigo_usuario: string;
+            nombre_usuario: string;
+            rol_usuario: components["schemas"]["RolUsuarioEnum"];
+        };
     };
     responses: never;
     parameters: never;
@@ -43,6 +129,214 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    validar_acceso_portal: {
+        parameters: {
+            query: {
+                codigo_empresa: string;
+            };
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acceso"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    preparar_csrf_portal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    /** @description Cookie csrftoken para las operaciones del portal. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    consultar_sesion_portal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sesion"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    iniciar_sesion_portal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredencialesRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CredencialesRequest"];
+                "multipart/form-data": components["schemas"]["CredencialesRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    cerrar_sesion_portal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
     consultar_estado: {
         parameters: {
             query?: never;
