@@ -38,7 +38,7 @@ Se conservan los tipos y reglas del maestro de 01C. No se modifican las tablas f
 | Monedas                       | PEN confirmado por III, según lo comunicado por Sandra                        | Referenciar el mismo registro PEN del catálogo de III en la base compartida                                      |
 | Operaciones y ejecución       | Consultar ejecución mensual de cuentas/centros                                | II registra asientos y publica netos; III origina el evento de tesorería; acordar identificadores e idempotencia |
 
-Los contratos de cuentas, centros y presupuestos del documento de arquitectura todavía no son endpoints disponibles en este arranque. El código incluye `/api/v1/estado/` y la preparación de la cookie en `/api/comun/v1/csrf/`.
+Los contratos de cuentas, centros y presupuestos del documento de arquitectura todavía no son endpoints disponibles en este arranque. El código incluye `/api/v1/estado/` y las rutas de CSRF, sesión y validación de acceso del [portal común](minimo-funcional.md#rutas-propuestas-del-componente-común).
 
 El primer CRUD exige alinear previamente el diccionario físico: el Excel heredado conserva claves compuestas y nombres de una propuesta anterior, mientras la arquitectura propone UUID técnico, código de cuenta y convenciones del dominio en español. Se mantiene el Excel como antecedente; no se lo presenta como esquema ORM ya aprobado.
 

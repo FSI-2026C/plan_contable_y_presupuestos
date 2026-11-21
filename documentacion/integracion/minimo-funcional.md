@@ -2,7 +2,7 @@
 
 Alcance: módulos I (01C), II (02C) y III (03C). Definición preparada por Sandra el 13/11/2026 para coordinar TT02.1 y TT02.2. La propuesta utiliza la base PostgreSQL que ya integra los tres diccionarios.
 
-**Estado:** decisiones de 01C y contrato mínimo propuesto para los consumidores. 03C confirmó PEN, según lo comunicado por Sandra. La aceptación de II/III para el acceso y los centros sigue pendiente de registrar. El primer incremento añade la preparación de CSRF. Las sesiones y las rutas de administración están pendientes.
+**Estado:** el código de 01C incluye preparación de CSRF, sesión de navegador y validación de empresa. La administración de los maestros está pendiente. 03C confirmó PEN, según lo comunicado por Sandra. Falta la aceptación de II/III para el acceso y los centros y verificar el mapeo en el entorno compartido.
 
 ## Qué se necesita para la primera integración
 
@@ -45,7 +45,7 @@ Los módulos II/III no necesitan copiar contraseñas, compartir la clave secreta
 
 ### Rutas propuestas del componente común
 
-Prefijo del portal: `/api/comun/v1/`. `GET /api/comun/v1/csrf/` responde `204` y prepara la cookie `csrftoken` sin exigir inicio de sesión. Las demás rutas de la tabla describen el contrato propuesto.
+Prefijo del portal: `/api/comun/v1/`. El código implementa `/csrf/`, `/sesion/` y `/acceso/`. Las rutas de administración de la tabla siguen propuestas.
 
 | Método y ruta                                                                                                   | Entrada o uso                                                               | Resultado mínimo                                                                                             |
 | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -59,6 +59,8 @@ Prefijo del portal: `/api/comun/v1/`. `GET /api/comun/v1/csrf/` responde `204` y
 | `GET, POST /api/comun/v1/asignaciones/` y `PATCH /api/comun/v1/asignaciones/{codigo_usuario}/{codigo_empresa}/` | Administrar el acceso; solo ADM.                                            | Asignar o revocar sin duplicar el par usuario–empresa.                                                       |
 
 La lista administrativa de empresas puede incluir todas las empresas; el selector de trabajo usa únicamente las asignadas que devuelve `GET /sesion/`. Los backends de II/III solo consumen la validación de acceso para su integración; no duplican el mantenimiento administrativo.
+
+El inicio y el cierre de sesión reciben `X-CSRFToken` con el valor de `csrftoken` vigente. El inicio rota ambas cookies. `GET /sesion/` devuelve `usuario` y una lista `empresas` con `codigo_empresa` y `razon_social`. El backend lee `fin_comun.usuario`, `fin_comun.usuario_empresa` y `fin_comun.empresa` según el SQL de referencia, verifica hashes compatibles con Django y usa la tabla técnica de sesiones del framework. Las migraciones habituales de Django preparan la tabla de sesiones. El integrador conserva la autoridad sobre las tablas compartidas.
 
 Ejemplo ilustrativo de respuesta de validación de acceso:
 

@@ -2,6 +2,10 @@
 
 from django.urls import path
 
-from .views import CsrfView
+from .views import AccesoView, CsrfView, SesionView
 
-urlpatterns = [path("csrf/", CsrfView.as_view(), name="portal-csrf")]
+urlpatterns = [
+    path("csrf/", CsrfView.as_view(), name="portal-csrf"),
+    path("sesion/", SesionView.as_view(), name="portal-sesion"),
+    path("acceso/", AccesoView.as_view(), name="portal-acceso"),
+]
