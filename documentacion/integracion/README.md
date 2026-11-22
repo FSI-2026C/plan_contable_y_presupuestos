@@ -2,6 +2,8 @@
 
 Los acuerdos descritos en la arquitectura son propuestas de integración hasta su confirmación conjunta. Un maestro compartido es una referencia común; no obliga a que todos los equipos escriban en una misma base de datos.
 
+El seguimiento de cuentas y dimensiones con el módulo II está en [TT02.3](tt02-3-cuentas-dimensiones.md). El documento registra las respuestas de II y mantiene pendientes de aceptación los puntos que debe validar 01C.
+
 | Elemento | Alcance de 01C | Coordinación pendiente |
 | --- | --- | --- |
 | Empresas, usuarios y acceso por empresa | Consumir identidad y contexto; no duplicar estos maestros | Responsable del ERP, identificadores, credenciales y validación de acceso |
