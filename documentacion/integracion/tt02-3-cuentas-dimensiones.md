@@ -97,6 +97,6 @@ Si una referencia no es válida o no se puede verificar, II propone no contabili
 - Confirmar cómo se consultará el plan vigente de una empresa y si puede haber más de un plan activo.
 - Confirmar la identificación de centros por empresa y código, y el dato `requiere_centro`.
 - Acordar si las consultas seguirán devolviendo cuentas y centros inactivos para permitir interpretar el historial.
-- Acordar si I ofrecerá una consulta de solo lectura sobre el uso histórico de una cuenta.
+- Acordar la consulta de solo lectura que ofrecería II sobre movimientos y fecha del último movimiento de una cuenta, y cómo la consumirá I antes de desactivarla. Su disponibilidad, ruta y contrato siguen pendientes de confirmación conjunta.
 - Confirmar el comportamiento ante cambios concurrentes, la fecha efectiva y el punto de corte de la validación.
 - Definir las rutas, autenticación, ejemplos y errores en el contrato OpenAPI. La documentación de integración actual indica que esos endpoints todavía no están disponibles en este arranque.
