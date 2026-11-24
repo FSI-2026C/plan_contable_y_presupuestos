@@ -8,4 +8,49 @@ Los CSV son tablas de texto que se pueden revisar directamente en GitHub o abrir
 
 La arquitectura desarrolla cuentas agrupadoras y cuentas empresariales imputables. Los CSV todavía no son fixtures ni un comando de carga: requieren ancestros, plan y empresa válidos.
 
-Antes de implementar modelos hay que reconciliar claves y nombres del Excel con la identificación y nomenclatura previstas en la arquitectura. No crear una segunda definición SQL paralela a las migraciones Django.
+## Conciliación del diccionario (TT03.1)
+
+Las hojas **Claves y dependencias**, **Tablas de Datos**, **Tablas Referenciales** y **Nombres físicos** del Excel sirven de base para esta conciliación con la [arquitectura](../arquitectura/README.md) y el [acuerdo mínimo de integración](../integracion/minimo-funcional.md). El mapa siguiente queda listo para revisión en TT03.2 y para cotejarlo con la base consolidada.
+
+La revisión incorpora `Diccionario_Estandarizado_Tribu_3_CORREGIDO.xlsx`, compartido para el cotejo. Sus acuerdos A01–A12 figuran «Por validar». Las hojas **Acuerdos**, **Contratos** y **Control de revision** distinguen las claves de intercambio de las decisiones pendientes para implementar.
+
+### Identificadores y relaciones
+
+Las claves de negocio del Excel se conservan como restricciones de unicidad aunque la persistencia local use UUID. Los alias propuestos usan español y `snake_case`. Los códigos son texto para conservar ceros iniciales. Por ejemplo, un plan empresarial `GENERAL` de tipo `01` puede contener una cuenta `6211001` con referencia PCGE `6211` y un `id_cuenta` generado por el backend.
+
+| Entidad del Excel | Clave lógica | Identificación y relaciones propuestas |
+| --- | --- | --- |
+| `F1M_EMPRESA` | `EmpCod` | `codigo_empresa` de hasta 64 caracteres. El consolidado define una proyección de lectura del maestro ERP (A02/I01). El complemento común propone `fin_comun.empresa`; el integrador debe identificar el maestro existente y aclarar quién puede administrarlo. |
+| `F1M_PLAN_CONTABLE` | `EmpCod`, `PlaCod` | `id_plan` UUID. Unicidad por `codigo_empresa` y `codigo_plan` (hasta 24 caracteres). Referencia el `codigo_tipo_plan` de la Tabla 17. |
+| `F1M_CUENTA_CONT` | `EmpCod`, `PlaCod`, `CueCod` | `id_cuenta` UUID. Unicidad por `id_plan` y `codigo_cuenta` (1 a 24 dígitos). Referencia `codigo_pcge` y, cuando corresponda, `id_cuenta_padre` del mismo plan. |
+| `F1M_CENTRO_COSTO` | `EmpCod`, `CcoCod` | El acuerdo mínimo reutiliza `(codigo_empresa, codigo_centro)` en el maestro consolidado. `codigo_centro` tiene hasta 24 caracteres y su padre se resuelve en la misma empresa. El UUID del diseño anterior requiere confirmación antes de modificar la tabla compartida. |
+| `F1M_CUENTA_CENTRO` | `EmpCod`, `PlaCod`, `CueCod`, `CcoCod` | UUID local y unicidad por cuenta y referencia al centro. Resolver la empresa del centro a partir del plan de la cuenta y comprobar que ambas referencias coincidan. |
+| `F1T_PRESUPUESTO` | `EmpCod`, `PlaCod`, `PreCod` | `id_presupuesto` UUID. Unicidad por plan y `codigo_presupuesto`, y por plan, año y versión. El diseño admite una sola versión aprobada por plan y año. Conserva `codigo_moneda` como referencia externa. |
+| `F1T_TECHO_PRES` | `EmpCod`, `PlaCod`, `PreCod`, `CcoCod` | `id_techo` UUID. Unicidad por presupuesto y referencia al centro de la misma empresa. El techo anual es independiente de la suma asignada. |
+| `F1T_PRESUPUESTO_DET` | `EmpCod`, `PlaCod`, `PreCod`, `CcoCod`, `CueCod`, `PreMes` | `id_asignacion` UUID. Unicidad por techo, cuenta y mes. La cuenta debe pertenecer al plan del presupuesto y estar habilitada para el centro del techo. |
+
+El complemento posterior al Excel agrega `fin_comun.usuario` y `fin_comun.usuario_empresa`. Se conservan `codigo_usuario` y el par (`codigo_usuario`, `codigo_empresa`) de la asignación. La relación habilita el acceso junto con los estados del usuario y de la empresa. Los roles `ADM` y `USR` se definen en el usuario. El [SQL de referencia](../integracion/empresa/empresa_usuarios.sql) describe estos nombres y claves para cotejarlos con el integrador.
+
+### Catálogos requeridos
+
+| Catálogo | Identificador | Aplicación |
+| --- | --- | --- |
+| `F1Z_TIPO_PLAN` | `TplCod` → `codigo_tipo_plan`, texto de dos dígitos | La [Tabla 17 de SUNAT](https://www.sunat.gob.pe/orientacion/amazon/ple/RS-169-2015-SUNAT-PLEver5.pdf) enumera `01`–`07` y `99`. La entrega inicial habilita `01` para PCGE. Confirmar quién mantiene el catálogo compartido. |
+| `F1M_PCGE` | `PcgCod` → `codigo_pcge`, texto de 1 a 5 dígitos | Clasificación base PCGE 2019. Para cargar el subconjunto inicial se requieren sus ancestros reales. Los códigos operativos viven en el plan empresarial. |
+| `F1Z_NATURALEZA` | `NatCod` → `codigo_naturaleza`, `D` o `H` | Naturaleza habitual de la cuenta. |
+| `F1Z_EST_PRES` | `EprCod` → `codigo_estado_presupuesto`, `BOR`, `APR` o `ANU` | Estado del presupuesto. Los periodos contables corresponden al módulo II. |
+| `GZZ_MONEDA` (ERP, custodia propuesta a 03C) | `MonCod` → `codigo_moneda`, texto de tres caracteres | El consolidado propone fusionar `F3Z_MONEDA` en `GZZ_MONEDA` (A05) y referenciar allí `PEN` activo. El integrador debe confirmar custodia y tabla física. |
+
+### Dependencias funcionales
+
+- **1FN.** Cuenta, centro y mes tienen campos propios. Cada fila mensual guarda un importe exacto para su combinación de techo, cuenta y mes, con mes de 1 a 12.
+- **2FN.** El importe mensual depende de toda la clave de negocio `(id_techo, id_cuenta, mes)`. El monto del techo anual depende de `(id_presupuesto, centro)` y se guarda en su propia entidad.
+- **3FN.** La empresa de una cuenta se obtiene del plan. El año, la versión y la moneda de una asignación se obtienen de la cabecera presupuestal por medio del techo. La denominación oficial se obtiene del catálogo PCGE y la cuenta conserva su denominación operativa.
+- **BCNF y 4FN.** La revisión de BCNF usa las dependencias y claves candidatas declaradas en el Excel. La unicidad de la versión aprobada es una restricción condicional. Si se incorporan `F1M_AUXILIAR` y `F1M_CUENTA_AUX`, su separación de la habilitación cuenta–centro requiere confirmar que las dos dimensiones sean independientes. Cuenta y mes se conservan juntos en la asignación porque el importe depende de ambos.
+
+### Definiciones pendientes para TT03.2
+
+1. Confirmar con Fabiana y el integrador el esquema o prefijo PostgreSQL y qué componente controla cada migración. La arquitectura de 01C propone `estructura_contable`, el Excel original usaba `fin_structure` y el consolidado propone `finanzas.f1` como espacio lógico (A01). El prefijo lógico `F1` del Excel colisiona con el de 02A según su hoja **Fuentes**.
+2. Ratificar la PK de cuentas con Arquitectura (A03/H01/P01). El consolidado propone intercambiar `(EmpCod, PlaCod, CueCod)` mediante I02. Para 02C amplía el código de 20 a 24 caracteres y para 03C propone sustituir `CtaConRef` por `PlaCod` y `CueCod` en el contexto de `EmpCod`. El UUID del cuadro anterior representa la opción de persistencia de la arquitectura de 01C.
+3. Cotejar las claves y columnas físicas con el integrador. El consolidado propone consultas o eventos para las referencias entre módulos (A12). La guía mínima contempla una base compartida. Confirmar el límite de FK y escrituras antes de adaptar empresa, usuarios, centros y moneda.
+4. Acordar los controles de pertenencia entre empresas y planes, las jerarquías y la auditoría. Una FK simple acredita que existe la fila referenciada. La pertenencia y las reglas entre filas requieren validaciones adicionales. Las migraciones de cada historia materializan las restricciones e índices acordados.

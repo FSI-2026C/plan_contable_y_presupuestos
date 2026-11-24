@@ -24,11 +24,25 @@ El alcance esencial previsto comprende:
 - **Presupuestos:** distribuir gastos por cuenta, centro y mes; aprobar o anular el presupuesto conservando su historial.
 - **Consulta de ejecución:** comparar presupuesto y ejecución a partir de la información publicada por el módulo II.
 
-En la integración prevista, el módulo II consumirá las referencias contables para validar sus asientos; el módulo III participará en el flujo de tesorería y en el catálogo de monedas. La identidad, las empresas y el acceso a ellas requieren un acuerdo común del ERP, el sistema integrado del que forman parte los módulos. Los [acuerdos de integración](documentacion/integracion/README.md) indican las responsabilidades y definiciones pendientes.
+En la integración de la tribu contable, el módulo II consume las referencias para validar sus asientos y el módulo III participa en tesorería y mantiene el catálogo de monedas. 01C define un portal común y los maestros compartidos de empresas, usuarios y centros. La [guía mínima de integración](documentacion/integracion/minimo-funcional.md) fija el recorrido y distingue las definiciones de 01C de las confirmaciones pendientes de II/III.
 
 La [arquitectura completa](documentacion/arquitectura/Arquitectura_grupo_01C.pdf) desarrolla el alcance, las reglas y el plan de desarrollo. El proyecto utiliza Python con Django REST Framework, React con Vite y TypeScript, PostgreSQL y Tailwind CSS, organizados en un único repositorio.
 
 El [índice de planificación](documentacion/planificacion.md) enlaza documentos breves por entregable: historias de usuario, tareas técnicas, orden de implementación, cobertura y seguimiento en GitHub Projects.
+
+## Integración mínima para 01C, 02C y 03C
+
+Para comenzar, los tres equipos utilizan una base PostgreSQL compartida y una única empresa de prueba, con estos acuerdos de trabajo:
+
+- **Entrada común:** login, selección de empresa y botones hacia los módulos I, II y III. Cada backend valida la sesión y la empresa con el componente común de 01C; la redirección sola no concede acceso.
+- **Usuarios:** ADM administra empresas, usuarios y asignaciones; ADM y USR utilizan las funciones contables de sus empresas asignadas. Los alias y nombres físicos del complemento están en español.
+- **Moneda:** PEN, confirmado por 03C según lo comunicado por Sandra. Se referencia el mismo registro del catálogo de III, sin otro catálogo de 01C.
+- **Centros de costo:** 01C mantiene el maestro por empresa. ADM (Administración), VEN (Ventas) y LOG (Logística) son los códigos iniciales de demostración; II y III utilizan esas mismas referencias cuando corresponda.
+- **Trabajo:** Tania coordina el contrato y publica OpenAPI. Max puede preparar pantallas, pero mantiene sus PR en Draft hasta integrar la API real. El flujo es `rama de trabajo → develop → main`.
+
+Los otros equipos deben empezar por la **[guía mínima de integración](documentacion/integracion/minimo-funcional.md)**: contiene el contrato propuesto de acceso, los datos compartidos, las responsabilidades y la lista de confirmaciones. La [estructura de empresas y usuarios](documentacion/integracion/empresa/Acuerdo_modelo_comun_empresa.pdf) y su [SQL de referencia](documentacion/integracion/empresa/empresa_usuarios.sql) complementan la base existente.
+
+**Disponibilidad:** el código incluye preparación de CSRF, inicio y cierre de sesión, listado de empresas asignadas y validación de acceso. El portal consulta `fin_comun` según el SQL de referencia. Hace falta confirmar ese mapeo con el integrador antes de usar la base compartida. La administración y la integración real con II/III siguen pendientes.
 
 ## Contratos y cuentas para la integración
 
@@ -62,7 +76,7 @@ Los CSV se pueden consultar directamente en GitHub. Son material de diseño: las
 
 ## Estado inicial
 
-La base prepara una página que consulta `GET /api/v1/estado/` para comprobar la conexión del backend con PostgreSQL. Todavía no incluye el CRUD contable, autenticación común del ERP ni integración real con los módulos II y III.
+La base prepara una página que consulta `GET /api/v1/estado/` para comprobar la conexión del backend con PostgreSQL. Todavía no incluye el CRUD contable, el portal común ni integración real con los módulos II y III.
 
 Los lockfiles, el esquema OpenAPI y los tipos generados están versionados. Backend y frontend pasaron la [verificación de CI](https://github.com/FSI-2026C/plan_contable_y_presupuestos/actions/runs/42893325997), incluidas las pruebas del backend sobre PostgreSQL.
 
@@ -137,13 +151,13 @@ Para trabajar con recarga automática se usa el flujo de desarrollo anterior; lo
 
 El usuario de PostgreSQL para las pruebas Django necesita permiso para crear una base temporal. El usuario inicial de la imagen oficial lo tiene; en un servidor compartido debe utilizarse una cuenta de pruebas separada.
 
-Con `DJANGO_DEBUG=true`, un administrador autenticado puede abrir `/api/documentacion/` y `/api/esquema/`. Crear su usuario con `cd backend && uv run python manage.py createsuperuser`. Estos endpoints no se publican con DEBUG desactivado. La única ruta pública propia es la comprobación de estado. La autenticación por sesión de Django es provisional; el contrato de identidad y acceso por empresa se acordará con el ERP antes del primer CRUD protegido.
+Con `DJANGO_DEBUG=true`, un administrador autenticado puede abrir `/api/documentacion/` y `/api/esquema/`. Crear su usuario con `cd backend && uv run python manage.py createsuperuser`. Estos endpoints no se publican con DEBUG desactivado. El administrador de Django pertenece al entorno de desarrollo. La sesión del portal usa los usuarios del maestro compartido según la [guía mínima](documentacion/integracion/minimo-funcional.md).
 
 ## Integración continua
 
 GitHub Actions prepara PostgreSQL y verifica el backend. Exporta OpenAPI como artefacto; el job del frontend consume ese contrato, genera tipos y ejecuta formato, lint, tipos, pruebas y build. Ambos jobs conservan los lockfiles generados como artefactos del arranque.
 
-Tras la primera resolución se deben incorporar los lockfiles y el contrato generado. A partir de entonces CI usa los locks y `contrato-check` detecta diferencias. No se han activado reglas de protección ni se ha verificado una ejecución remota de Actions desde esta sesión.
+Tras la primera resolución se deben incorporar los lockfiles y el contrato generado. A partir de entonces CI usa los locks y `contrato-check` detecta diferencias. El flujo `rama de trabajo → develop → main` se documenta en CONTRIBUTING; CI comprueba el destino del PR y se ejecuta para `develop` y `main`. El [PR #79 pasó backend, frontend y control de ramas](https://github.com/FSI-2026C/plan_contable_y_presupuestos/actions/runs/43487987179). No se han activado reglas de protección de ramas.
 
 ## Antes de publicar en internet
 
