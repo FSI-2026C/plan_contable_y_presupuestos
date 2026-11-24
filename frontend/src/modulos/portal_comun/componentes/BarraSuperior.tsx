@@ -7,6 +7,8 @@ export function BarraSuperior() {
     empresas,
     seleccionarEmpresa,
     cerrarSesion,
+    cargando,
+    error,
   } = useSesion();
 
   if (!usuario) {
@@ -75,6 +77,7 @@ export function BarraSuperior() {
 
           <button
             type="button"
+            disabled={cargando}
             onClick={() => void cerrarSesion()}
             className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#7d0b14]"
           >
@@ -82,6 +85,11 @@ export function BarraSuperior() {
           </button>
         </div>
       </div>
+      {error && (
+        <p role="alert" className="px-4 pb-3 text-sm text-red-800">
+          {error}
+        </p>
+      )}
     </header>
   );
 }
