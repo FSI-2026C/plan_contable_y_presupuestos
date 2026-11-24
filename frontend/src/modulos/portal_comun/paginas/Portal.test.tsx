@@ -174,7 +174,69 @@ describe('Portal común y acceso a los módulos (HU01.2)', () => {
         name: 'Administración de Empresas',
       }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'los cambios de administración son simulados',
+    );
   });
+
+  it.each(['respuesta', 'excepcion'])(
+    'conserva la sesión si falla el cierre (%s) y permite reintentar',
+    async (fallo) => {
+      vi.mocked(apiSesion.consultarSesion).mockResolvedValue({
+        autenticado: true,
+        sesion: {
+          usuario: {
+            codigo_usuario: 'USR-01',
+            nombre_usuario: 'contador',
+            rol_usuario: 'USR',
+          },
+          empresas: [
+            { codigo_empresa: 'EMP-01', razon_social: 'Empresa Norte' },
+          ],
+        },
+      });
+
+      if (fallo === 'respuesta') {
+        vi.mocked(apiSesion.cerrarSesion).mockResolvedValueOnce({
+          exito: false,
+          mensaje: 'No se pudo confirmar el cierre en el servidor.',
+        });
+      } else {
+        vi.mocked(apiSesion.cerrarSesion).mockRejectedValueOnce(
+          new Error('Conexión interrumpida'),
+        );
+      }
+
+      render(<Portal />);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Cerrar sesión' }),
+      );
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        fallo === 'respuesta'
+          ? 'No se pudo confirmar el cierre en el servidor.'
+          : 'No se pudo cerrar la sesión. Inténtelo nuevamente.',
+      );
+      expect(
+        screen.getByRole('button', { name: 'Cerrar sesión' }),
+      ).toBeEnabled();
+      expect(
+        screen.queryByRole('heading', { name: 'Iniciar sesión' }),
+      ).not.toBeInTheDocument();
+      expect(sessionStorage.getItem('portal_comun_empresa_activa')).toBe(
+        'EMP-01',
+      );
+
+      vi.mocked(apiSesion.cerrarSesion).mockResolvedValueOnce({ exito: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+
+      expect(
+        await screen.findByRole('heading', { name: 'Iniciar sesión' }),
+      ).toBeInTheDocument();
+      expect(sessionStorage.getItem('portal_comun_empresa_activa')).toBeNull();
+      expect(apiSesion.cerrarSesion).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('permite cerrar sesión y vuelve al formulario de login', async () => {
     vi.mocked(apiSesion.consultarSesion).mockResolvedValue({

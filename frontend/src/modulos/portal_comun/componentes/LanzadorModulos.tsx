@@ -65,7 +65,7 @@ export function LanzadorModulos({
               </span>{' '}
               | Plan activo:{' '}
               <span className="font-mono font-medium text-slate-700">
-                {planSeleccionado ?? 'PCGE-2026'}
+                {planSeleccionado ?? 'Sin seleccionar'}
               </span>
             </p>
           </div>

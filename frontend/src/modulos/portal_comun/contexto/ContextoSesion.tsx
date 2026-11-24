@@ -66,12 +66,11 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
         establecerEmpresas(resultado.sesion.empresas);
         sincronizarEmpresaGuardada(resultado.sesion.empresas);
 
-        const planGuardado =
-          typeof sessionStorage !== 'undefined'
-            ? sessionStorage.getItem(CLAVE_PLAN_SESION)
-            : null;
+        establecerPlanSeleccionado(null);
 
-        establecerPlanSeleccionado(planGuardado ?? 'PCGE-2026');
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem(CLAVE_PLAN_SESION);
+        }
       } else {
         establecerUsuario(null);
         establecerEmpresas([]);
@@ -111,12 +110,11 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
           establecerEmpresas(resultado.sesion.empresas);
           sincronizarEmpresaGuardada(resultado.sesion.empresas);
 
-          const planGuardado =
-            typeof sessionStorage !== 'undefined'
-              ? sessionStorage.getItem(CLAVE_PLAN_SESION)
-              : null;
+          establecerPlanSeleccionado(null);
 
-          establecerPlanSeleccionado(planGuardado ?? 'PCGE-2026');
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem(CLAVE_PLAN_SESION);
+          }
         } else {
           establecerUsuario(null);
           establecerEmpresas([]);
@@ -170,10 +168,17 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
 
   const cerrarSesion = useCallback(async (): Promise<void> => {
     establecerCargando(true);
+    establecerError(null);
 
     try {
-      await apiCerrarSesion();
-    } finally {
+      const resultado = await apiCerrarSesion();
+
+      if (!resultado.exito) {
+        establecerError(resultado.mensaje);
+
+        return;
+      }
+
       establecerUsuario(null);
       establecerEmpresas([]);
       establecerEmpresaSeleccionada(null);
@@ -183,7 +188,10 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
         sessionStorage.removeItem(CLAVE_EMPRESA_SESION);
         sessionStorage.removeItem(CLAVE_PLAN_SESION);
       }
-
+    } catch (errorCierre) {
+      console.error('Error al cerrar la sesion del portal:', errorCierre);
+      establecerError('No se pudo cerrar la sesión. Inténtelo nuevamente.');
+    } finally {
       establecerCargando(false);
     }
   }, []);
@@ -195,6 +203,14 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
       );
 
       if (encontrada) {
+        if (encontrada.codigo_empresa !== empresaSeleccionada?.codigo_empresa) {
+          establecerPlanSeleccionado(null);
+
+          if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem(CLAVE_PLAN_SESION);
+          }
+        }
+
         establecerEmpresaSeleccionada(encontrada);
 
         if (typeof sessionStorage !== 'undefined') {
@@ -205,7 +221,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [empresas],
+    [empresas, empresaSeleccionada],
   );
 
   const seleccionarPlan = useCallback((codigoPlan: string) => {

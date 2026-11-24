@@ -125,6 +125,16 @@ function ContenidoPortal() {
           </>
         )}
 
+        {esAdministrador && pestana !== 'modulos' && (
+          <p
+            role="status"
+            className="mb-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-900"
+          >
+            Demostración: los cambios de administración son simulados, no se
+            guardan en el servidor y se pierden al recargar la página.
+          </p>
+        )}
+
         {esAdministrador && pestana === 'empresas' && <GestionEmpresas />}
         {esAdministrador && pestana === 'usuarios' && <GestionUsuarios />}
         {esAdministrador && pestana === 'asignaciones' && (
