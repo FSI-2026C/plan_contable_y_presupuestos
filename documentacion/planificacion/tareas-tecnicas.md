@@ -92,6 +92,8 @@ La [conciliación del diccionario](../datos/README.md#conciliación-del-dicciona
 
 ## TT04 · Verificar calidad transversal por entregable
 
+La [matriz de aceptación](../matriz-aceptacion.md) reúne los casos por historia y los resultados por hito de TT04.1. Los casos preparados y las pruebas aisladas no acreditan aceptación integrada.
+
 **Resultado:** evidencia de que las funciones preservan seguridad, integridad y compatibilidad.
 
 - [ ] TT04.1 Mantener una matriz de aceptación por historia y ejecutar pruebas funcionales en cada hito, incluyendo mensajes, carga, vacío, errores, etiquetas de formularios y navegación con teclado.

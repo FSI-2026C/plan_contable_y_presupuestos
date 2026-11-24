@@ -1,5 +1,7 @@
 # Evidencia individual y trabajo por roles
 
+El seguimiento funcional de TT04.1 está en la [matriz de aceptación](matriz-aceptacion.md): criterios por historia, evidencia disponible, límites de las pruebas y recorridos pendientes.
+
 Todos pueden programar. Los roles indican qué aspecto debe cuidar cada persona y permiten que contribuya también en funcionalidades. Esta matriz ofrece ejemplos; no crea tareas, no asigna archivos ni acredita avances todavía inexistentes.
 
 | Integrante                        | Rol                | Ejemplo de aporte ejecutable                                                             | Evidencia complementaria                                               |
