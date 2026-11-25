@@ -31,6 +31,8 @@ Se prevé un mini backend y frontend común para iniciar sesión, administrar es
 
 **Asignación aprobada por Sandra el 13/11/2026:** Tania implementa el backend del portal (HU01.1) y la API de centros de costo de 01C (HU05.1); Max implementa el frontend del portal (HU01.2) y la pantalla de centros (HU05.2). El portal enlaza este mantenimiento, sin duplicarlo. Se mantiene el alcance compartido exclusivamente entre 01C, 02C y 03C. La asignación no acredita implementación. Tania coordina el contrato con Max, Fabiana y II/III y publica OpenAPI; Max mantiene sus PR en Draft hasta integrar la API real. El flujo acordado es `rama de trabajo → develop → main`.
 
+**Actualización del 24/11/2026:** Sandra reasigna HU05.1 (persistencia y API de centros) a Joselin Sharon. Tania mantiene el backend del portal y la coordinación/revisión del contrato de centros con Max, Fabiana y II/III. Sharon genera OpenAPI desde sus serializers/vistas y verifica contrato y tipos con el flujo existente. Max integra la API de Sharon en HU05.2; no se duplican maestros ni se amplía el alcance funcional.
+
 Se conservan los tipos y reglas del maestro de 01C. No se modifican las tablas funcionales de los tres módulos. La integración en la base del compañero sigue pendiente. Sandra encarga a 01C el mantenimiento de centros. Según lo comunicado por Sandra, 03C confirmó el uso de PEN; falta concretar las referencias y el consumo de estos datos en la base compartida, sin crear catálogos paralelos.
 
 ## Estado de integración
