@@ -8,7 +8,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 
 | Subtarea | Encargado | Complejidad |
 | -------- | --------- | ----------- |
-| HU05.1   | Tania     | Alta · 5    |
+| HU05.1   | Joselin   | Alta · 5    |
 | HU05.2   | Max       | Alta · 5    |
 | HU05.3   | Diego     | Media · 3   |
 | HU06.1   | Joselin   | Media · 3   |
@@ -19,17 +19,19 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 
 **Historia:** como usuario autorizado, quiero consultar y mantener los centros de costo en 01C para distribuir gastos de la empresa; II y III utilizan las mismas referencias compartidas.
 
-**Dependencias:** La implementación parte del diccionario de centros de TT03 y del contexto de empresa de HU01. No requiere esperar cuentas o presupuestos completos. Max integra la API de HU05.1 cuando Tania publique el contrato OpenAPI y el backend; hasta entonces su PR permanece en Draft. Concretar con II/III las referencias compartidas.
+**Dependencias:** La implementación parte del diccionario de centros de TT03 y del contexto de empresa de HU01. No requiere esperar cuentas o presupuestos completos. Max integra la API de HU05.1 cuando Sharon publique el backend y el contrato OpenAPI coordinado con Tania; hasta entonces su PR permanece en Draft. Concretar con II/III las referencias compartidas.
 
 **Subtareas:**
 
-- [ ] HU05.1 Implementar en 01C la persistencia y la API del maestro compartido de centros de costo por empresa: listar, consultar, crear, editar e inactivar. Conservar los nemotécnicos del diccionario y utilizar alias físicos en español; validar código único por empresa, estado, pertenencia y jerarquía cuando corresponda, sin inventar columnas de vigencia ajenas al modelo acordado. Mantener referencias históricas y publicar la consulta para 02C y 03C. Preparar ADM, VEN y LOG como datos de demostración identificados. Tania coordina con Max, Fabiana y los consumidores de II/III las rutas, cuerpos, respuestas, autenticación, contexto de empresa y errores. Publica el contrato implementado en OpenAPI a partir de DRF mediante `make contrato`, regenera los tipos y verifica `make contrato-check`; no edita a mano el esquema generado. Su PR tiene base `develop`.
-- [ ] HU05.2 Construir en 01C la pantalla de centros de costo de la empresa seleccionada: listado, consulta, selección, alta, edición e inactivación con confirmación. Integrar la API de HU05.1, mostrar validaciones y estados de carga, vacío y error, y conservar la consulta de centros inactivos. Enlazar la pantalla desde el portal integrador sin crear otro mantenimiento de centros. Max puede preparar pantallas en paralelo con respuestas simuladas claramente identificadas, pero mantiene el PR en Draft hasta que Tania publique el contrato en OpenAPI y estén disponibles las API necesarias. Después integra el backend real, regenera el cliente tipado y verifica el recorrido antes de solicitar revisión. El PR tiene base `develop`; la publicación se realiza después mediante `develop → main`.
+- [ ] HU05.1 Implementar en 01C la persistencia y la API del maestro compartido de centros de costo por empresa: listar, consultar, crear, editar e inactivar. Conservar los nemotécnicos del diccionario y utilizar alias físicos en español; validar código único por empresa, estado, pertenencia y jerarquía cuando corresponda, sin inventar columnas de vigencia ajenas al modelo acordado. Mantener referencias históricas y publicar la consulta para 02C y 03C. Preparar ADM, VEN y LOG como datos de demostración identificados. Tania coordina con Max, Fabiana y los consumidores de II/III las rutas, cuerpos, respuestas, autenticación, contexto de empresa y errores. Sharon genera el contrato implementado en OpenAPI a partir de DRF mediante `make contrato`, regenera los tipos y verifica `make contrato-check`; no edita a mano el esquema generado. Su PR tiene base `develop`.
+- [ ] HU05.2 Construir en 01C la pantalla de centros de costo de la empresa seleccionada: listado, consulta, selección, alta, edición e inactivación con confirmación. Integrar la API de HU05.1, mostrar validaciones y estados de carga, vacío y error, y conservar la consulta de centros inactivos. Enlazar la pantalla desde el portal integrador sin crear otro mantenimiento de centros. Max puede preparar pantallas en paralelo con respuestas simuladas claramente identificadas, pero mantiene el PR en Draft hasta que esté publicado el contrato coordinado con Tania en OpenAPI y estén disponibles las API necesarias. Después integra el backend real, regenera el cliente tipado y verifica el recorrido antes de solicitar revisión. El PR tiene base `develop`; la publicación se realiza después mediante `develop → main`.
 - [ ] HU05.3 Verificar permisos, acceso cruzado y conservación de referencias al desactivar un centro; actualizar auditoría y contrato.
 
 **Aceptación:** 01C mantiene un único maestro de centros por empresa; 02C y 03C utilizan sus mismas referencias. La pantalla y la API permiten consultar, crear, editar e inactivar centros de la empresa autorizada, rechazan códigos duplicados y referencias cruzadas, y conservan el historial. La consulta de consumo se acuerda con II y III.
 
 **Asignación del 13/11/2026:** Tania conserva HU05.1 y Max recibe HU05.2. Diego conserva HU05.3 para comprobar permisos, aislamiento y referencias históricas. El mantenimiento de centros se implementa una sola vez en 01C y se enlaza desde el portal.
+
+**Actualización del 24/11/2026:** Sandra reasigna HU05.1 a Joselin Sharon. Implementa persistencia, servicios de validación, API y pruebas; Tania conserva la coordinación y revisión del contrato. Puede comenzar por el maestro de centros sin esperar cuentas o presupuestos. El mapeo físico se concreta con Fabiana y el integrador antes de crear migraciones compartidas. Max y Diego conservan sus tareas; la asignación no acredita implementación.
 
 ## HU06 · Habilitar centros para las cuentas
 
