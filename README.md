@@ -42,7 +42,7 @@ Para comenzar, los tres equipos utilizan una base PostgreSQL compartida y una ú
 
 Los otros equipos deben empezar por la **[guía mínima de integración](documentacion/integracion/minimo-funcional.md)**: contiene el contrato propuesto de acceso, los datos compartidos, las responsabilidades y la lista de confirmaciones. La [estructura de empresas y usuarios](documentacion/integracion/empresa/Acuerdo_modelo_comun_empresa.pdf) y su [SQL de referencia](documentacion/integracion/empresa/empresa_usuarios.sql) complementan la base existente.
 
-**Disponibilidad:** el código incluye preparación de CSRF, inicio y cierre de sesión, listado de empresas asignadas y validación de acceso. El portal consulta `fin_comun` según el SQL de referencia. Hace falta confirmar ese mapeo con el integrador antes de usar la base compartida. La administración y la integración real con II/III siguen pendientes.
+**Disponibilidad:** el código incluye preparación de CSRF, inicio y cierre de sesión, listado de empresas asignadas y validación de acceso. El rol ADM puede administrar empresas, usuarios, roles y asignaciones. 01C ofrece consulta de planes vigentes por empresa autorizada. El portal utiliza `fin_comun` según el SQL de referencia. Antes de activar las escrituras en la base compartida se debe confirmar el mapeo y la autoridad sobre el maestro con el integrador. La integración real con II/III sigue pendiente.
 
 ## Contratos y cuentas para la integración
 

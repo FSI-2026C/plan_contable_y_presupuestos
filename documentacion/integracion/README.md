@@ -27,7 +27,7 @@ Por decisión de Sandra, los alias y nombres físicos de este complemento se def
 
 La versión 3.2.0 incorpora `UsuRol` A(3), alias `rol_usuario`, con valores `ADM` y `USR` y valor inicial `USR`. ADM administra empresas, usuarios, roles y asignaciones; ambos roles utilizan las funciones contables de las empresas asignadas, según las reglas de cada módulo. El rol es general: no se crean roles por módulo o empresa.
 
-Se prevé un mini backend y frontend común para iniciar sesión, administrar estas estructuras, seleccionar empresa y abrir 01C, 02C o 03C. Cada backend de módulo debe validar la sesión con el componente común y filtrar los datos de la empresa autorizada. La redirección del portal no sustituye esa validación. El documento describe el diseño; el portal y su integración aún no están implementados.
+El backend común permite iniciar sesión, administrar estas estructuras y consultar el acceso a la empresa que el usuario selecciona en el portal. Cada backend de módulo debe validar la sesión con el componente común y filtrar los datos de la empresa autorizada. La redirección del portal no sustituye esa validación. La validación de este recorrido con los backends de II/III y el frontend del portal sigue pendiente.
 
 **Asignación aprobada por Sandra el 13/11/2026:** Tania implementa el backend del portal (HU01.1) y la API de centros de costo de 01C (HU05.1); Max implementa el frontend del portal (HU01.2) y la pantalla de centros (HU05.2). El portal enlaza este mantenimiento, sin duplicarlo. Se mantiene el alcance compartido exclusivamente entre 01C, 02C y 03C. La asignación no acredita implementación. Tania coordina el contrato con Max, Fabiana y II/III y publica OpenAPI; Max mantiene sus PR en Draft hasta integrar la API real. El flujo acordado es `rama de trabajo → develop → main`.
 
@@ -36,6 +36,8 @@ Se prevé un mini backend y frontend común para iniciar sesión, administrar es
 Se conservan los tipos y reglas del maestro de 01C. No se modifican las tablas funcionales de los tres módulos. La integración en la base del compañero sigue pendiente. Sandra encarga a 01C el mantenimiento de centros. Según lo comunicado por Sandra, 03C confirmó el uso de PEN; falta concretar las referencias y el consumo de estos datos en la base compartida, sin crear catálogos paralelos.
 
 ## Estado de integración
+
+El contrato local del portal incluye altas, edición e inactivación de empresas, usuarios y asignaciones con sesión ADM y CSRF en escrituras. Los modelos administrativos apuntan a las tablas del SQL de referencia y sus migraciones no crean ni modifican esas tablas. El integrador debe ratificar los nombres físicos y la autoridad de escritura antes de conectar el mantenimiento a la base compartida. El alcance de II/III continúa siendo la consulta de acceso.
 
 | Elemento                      | Alcance de 01C                                                                | Coordinación pendiente                                                                                           |
 | ----------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -46,7 +48,7 @@ Se conservan los tipos y reglas del maestro de 01C. No se modifican las tablas f
 | Monedas                       | PEN confirmado por III, según lo comunicado por Sandra                        | Referenciar el mismo registro PEN del catálogo de III en la base compartida                                      |
 | Operaciones y ejecución       | Consultar ejecución mensual de cuentas/centros                                | II registra asientos y publica netos; III origina el evento de tesorería; acordar identificadores e idempotencia |
 
-Los contratos de cuentas, centros y presupuestos del documento de arquitectura todavía no son endpoints disponibles en este arranque. El código incluye `/api/v1/estado/` y las rutas de CSRF, sesión y validación de acceso del [portal común](minimo-funcional.md#rutas-propuestas-del-componente-común).
+Los contratos de cuentas, centros y presupuestos del documento de arquitectura todavía no son endpoints disponibles en este arranque. El código incluye la comprobación de estado, el [portal común](minimo-funcional.md#rutas-del-componente-común) y la consulta de planes locales de 01C.
 
 El primer CRUD exige alinear previamente el diccionario físico: el Excel heredado conserva claves compuestas y nombres de una propuesta anterior, mientras la arquitectura propone UUID técnico, código de cuenta y convenciones del dominio en español. Se mantiene el Excel como antecedente; no se lo presenta como esquema ORM ya aprobado.
 
