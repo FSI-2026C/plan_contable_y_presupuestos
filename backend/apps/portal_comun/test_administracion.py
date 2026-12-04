@@ -177,14 +177,6 @@ class AdministracionPortalTests(TestCase):
         }
         propio = PlanContable.objects.create(codigo_empresa="EMP-01", **base)
         ajeno = PlanContable.objects.create(codigo_empresa="EMP-02", **base)
-        PlanContable.objects.create(
-            codigo_empresa="EMP-01",
-            **{
-                **base,
-                "codigo_plan": "FUTURO",
-                "fecha_inicio": hoy + timedelta(days=1),
-            },
-        )
         usuario = self.iniciar_sesion("analista")
         listado = reverse("empresa-planes", args=["EMP-01"])
         respuesta = usuario.get(listado)
@@ -202,6 +194,18 @@ class AdministracionPortalTests(TestCase):
         self.assertEqual(
             usuario.get(detalle).json()["error"]["codigo"], "REGISTRO_NO_ENCONTRADO"
         )
+
+        propio.estado_registro = "I"
+        propio.save(update_fields=["estado_registro"])
+        PlanContable.objects.create(
+            codigo_empresa="EMP-01",
+            **{
+                **base,
+                "codigo_plan": "FUTURO",
+                "fecha_inicio": hoy + timedelta(days=1),
+            },
+        )
+        self.assertEqual(usuario.get(listado).json(), [])
 
     def test_plan_demo_se_prepara_una_vez_para_empresa_de_prueba(self):
         for _ in range(2):

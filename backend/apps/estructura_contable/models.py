@@ -5,6 +5,8 @@ import uuid
 from django.db import models
 from django.db.models import F, Q
 
+PLAN_ACTIVO_POR_EMPRESA = "plan_activo_unico_por_empresa"
+
 
 class PlanContable(models.Model):
     id_plan = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -22,6 +24,11 @@ class PlanContable(models.Model):
             models.UniqueConstraint(
                 fields=["codigo_empresa", "codigo_plan"],
                 name="plan_empresa_codigo_unico",
+            ),
+            models.UniqueConstraint(
+                fields=["codigo_empresa"],
+                condition=Q(estado_registro="A"),
+                name=PLAN_ACTIVO_POR_EMPRESA,
             ),
             models.CheckConstraint(
                 condition=Q(estado_registro__in=["A", "I"]), name="plan_estado_valido"

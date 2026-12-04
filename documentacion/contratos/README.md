@@ -64,6 +64,10 @@ Consultar la [guía mínima de integración](../integracion/minimo-funcional.md)
 
 ## Planes contables de 01C
 
+PostgreSQL permite como máximo un plan con `estado_registro=A` por empresa. La restricción conserva los planes inactivos y permite activar otro cuando el anterior pasa a `I`. La prueba `test_un_plan_activo_por_empresa_conserva_los_historicos` verifica altas, reactivación y aislamiento entre empresas.
+
+La migración de Django agrega la restricción a la tabla local de 01C. Si ya existen varios planes activos para una misma empresa, PostgreSQL rechaza la migración y el responsable puede revisar esos registros antes de reintentar. El cambio equivalente en el esquema compartido `f1` queda por coordinar con el integrador.
+
 ```text
 GET /api/v1/empresas/{codigo_empresa}/planes/
 GET /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/
