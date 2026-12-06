@@ -149,6 +149,38 @@ export interface paths {
         patch: operations["comun_v1_usuarios_partial_update"];
         trace?: never;
     };
+    "/api/v1/empresas/{codigo_empresa}/centros-costo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_centros_costo_empresa"];
+        put?: never;
+        post: operations["crear_centro_costo_empresa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/centros-costo/{codigo_centro}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultar_centro_costo_empresa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["actualizar_centro_costo_empresa"];
+        trace?: never;
+    };
     "/api/v1/empresas/{codigo_empresa}/planes/": {
         parameters: {
             query?: never;
@@ -218,6 +250,19 @@ export interface components {
             /** @default A */
             estado_registro: components["schemas"]["EstadoRegistroEnum"];
         };
+        CentroCostoRequest: {
+            codigo_centro: string;
+            nombre_centro: string;
+            codigo_centro_padre?: string | null;
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        CentroCostoSalida: {
+            codigo_centro: string;
+            nombre_centro: string;
+            codigo_centro_padre: string | null;
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
         CredencialesRequest: {
             nombre_usuario: string;
             contrasena: string;
@@ -273,6 +318,11 @@ export interface components {
          * @enum {string}
          */
         EstadoRegistroEnum: "A" | "I";
+        PatchedCentroCostoPatchRequest: {
+            nombre_centro?: string;
+            codigo_centro_padre?: string | null;
+            estado_registro?: components["schemas"]["EstadoRegistroEnum"];
+        };
         PatchedEdicionAsignacionRequest: {
             /** @default A */
             estado_registro: components["schemas"]["EstadoRegistroEnum"];
@@ -1091,6 +1141,282 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsuarioAdministrativo"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    listar_centros_costo_empresa: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentroCostoSalida"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    crear_centro_costo_empresa: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CentroCostoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CentroCostoRequest"];
+                "multipart/form-data": components["schemas"]["CentroCostoRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentroCostoSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_centro_costo_empresa: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_centro: string;
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentroCostoSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    actualizar_centro_costo_empresa: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_centro: string;
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCentroCostoPatchRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCentroCostoPatchRequest"];
+                "multipart/form-data": components["schemas"]["PatchedCentroCostoPatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentroCostoSalida"];
                 };
             };
             400: {
