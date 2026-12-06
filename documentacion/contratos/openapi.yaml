@@ -729,6 +729,263 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
+  /api/v1/empresas/{codigo_empresa}/centros-costo/:
+    get:
+      operationId: listar_centros_costo_empresa
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CentroCostoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: crear_centro_costo_empresa
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CentroCostoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CentroCostoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CentroCostoRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CentroCostoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/centros-costo/{codigo_centro}/:
+    get:
+      operationId: consultar_centro_costo_empresa
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_centro
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CentroCostoSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    patch:
+      operationId: actualizar_centro_costo_empresa
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_centro
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCentroCostoPatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCentroCostoPatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCentroCostoPatchRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CentroCostoSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/empresas/{codigo_empresa}/planes/:
     get:
       operationId: listar_planes_empresa
@@ -914,6 +1171,45 @@ components:
       required:
       - codigo_empresa
       - codigo_usuario
+    CentroCostoRequest:
+      type: object
+      properties:
+        codigo_centro:
+          type: string
+          minLength: 1
+          maxLength: 24
+        nombre_centro:
+          type: string
+          minLength: 1
+        codigo_centro_padre:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 24
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+      required:
+      - codigo_centro
+      - nombre_centro
+    CentroCostoSalida:
+      type: object
+      properties:
+        codigo_centro:
+          type: string
+        nombre_centro:
+          type: string
+        codigo_centro_padre:
+          type: string
+          nullable: true
+        estado_registro:
+          $ref: '#/components/schemas/EstadoRegistroEnum'
+      required:
+      - codigo_centro
+      - codigo_centro_padre
+      - estado_registro
+      - nombre_centro
     CredencialesRequest:
       type: object
       properties:
@@ -1042,6 +1338,19 @@ components:
       description: |-
         * `A` - A
         * `I` - I
+    PatchedCentroCostoPatchRequest:
+      type: object
+      properties:
+        nombre_centro:
+          type: string
+          minLength: 1
+        codigo_centro_padre:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 24
+        estado_registro:
+          $ref: '#/components/schemas/EstadoRegistroEnum'
     PatchedEdicionAsignacionRequest:
       type: object
       properties:

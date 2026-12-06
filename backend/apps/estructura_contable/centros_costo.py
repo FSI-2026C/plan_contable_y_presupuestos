@@ -12,6 +12,8 @@ class CentroCostoReferencia:
     codigo_empresa: str
     codigo_centro: str
     codigo_centro_padre: str | None = None
+    nombre_centro: str = ""
+    estado_registro: str = "A"
 
 
 def validar_codigo_centro(codigo_centro):
