@@ -8,6 +8,8 @@ La [guía mínima para 01C, 02C y 03C](minimo-funcional.md) concreta una sesión
 
 Las definiciones de 01C están publicadas para revisión de los consumidores. La aceptación de II/III para acceso y centros, y el mapeo de tablas físicas del integrador, siguen pendientes de registrar. TT02.1 y TT02.2 deben reflejar ese avance sin marcar como confirmados acuerdos que aún no tienen evidencia.
 
+El seguimiento de cuentas y dimensiones con el módulo II está en [TT02.3](tt02-3-cuentas-dimensiones.md). El documento registra las respuestas de II y mantiene pendientes de aceptación los puntos que debe validar 01C.
+
 ## Cotejo con el diccionario consolidado de la tribu
 
 `Diccionario_Estandarizado_Tribu_3_CORREGIDO.xlsx` presenta A01–A12 como acuerdos por validar. Para HU01.1, A02/I01 describe la empresa como un maestro del ERP consultado por 01C, 02C y 03C. P03 pide confirmar el dueño de `EmpCod`, JWT y la autorización por empresa. La guía mínima de 01C propone una sesión por cookie y mantenimiento de empresas por ADM. Antes de publicar el contrato compartido, los responsables deben confirmar quién administra empresas y si el mecanismo entre módulos es el mismo que usa el navegador o un contrato distinto.
