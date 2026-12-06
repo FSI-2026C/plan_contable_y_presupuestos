@@ -1,11 +1,19 @@
 """Exercise the cost center API with the consolidated PostgreSQL table shape."""
 
+from concurrent.futures import ThreadPoolExecutor
+from io import StringIO
+from threading import Barrier
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.db import connection
-from django.test import Client, TestCase
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.db import connection, connections
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+
+from apps.estructura_contable import repositorio_centros
+from apps.estructura_contable.centros_costo import CentroCostoReferencia
 
 
 class CentrosCostoApiTests(TestCase):
@@ -119,3 +127,82 @@ class CentrosCostoApiTests(TestCase):
         )
         respuesta = self.cliente.get(reverse("centro-empresa", args=["EMP-02", "ADM"]))
         self.assertEqual(respuesta.status_code, 404)
+
+    def test_prepara_centros_demo_sin_duplicarlos(self):
+        primera_salida = StringIO()
+        segunda_salida = StringIO()
+
+        call_command(
+            "preparar_centros_demo",
+            codigo_empresa="EMP-01",
+            stdout=primera_salida,
+        )
+        call_command(
+            "preparar_centros_demo",
+            codigo_empresa="EMP-01",
+            stdout=segunda_salida,
+        )
+
+        self.assertIn("ADM: creado.", primera_salida.getvalue())
+        self.assertIn("ADM: ya existe; se conserva.", segunda_salida.getvalue())
+        self.assertEqual(len(repositorio_centros.listar_centros("EMP-01")), 3)
+
+
+class CentrosCostoConcurrenciaTests(TransactionTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'CREATE TABLE "F1M_CENTRO_COSTO" ('
+                '"EmpCod" varchar(64) NOT NULL, '
+                '"CcoCod" varchar(24) NOT NULL, '
+                '"CcoNom" text NOT NULL, '
+                '"CcoPadCod" varchar(24), '
+                '"CcoEstReg" varchar(1) NOT NULL, '
+                'PRIMARY KEY ("EmpCod", "CcoCod")'
+                ")"
+            )
+
+    @classmethod
+    def tearDownClass(cls):
+        with connection.cursor() as cursor:
+            cursor.execute('DROP TABLE "F1M_CENTRO_COSTO"')
+        super().tearDownClass()
+
+    def test_dos_creaciones_simultaneas_conservan_un_solo_codigo(self):
+        barrera = Barrier(2)
+        listar_original = repositorio_centros.listar_centros
+
+        def listar_sincronizado(codigo_empresa):
+            centros = listar_original(codigo_empresa)
+            barrera.wait(timeout=10)
+            return centros
+
+        def crear():
+            connections.close_all()
+            centro = CentroCostoReferencia(
+                codigo_empresa="EMP-CONCURRENTE",
+                codigo_centro="ADM",
+                nombre_centro="Administración",
+            )
+            try:
+                repositorio_centros.guardar_centro(centro)
+                return "creado"
+            except ValidationError:
+                return "duplicado"
+            finally:
+                connections.close_all()
+
+        with (
+            patch.object(
+                repositorio_centros,
+                "listar_centros",
+                side_effect=listar_sincronizado,
+            ),
+            ThreadPoolExecutor(max_workers=2) as ejecutor,
+        ):
+            resultados = list(ejecutor.map(lambda _: crear(), range(2)))
+
+        self.assertCountEqual(resultados, ["creado", "duplicado"])
+        self.assertEqual(len(repositorio_centros.listar_centros("EMP-CONCURRENTE")), 1)
