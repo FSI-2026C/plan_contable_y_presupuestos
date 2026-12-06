@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from django.core.exceptions import ValidationError
 
 
+class CentroDuplicadoError(ValidationError):
+    """Signal that a cost center code already exists in the company."""
+
+
 @dataclass(frozen=True)
 class CentroCostoReferencia:
     """Represent the fields needed to validate a center hierarchy."""
@@ -20,6 +24,11 @@ def validar_codigo_centro(codigo_centro):
     """Reject empty center codes and codes longer than the shared contract allows."""
     if not codigo_centro or not codigo_centro.strip():
         raise ValidationError({"codigo_centro": "El código del centro es obligatorio."})
+
+    if "/" in codigo_centro:
+        raise ValidationError(
+            {"codigo_centro": "El código del centro no puede contener '/'."}
+        )
 
     if len(codigo_centro) > 24:
         raise ValidationError(
@@ -44,7 +53,7 @@ def validar_codigo_unico(codigo_empresa, codigo_centro, centros_existentes):
     )
 
     if duplicado:
-        raise ValidationError(
+        raise CentroDuplicadoError(
             {"codigo_centro": "Ya existe un centro con este código en la empresa."}
         )
 

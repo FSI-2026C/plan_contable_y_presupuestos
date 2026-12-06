@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from apps.portal_comun import sesiones
 from apps.portal_comun.serializers import ErrorPortalSerializer
 from apps.portal_comun.views import (
+    CABECERA_CSRF,
     COOKIE_SESION,
     ErrorPortal,
     PortalView,
@@ -19,7 +20,7 @@ from apps.portal_comun.views import (
 )
 
 from . import repositorio_centros
-from .centros_costo import CentroCostoReferencia
+from .centros_costo import CentroCostoReferencia, CentroDuplicadoError
 
 logger = logging.getLogger(__name__)
 
@@ -27,16 +28,34 @@ PARAMETROS_CENTROS = [
     COOKIE_SESION,
     OpenApiParameter(name="X-Empresa-ID", location=OpenApiParameter.HEADER),
 ]
+PARAMETROS_ESCRITURA_CENTROS = [*PARAMETROS_CENTROS, CABECERA_CSRF]
 ERRORES_CENTROS = {
     400: ErrorPortalSerializer,
     401: ErrorPortalSerializer,
     403: ErrorPortalSerializer,
     503: ErrorPortalSerializer,
 }
+ERRORES_ESCRITURA_CENTROS = {
+    **ERRORES_CENTROS,
+    409: ErrorPortalSerializer,
+}
 
 
-class CentroCostoSerializer(serializers.Serializer):
-    codigo_centro = serializers.CharField(max_length=24)
+class CentroCostoEntradaSerializer(serializers.Serializer):
+    def to_internal_value(self, data):
+        if isinstance(data, dict):
+            campos_invalidos = data.keys() - set(self.fields)
+
+            if campos_invalidos:
+                raise serializers.ValidationError(
+                    dict.fromkeys(sorted(campos_invalidos), "Campo no permitido.")
+                )
+
+        return super().to_internal_value(data)
+
+
+class CentroCostoSerializer(CentroCostoEntradaSerializer):
+    codigo_centro = serializers.RegexField(r"\A[^/]+\Z", max_length=24)
     nombre_centro = serializers.CharField()
     codigo_centro_padre = serializers.CharField(
         max_length=24, allow_null=True, required=False
@@ -46,7 +65,7 @@ class CentroCostoSerializer(serializers.Serializer):
     )
 
 
-class CentroCostoPatchSerializer(serializers.Serializer):
+class CentroCostoPatchSerializer(CentroCostoEntradaSerializer):
     nombre_centro = serializers.CharField(required=False)
     codigo_centro_padre = serializers.CharField(
         max_length=24, allow_null=True, required=False
@@ -109,29 +128,11 @@ class CentrosEmpresaView(PortalView):
             )
             return repositorio_centros.guardar_centro(centro)
 
-        actual = next(
-            (
-                item
-                for item in repositorio_centros.listar_centros(codigo_empresa)
-                if item.codigo_centro == codigo_centro
-            ),
-            None,
+        actualizado = repositorio_centros.actualizar_centro_campos(
+            codigo_empresa,
+            codigo_centro,
+            **entrada.validated_data,
         )
-        if actual is None:
-            raise ErrorPortal(
-                404, "REGISTRO_NO_ENCONTRADO", "No se encontró el centro."
-            )
-        datos = entrada.validated_data
-        centro = CentroCostoReferencia(
-            codigo_empresa=codigo_empresa,
-            codigo_centro=actual.codigo_centro,
-            nombre_centro=datos.get("nombre_centro", actual.nombre_centro),
-            codigo_centro_padre=datos.get(
-                "codigo_centro_padre", actual.codigo_centro_padre
-            ),
-            estado_registro=datos.get("estado_registro", actual.estado_registro),
-        )
-        actualizado = repositorio_centros.actualizar_centro(centro)
 
         if actualizado is None:
             raise ErrorPortal(
@@ -141,6 +142,19 @@ class CentrosEmpresaView(PortalView):
         return actualizado
 
     def handle_exception(self, exc):
+        if isinstance(exc, CentroDuplicadoError):
+            detalle = exc.message_dict if hasattr(exc, "message_dict") else {}
+            return Response(
+                {
+                    "error": {
+                        "codigo": "REGISTRO_DUPLICADO",
+                        "mensaje": "Ya existe un centro con este código en la empresa.",
+                        "campos": detalle,
+                    }
+                },
+                status=409,
+            )
+
         if isinstance(exc, DjangoValidationError):
             detalle = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
             return Response(
@@ -185,9 +199,9 @@ class CentrosEmpresaListView(CentrosEmpresaView):
     @extend_schema(
         operation_id="crear_centro_costo_empresa",
         tags=["estructura_contable"],
-        parameters=PARAMETROS_CENTROS,
+        parameters=PARAMETROS_ESCRITURA_CENTROS,
         request=CentroCostoSerializer,
-        responses={201: CentroCostoSalidaSerializer, **ERRORES_CENTROS},
+        responses={201: CentroCostoSalidaSerializer, **ERRORES_ESCRITURA_CENTROS},
     )
     def post(self, request, codigo_empresa):
         centro = self._guardar(request, codigo_empresa)
@@ -217,12 +231,12 @@ class CentroEmpresaView(CentrosEmpresaView):
     @extend_schema(
         operation_id="actualizar_centro_costo_empresa",
         tags=["estructura_contable"],
-        parameters=PARAMETROS_CENTROS,
+        parameters=PARAMETROS_ESCRITURA_CENTROS,
         request=CentroCostoPatchSerializer,
         responses={
             200: CentroCostoSalidaSerializer,
             404: ErrorPortalSerializer,
-            **ERRORES_CENTROS,
+            **ERRORES_ESCRITURA_CENTROS,
         },
     )
     def patch(self, request, codigo_empresa, codigo_centro):

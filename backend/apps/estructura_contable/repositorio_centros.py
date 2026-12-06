@@ -5,6 +5,7 @@ from django.db import IntegrityError, connection, transaction
 
 from .centros_costo import (
     CentroCostoReferencia,
+    CentroDuplicadoError,
     validar_codigo_centro,
     validar_codigo_unico,
     validar_estado_centro,
@@ -30,6 +31,16 @@ def listar_centros(codigo_empresa):
         cursor.execute(
             f"SELECT {CAMPOS_CENTRO} FROM {TABLA_CENTROS} "
             'WHERE "EmpCod" = %s ORDER BY "CcoCod"',
+            [codigo_empresa],
+        )
+        return [_referencia(fila) for fila in cursor.fetchall()]
+
+
+def _listar_centros_bloqueados(codigo_empresa):
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"SELECT {CAMPOS_CENTRO} FROM {TABLA_CENTROS} "
+            'WHERE "EmpCod" = %s ORDER BY "CcoCod" FOR UPDATE',
             [codigo_empresa],
         )
         return [_referencia(fila) for fila in cursor.fetchall()]
@@ -77,53 +88,86 @@ def guardar_centro(centro):
             )
             fila = cursor.fetchone()
     except IntegrityError as error:
-        raise ValidationError(
-            {"codigo_centro": "Ya existe un centro con este código en la empresa."}
-        ) from error
+        estado_sql = getattr(error.__cause__, "sqlstate", None)
+
+        if estado_sql == "23505":
+            raise CentroDuplicadoError(
+                {"codigo_centro": "Ya existe un centro con este código en la empresa."}
+            ) from error
+
+        if estado_sql == "23503":
+            raise ValidationError(
+                {"codigo_centro_padre": "Revise las referencias del centro."}
+            ) from error
+
+        raise
 
     if fila is None:
-        raise ValidationError(
+        raise CentroDuplicadoError(
             {"codigo_centro": "Ya existe un centro con este código en la empresa."}
         )
 
     return _referencia(fila)
 
 
-def actualizar_centro(centro):
-    centros = listar_centros(centro.codigo_empresa)
-    existente = next(
-        (item for item in centros if item.codigo_centro == centro.codigo_centro), None
-    )
-
-    if existente is None:
-        return None
-
-    validar_estado_centro(centro.estado_registro)
-    validar_jerarquia(
-        centro.codigo_empresa,
-        centro.codigo_centro,
-        centro.codigo_centro_padre,
-        centros,
-    )
-    _validar_padre_activo(centro.codigo_empresa, centro.codigo_centro_padre, centros)
-
-    with connection.cursor() as cursor:
-        cursor.execute(
-            f"UPDATE {TABLA_CENTROS} "
-            'SET "CcoNom" = %s, "CcoPadCod" = %s, "CcoEstReg" = %s '
-            'WHERE "EmpCod" = %s AND "CcoCod" = %s '
-            f"RETURNING {CAMPOS_CENTRO}",
-            [
-                centro.nombre_centro,
-                centro.codigo_centro_padre,
-                centro.estado_registro,
-                centro.codigo_empresa,
-                centro.codigo_centro,
-            ],
+def actualizar_centro_campos(codigo_empresa, codigo_centro, **cambios):
+    with transaction.atomic():
+        centros = _listar_centros_bloqueados(codigo_empresa)
+        existente = next(
+            (item for item in centros if item.codigo_centro == codigo_centro), None
         )
-        fila = cursor.fetchone()
+
+        if existente is None:
+            return None
+
+        actualizado = CentroCostoReferencia(
+            codigo_empresa=codigo_empresa,
+            codigo_centro=existente.codigo_centro,
+            nombre_centro=cambios.get("nombre_centro", existente.nombre_centro),
+            codigo_centro_padre=cambios.get(
+                "codigo_centro_padre", existente.codigo_centro_padre
+            ),
+            estado_registro=cambios.get("estado_registro", existente.estado_registro),
+        )
+
+        validar_estado_centro(actualizado.estado_registro)
+        validar_jerarquia(
+            actualizado.codigo_empresa,
+            actualizado.codigo_centro,
+            actualizado.codigo_centro_padre,
+            centros,
+        )
+        _validar_padre_activo(
+            actualizado.codigo_empresa, actualizado.codigo_centro_padre, centros
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"UPDATE {TABLA_CENTROS} "
+                'SET "CcoNom" = %s, "CcoPadCod" = %s, "CcoEstReg" = %s '
+                'WHERE "EmpCod" = %s AND "CcoCod" = %s '
+                f"RETURNING {CAMPOS_CENTRO}",
+                [
+                    actualizado.nombre_centro,
+                    actualizado.codigo_centro_padre,
+                    actualizado.estado_registro,
+                    actualizado.codigo_empresa,
+                    actualizado.codigo_centro,
+                ],
+            )
+            fila = cursor.fetchone()
 
     return _referencia(fila) if fila else None
+
+
+def actualizar_centro(centro):
+    return actualizar_centro_campos(
+        centro.codigo_empresa,
+        centro.codigo_centro,
+        nombre_centro=centro.nombre_centro,
+        codigo_centro_padre=centro.codigo_centro_padre,
+        estado_registro=centro.estado_registro,
+    )
 
 
 def _validar_padre_activo(codigo_empresa, codigo_padre, centros):

@@ -788,6 +788,11 @@ paths:
       operationId: crear_centro_costo_empresa
       parameters:
       - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
         name: X-Empresa-ID
         schema:
           type: string
@@ -843,6 +848,12 @@ paths:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
         '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -916,6 +927,11 @@ paths:
       operationId: actualizar_centro_costo_empresa
       parameters:
       - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
         name: X-Empresa-ID
         schema:
           type: string
@@ -981,6 +997,12 @@ paths:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
         '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -1178,6 +1200,7 @@ components:
           type: string
           minLength: 1
           maxLength: 24
+          pattern: ^[^/]+$
         nombre_centro:
           type: string
           minLength: 1

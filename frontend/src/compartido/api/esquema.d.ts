@@ -1253,7 +1253,8 @@ export interface operations {
     crear_centro_costo_empresa: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
+                "X-CSRFToken": string;
                 "X-Empresa-ID"?: string;
             };
             path: {
@@ -1296,6 +1297,14 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1382,7 +1391,8 @@ export interface operations {
     actualizar_centro_costo_empresa: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
+                "X-CSRFToken": string;
                 "X-Empresa-ID"?: string;
             };
             path: {
@@ -1434,6 +1444,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -14,7 +14,7 @@ from apps.estructura_contable.centros_costo import (
 
 class ValidacionCentroCostoTests(SimpleTestCase):
     def test_rechaza_codigo_vacio_y_mayor_a_24_caracteres(self):
-        for codigo in ("", " " * 3, "C" * 25):
+        for codigo in ("", " " * 3, "C" * 25, "ADM/01"):
             with self.subTest(codigo=codigo), self.assertRaises(ValidationError):
                 validar_codigo_centro(codigo)
 
