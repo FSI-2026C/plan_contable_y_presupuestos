@@ -2,7 +2,7 @@
 
 Alcance: módulos I (01C), II (02C) y III (03C). Definición preparada por Sandra el 13/11/2026 para coordinar TT02.1 y TT02.2. La propuesta utiliza la base PostgreSQL que ya integra los tres diccionarios.
 
-**Estado:** el código de 01C incluye preparación de CSRF, sesión de navegador y validación de empresa. La administración de los maestros está pendiente. 03C confirmó PEN, según lo comunicado por Sandra. Falta la aceptación de II/III para el acceso y los centros y verificar el mapeo en el entorno compartido.
+**Estado:** el código de 01C incluye preparación de CSRF, sesión de navegador y validación de empresa. El mantenimiento de maestros para ADM está implementado contra el esquema SQL de referencia. La autoridad de escritura y el mapeo en la base compartida requieren confirmación. 03C confirmó PEN, según lo comunicado por Sandra. Falta la aceptación de II/III para el acceso y los centros y verificar el mapeo en el entorno compartido.
 
 ## Qué se necesita para la primera integración
 
@@ -43,9 +43,9 @@ Para la demostración se sirve el portal y los tres frontends bajo **un mismo or
 
 Los módulos II/III no necesitan copiar contraseñas, compartir la clave secreta de Django ni interpretar el formato interno de su sesión. Les corresponde integrar la comprobación de acceso y el contexto en sus API. La tabla técnica de sesiones se resuelve con el framework del componente común; no añade otro maestro funcional al diccionario.
 
-### Rutas propuestas del componente común
+### Rutas del componente común
 
-Prefijo del portal: `/api/comun/v1/`. El código implementa `/csrf/`, `/sesion/` y `/acceso/`. Las rutas de administración de la tabla siguen propuestas.
+Prefijo del portal: `/api/comun/v1/`. Las rutas de la tabla están disponibles en el código de 01C.
 
 | Método y ruta                                                                                                   | Entrada o uso                                                               | Resultado mínimo                                                                                             |
 | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -58,9 +58,9 @@ Prefijo del portal: `/api/comun/v1/`. El código implementa `/csrf/`, `/sesion/`
 | `GET, POST /api/comun/v1/usuarios/` y `PATCH /api/comun/v1/usuarios/{codigo_usuario}/`                          | Administración de usuarios, rol y estado; solo ADM.                         | Listar, crear, editar e inactivar. El servidor genera el hash de una contraseña recibida para alta o cambio. |
 | `GET, POST /api/comun/v1/asignaciones/` y `PATCH /api/comun/v1/asignaciones/{codigo_usuario}/{codigo_empresa}/` | Administrar el acceso; solo ADM.                                            | Asignar o revocar sin duplicar el par usuario–empresa.                                                       |
 
-La lista administrativa de empresas puede incluir todas las empresas; el selector de trabajo usa únicamente las asignadas que devuelve `GET /sesion/`. Los backends de II/III solo consumen la validación de acceso para su integración; no duplican el mantenimiento administrativo.
+La lista administrativa de empresas puede incluir todas las empresas; el selector de trabajo usa únicamente las asignadas que devuelve `GET /sesion/`. El mantenimiento requiere sesión ADM y `X-CSRFToken` en escrituras. Las claves de empresa, usuario y asignación son inmutables. Para inactivar o reactivar una asignación existente se modifica `estado_registro` con PATCH. Los backends de II/III solo consumen la validación de acceso para su integración; no duplican el mantenimiento administrativo.
 
-El inicio y el cierre de sesión reciben `X-CSRFToken` con el valor de `csrftoken` vigente. El inicio rota ambas cookies. `GET /sesion/` devuelve `usuario` y una lista `empresas` con `codigo_empresa` y `razon_social`. El backend lee `fin_comun.usuario`, `fin_comun.usuario_empresa` y `fin_comun.empresa` según el SQL de referencia, verifica hashes compatibles con Django y usa la tabla técnica de sesiones del framework. Las migraciones habituales de Django preparan la tabla de sesiones. El integrador conserva la autoridad sobre las tablas compartidas.
+El inicio y el cierre de sesión reciben `X-CSRFToken` con el valor de `csrftoken` vigente. El inicio rota ambas cookies. `GET /sesion/` devuelve `usuario` y una lista `empresas` con `codigo_empresa` y `razon_social`. El backend consulta y mantiene `fin_comun.usuario`, `fin_comun.usuario_empresa` y `fin_comun.empresa` según el SQL de referencia, verifica hashes compatibles con Django y usa la tabla técnica de sesiones del framework. Las migraciones habituales de Django preparan la tabla de sesiones. El integrador conserva la autoridad sobre las tablas compartidas.
 
 Ejemplo ilustrativo de respuesta de validación de acceso:
 
@@ -87,7 +87,7 @@ Para los endpoints nuevos se propone un error de negocio común:
 }
 ```
 
-Una empresa contradictoria o un cuerpo inválido devuelve 400; sesión ausente o vencida, 401; acceso denegado, 403; recurso no visible dentro del contexto, 404. Si la validación común no está disponible, el consumidor devuelve 503 y no ejecuta la operación como si estuviera autorizada. El endpoint de estado existente conserva su contrato propio.
+Una empresa contradictoria o un cuerpo inválido devuelve 400. Una sesión ausente o vencida devuelve 401, el acceso denegado devuelve 403, un recurso no encontrado devuelve 404 y un registro duplicado devuelve 409. Si la validación común no está disponible, el consumidor devuelve 503 y no ejecuta la operación como si estuviera autorizada. El endpoint de estado existente conserva su contrato propio.
 
 ### Ejemplo para revisar el acceso entre módulos
 

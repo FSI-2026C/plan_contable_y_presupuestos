@@ -2,7 +2,7 @@
 
 ## Revisar el contrato sin iniciar servicios
 
-Abrir [openapi.yaml](openapi.yaml) en el repositorio para consultar las rutas, métodos y respuestas. El archivo utiliza OpenAPI, un formato de descripción de APIs HTTP. Su contenido actual solo contempla la comprobación de disponibilidad `GET /api/v1/estado/`.
+Abrir [openapi.yaml](openapi.yaml) en el repositorio para consultar las rutas, métodos y respuestas. El archivo utiliza OpenAPI, un formato de descripción de APIs HTTP. Incluye la comprobación de disponibilidad, el portal común y la consulta de planes vigentes de 01C.
 
 Las cuentas, centros y presupuestos aún son parte del diseño. Sus operaciones no deben interpretarse como servicios disponibles por aparecer en la arquitectura.
 
@@ -49,8 +49,30 @@ Tania coordina con Max, Fabiana y II/III el contrato de sesión, empresas, usuar
 
 Max puede preparar pantallas en paralelo. Sus PR de HU01.2 y HU05.2 permanecen en Draft mientras no estén disponibles el contrato y las API de Tania. Solo solicita revisión tras integrar y comprobar el backend real. Los PR de trabajo se dirigen a `develop`; después se publica el incremento mediante un PR de `develop` a `main`. La documentación de una propuesta no acredita un endpoint disponible.
 
+### Conectar la administración del portal
+
+La sesión y el selector de empresas del [PR de frontend #83](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/83) ya usan las rutas del portal. Para conectar su administración, usar los tipos generados de `/api/comun/v1/empresas/`, `/usuarios/` y `/asignaciones/` bajo ese mismo prefijo.
+
+- El estado se envía como `estado_registro` (`A` o `I`). El alta de empresa exige `ruc` y `empresa_prueba` (`S` o `N`), además del código y la razón social.
+- El alta de usuario exige `nombre_completo` y `contrasena`, además del código y el nombre de usuario. `contrasena` se envía solo al crear o cambiar la contraseña. Las respuestas la omiten.
+- Las asignaciones se identifican por `codigo_usuario` y `codigo_empresa`. Para revocar o reactivar el acceso, usar PATCH sobre ese par.
+- El selector de trabajo conserva la lista de empresas asignadas que devuelve la sesión. Para restaurar un plan seleccionado, consultar su UUID dentro de la empresa activa mediante la ruta de detalle de 01C.
+
 ## Contrato mínimo propuesto para la tribu
 
-Consultar la [guía mínima de integración](../integracion/minimo-funcional.md) antes de programar los consumidores: fija el prefijo propuesto `/api/comun/v1/`, sesión de servidor, validación de empresa y referencias compartidas de PEN y centros. Es diseño pendiente de implementación y aceptación de II/III; no añade endpoints disponibles al OpenAPI generado actual.
+Consultar la [guía mínima de integración](../integracion/minimo-funcional.md) antes de programar los consumidores: fija el prefijo propuesto `/api/comun/v1/`, sesión de servidor, validación de empresa y referencias compartidas de PEN y centros. Las rutas del portal están publicadas en OpenAPI. Falta confirmar la adopción por II/III y validar el mapeo y la autoridad de escritura sobre los maestros de la base compartida.
 
-Tania coordina su aplicación con los equipos y genera el contrato desde las operaciones DRF implementadas. No se modifica manualmente `openapi.yaml` para presentar el diseño como API existente. El esquema publicado y los tipos se regeneran con `make contrato` y se verifican con `make contrato-check`.
+## Planes contables de 01C
+
+PostgreSQL permite como máximo un plan con `estado_registro=A` por empresa. La restricción conserva los planes inactivos y permite activar otro cuando el anterior pasa a `I`. La prueba `test_un_plan_activo_por_empresa_conserva_los_historicos` verifica altas, reactivación y aislamiento entre empresas.
+
+La migración de Django agrega la restricción a la tabla local de 01C. Si ya existen varios planes activos para una misma empresa, PostgreSQL rechaza la migración y el responsable puede revisar esos registros antes de reintentar. El cambio equivalente en el esquema compartido `f1` queda por coordinar con el integrador.
+
+```text
+GET /api/v1/empresas/{codigo_empresa}/planes/
+GET /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/
+```
+
+Ambas rutas requieren sesión del portal, una asignación activa a la empresa y que `X-Empresa-ID` coincida con la ruta cuando se envía. El listado filtra registros activos y vigentes. El detalle devuelve 404 si el UUID no corresponde a un plan disponible de la empresa autorizada.
+
+En una base de pruebas con una empresa activa identificada como de prueba, aplicar `make migrar` y preparar el plan inicial desde `backend/` con `uv run python manage.py preparar_plan_demo CODIGO_EMPRESA`. El comando utiliza el código estable `GENERAL` y el tipo `01` para PCGE. Su ejecución repetida conserva el mismo registro. El maestro de empresa sigue bajo la autoridad del integrador.
