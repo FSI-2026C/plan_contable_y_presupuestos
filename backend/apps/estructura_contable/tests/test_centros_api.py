@@ -302,6 +302,31 @@ class CentrosCostoIntegracionPortalTests(TestCase):
                     respuesta.json()["error"]["codigo"], "SESION_REQUERIDA"
                 )
 
+    def test_cerrar_sesion_invalida_cookie_en_apis_contables_y_administrativas(self):
+        usuario = self.iniciar_sesion("analista")
+        cookie_sesion = usuario.cookies[settings.SESSION_COOKIE_NAME].value
+
+        cerrada = self.enviar(usuario, "delete", reverse("portal-sesion"), {})
+        self.assertEqual(cerrada.status_code, 204)
+
+        cliente_con_cookie_anterior = Client()
+        cliente_con_cookie_anterior.cookies[settings.SESSION_COOKIE_NAME] = (
+            cookie_sesion
+        )
+        rutas = [
+            reverse("empresa-planes", args=["EMP-01"]),
+            reverse("portal-empresas"),
+        ]
+
+        for ruta in rutas:
+            with self.subTest(ruta=ruta):
+                respuesta = cliente_con_cookie_anterior.get(ruta)
+
+                self.assertEqual(respuesta.status_code, 401)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "SESION_REQUERIDA"
+                )
+
     def test_exige_sesion_csrf_rol_y_aislamiento_real_del_portal(self):
         lista_emp1 = reverse("centros-empresa", args=["EMP-01"])
         lista_emp2 = reverse("centros-empresa", args=["EMP-02"])
