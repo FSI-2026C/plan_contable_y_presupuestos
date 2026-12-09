@@ -41,6 +41,34 @@ Se conservan los tipos y reglas del maestro de 01C. No se modifican las tablas f
 
 El contrato local del portal incluye altas, edición e inactivación de empresas, usuarios y asignaciones con sesión ADM y CSRF en escrituras. Los modelos administrativos apuntan a las tablas del SQL de referencia y sus migraciones no crean ni modifican esas tablas. El integrador debe ratificar los nombres físicos y la autoridad de escritura antes de conectar el mantenimiento a la base compartida. El alcance de II/III continúa siendo la consulta de acceso.
 
+### Estado de los acuerdos y rutas
+
+| Elemento | Estado actual | Alcance o acuerdo | Evidencia |
+| --- | --- | --- | --- |
+| Estado del servicio | Implementado | Comprobar disponibilidad del backend y PostgreSQL | `GET /api/v1/estado/` |
+| Sesión y CSRF del portal común | Implementado | Inicio, consulta y cierre de sesión mediante cookie de servidor y protección CSRF | `GET /api/comun/v1/csrf/`, `POST/GET/DELETE /api/comun/v1/sesion/`; PR #82 |
+| Acceso por empresa | Implementado | Consultar usuario y empresas autorizadas mediante la sesión y `X-Empresa-ID` | `GET /api/comun/v1/acceso/`; PR #82 |
+| Cuentas y planes contables | Propuesta pendiente | 01C mantiene las cuentas; 02C consulta identidad, estado, vigencia e imputabilidad | [TT02.3](tt02-3-cuentas-dimensiones.md) |
+| Centros de costo | Coordinación pendiente | 01C mantiene el catálogo; 02C y 03C deben confirmar su uso por empresa | HU05 y TT02.2 |
+| Monedas | Confirmación parcial | PEN fue comunicado por 03C; falta confirmar las referencias físicas y el contrato de consulta | Coordinación con 03C |
+| Operaciones y ejecución | No implementada | 03C origina operaciones, 02C registra asientos y 01C consulta ejecución mensual | Pendiente del recorrido III → II → I |
+
+Las rutas `/api/comun/v1/csrf/`, `/api/comun/v1/sesion/`, `/api/comun/v1/acceso/` y `/api/v1/estado/` tienen implementación y contrato OpenAPI en el PR #82. Las rutas comunes permiten iniciar sesión, consultarla y cerrarla, preparar el token CSRF y validar una empresa autorizada. No sustituyen el contrato futuro de cuentas, presupuestos o asientos.
+
+### Topología mínima
+
+```mermaid
+flowchart LR
+    III["03C · Operaciones"] --> II["02C · Motor Contable"]
+    II --> I["01C · Plan y Presupuesto"]
+    I --> II
+    I["01C · Plan y Presupuesto"] -->|"Consulta de ejecución"| II
+```
+
+El recorrido funcional esperado es III → II → I: 03C informa la operación, 02C valida los datos contables y registra el asiento, y 01C consulta cuentas, dimensiones y ejecución. Este diagrama describe la propuesta de integración; no acredita que los tres servicios ya intercambien datos reales.
+
+Una respuesta simulada solo sirve durante el desarrollo. No acredita integración ni aceptación conjunta. Cada acuerdo debe conservar su evidencia, su consumidor identificado y su estado: implementado, confirmado, propuesto o pendiente.
+
 | Elemento                      | Alcance de 01C                                                                | Coordinación pendiente                                                                                           |
 | ----------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Empresas                      | Conservar `F1M_EMPRESA` y referenciar su clave `EmpCod`                       | Integrar estructura y adaptar las referencias de los diccionarios                                                |
