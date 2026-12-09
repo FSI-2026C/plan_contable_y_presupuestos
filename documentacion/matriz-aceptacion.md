@@ -25,6 +25,21 @@ Al ejecutar un caso, registrar fecha, persona, commit o PR, entorno, resultado o
 
 Las pruebas de E1 pueden repetirse con `cd backend && uv run python manage.py test apps.portal_comun`; las de E2, con `cd frontend && npm test`, en sus respectivas versiones y con el entorno del README configurado. Consultar también `make formato-check lint tipos build` y `make contrato-check`. No ejecutar sobre una base compartida de producción para preparar datos de prueba.
 
+### Evidencia ejecutada el 09/12/2026
+
+Se ejecutaron las pruebas aisladas de CSRF, sesión y acceso por empresa:
+
+```text
+cd backend
+$env:DJANGO_SECRET_KEY='clave-local-temporal-para-pruebas'
+$env:DJANGO_DEBUG='true'
+python -m uv run python manage.py test apps.portal_comun.tests.CsrfViewTests apps.portal_comun.tests.SesionPortalTests
+```
+
+Resultado: 9 pruebas ejecutadas, 9 aprobadas. Cubren ausencia de sesión, preparación y conservación de CSRF, autenticación correcta e incorrecta, acceso por empresa, contradicción de la cabecera, cierre de sesión, expiración, cambio de contraseña y fallo seguro del maestro.
+
+Esta ejecución usa datos sustituidos y no acredita integración real con los módulos II y III. Permanecen pendientes las comprobaciones con base real, respuesta 503 de ambos componentes integrados, paginación, decimales y servicios externos no implementados.
+
 ## Hito 1: portal común — HU01
 
 Para la comprobación integrada se necesitan dos usuarios de prueba (ADM y USR), dos empresas distintas y asignaciones conocidas. Prepararlos en una base de pruebas autorizada y registrar sus códigos. No guardar contraseñas ni cookies en la evidencia.
