@@ -50,8 +50,35 @@ El contrato local del portal incluye altas, edición e inactivación de empresas
 | Monedas                       | PEN confirmado por III, según lo comunicado por Sandra                        | Referenciar el mismo registro PEN del catálogo de III en la base compartida                                      |
 | Operaciones y ejecución       | Consultar ejecución mensual de cuentas/centros                                | II registra asientos y publica netos; III origina el evento de tesorería; acordar identificadores e idempotencia |
 
-Los contratos de cuentas, centros y presupuestos del documento de arquitectura todavía no son endpoints disponibles en este arranque. El código incluye la comprobación de estado, el [portal común](minimo-funcional.md#rutas-del-componente-común) y la consulta de planes locales de 01C.
+### Estado de los acuerdos y rutas (TT02.5)
 
-El primer CRUD exige alinear previamente el diccionario físico: el Excel heredado conserva claves compuestas y nombres de una propuesta anterior, mientras la arquitectura propone UUID técnico, código de cuenta y convenciones del dominio en español. Se mantiene el Excel como antecedente; no se lo presenta como esquema ORM ya aprobado.
+| Elemento                                | Estado actual        | Alcance o acuerdo                                                                                            | Evidencia y rutas                                                                                                                                         |
+| --------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Estado del servicio                     | Implementado         | Comprobar disponibilidad del backend y PostgreSQL                                                            | `GET /api/v1/estado/`                                                                                                                                     |
+| Sesión y CSRF del portal común          | Implementado         | Inicio, consulta y cierre de sesión mediante cookie de servidor y protección CSRF                            | `GET /api/comun/v1/csrf/`, `POST/GET/DELETE /api/comun/v1/sesion/`; PR #82                                                                                |
+| Acceso por empresa                      | Implementado         | Consultar usuario y empresas autorizadas mediante la sesión y `X-Empresa-ID`                                 | `GET /api/comun/v1/acceso/`; PR #82                                                                                                                       |
+| Administración del portal (ADM)         | Implementado (local) | Altas, edición e inactivación de empresas, usuarios y asignaciones con sesión ADM y CSRF                     | `/api/comun/v1/empresas/`, `/api/comun/v1/usuarios/`, `/api/comun/v1/asignaciones/`; PR #89 (ratificar tablas físicas con integrador)                     |
+| Planes contables de 01C                 | Implementado (local) | Consulta de planes activos y vigentes por empresa autorizada; como máximo un plan activo por empresa         | `GET /api/v1/empresas/{codigo_empresa}/planes/` y `/{id_plan}/`; PR #89                                                                                   |
+| Centros de costo por empresa            | Implementado (local) | CRUD e inactivación lógica en 01C sobre `F1M_CENTRO_COSTO`; 02C y 03C consumen el mismo maestro              | `/api/v1/empresas/{codigo_empresa}/centros-costo/` y `/{codigo_centro}/`; PR #88 (confirmar esquema físico y uso con II/III)                              |
+| Cuentas y habilitación de dimensiones   | Propuesta en curso   | 01C mantiene cuentas y dimensiones; 02C consulta identidad (UUID + código 24 chars), estado y vigencia       | [TT02.3](tt02-3-cuentas-dimensiones.md) (PR #84) y propuesta física TT03.2 (PR #94); faltan endpoints y cierre técnico conjunto con II                    |
+| Monedas                                 | Confirmación parcial | PEN fue comunicado por 03C; faltan las referencias físicas y el contrato de consulta en la base compartida   | Coordinación TT02.2 (#56) con 03C                                                                                                                         |
+| Operaciones y ejecución mensual         | Pendiente            | 03C origina operaciones, 02C registra asientos y 01C consulta ejecución neta mensual                         | Pendiente del acuerdo TT02.4 (#58) y del recorrido real III → II → I                                                                                      |
+
+Las rutas implementadas cuentan con contrato OpenAPI generado desde DRF en [documentacion/contratos/openapi.yaml](../contratos/openapi.yaml) y tipos TypeScript en `frontend/src/compartido/api/esquema.d.ts`. Los contratos de cuentas, habilitaciones y presupuestos todavía no tienen endpoints implementados en `develop`.
+
+### Topología mínima
+
+```mermaid
+flowchart LR
+    III["03C · Operaciones"] --> II["02C · Motor Contable"]
+    II --> I["01C · Plan y Presupuesto"]
+    I --> II
+```
+
+El recorrido funcional esperado es III → II → I: 03C informa la operación, 02C valida los datos contables y registra el asiento, y 01C consulta cuentas, dimensiones y ejecución. Este diagrama describe la propuesta de integración; no acredita que los tres servicios ya intercambien datos reales.
+
+Una respuesta simulada solo sirve durante el desarrollo. No acredita integración ni aceptación conjunta. Cada acuerdo debe conservar su evidencia, su consumidor identificado y su estado: implementado, confirmado, propuesto o pendiente.
+
+El primer CRUD de cuentas y presupuestos exige confirmar el modelo físico propuesto en [TT03.2](../datos/README.md#propuesta-física-inicial-para-tt032): el Excel heredado conserva claves compuestas y nombres de una propuesta anterior, mientras la arquitectura propone UUID técnico, código de cuenta y convenciones del dominio en español. Se mantiene el Excel como antecedente; no se lo presenta como esquema ORM ya aprobado.
 
 La demostración final conserva el recorrido III → II → I: operación en PEN, asiento con cuentas y centro válidos, y comparación mensual de presupuesto con ejecución. Debe probarse con los servicios reales. Una respuesta simulada solo sirve para desarrollo.
