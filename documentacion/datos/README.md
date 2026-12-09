@@ -54,3 +54,60 @@ El complemento posterior al Excel agrega `fin_comun.usuario` y `fin_comun.usuari
 2. Ratificar la PK de cuentas con Arquitectura (A03/H01/P01). El consolidado propone intercambiar `(EmpCod, PlaCod, CueCod)` mediante I02. Para 02C amplía el código de 20 a 24 caracteres y para 03C propone sustituir `CtaConRef` por `PlaCod` y `CueCod` en el contexto de `EmpCod`. El UUID del cuadro anterior representa la opción de persistencia de la arquitectura de 01C.
 3. Cotejar las claves y columnas físicas con el integrador. El consolidado propone consultas o eventos para las referencias entre módulos (A12). La guía mínima contempla una base compartida. Confirmar el límite de FK y escrituras antes de adaptar empresa, usuarios, centros y moneda.
 4. Acordar los controles de pertenencia entre empresas y planes, las jerarquías y la auditoría. Una FK simple acredita que existe la fila referenciada. La pertenencia y las reglas entre filas requieren validaciones adicionales. Las migraciones de cada historia materializan las restricciones e índices acordados.
+
+### Propuesta física inicial para TT03.2
+
+**Estado:** borrador para revisión con Tania y el integrador. Las reglas de unicidad y validación se proponen a continuación; los nombres físicos, el esquema PostgreSQL, las claves externas y el componente responsable de cada migración siguen pendientes de confirmación. Este apartado no es DDL ni sustituye las migraciones de las historias.
+
+#### Restricciones propuestas
+
+| Entidad | Restricciones de fila o unicidad | Validaciones que requieren servicio transaccional |
+| --- | --- | --- |
+| Plan contable | `UNIQUE (codigo_empresa, codigo_plan)`; como máximo un plan activo por empresa; estado A/I; `fecha_fin` nula o no anterior a `fecha_inicio`. Estas reglas ya aparecen en el modelo local `PlanContable`. | Verificar que la empresa exista y esté autorizada; definir con el integrador la referencia física al maestro de empresas. |
+| Cuenta contable | `UNIQUE (id_plan, codigo_cuenta)`; código textual de 1–24 dígitos; estado A/I; `fecha_fin` nula o no anterior a `fecha_inicio`. Mantener FK al plan y a la referencia PCGE. | Padre dentro del mismo plan, sin ciclos; impedir que una cuenta agrupadora sea imputable; no cambiar su granularidad si tiene movimientos. |
+| Centro de costo | `UNIQUE (codigo_empresa, codigo_centro)`; código textual de hasta 24 caracteres; estado A/I. No añadir fechas de vigencia que el diccionario no define. | Padre, si existe, dentro de la misma empresa; validar que una cuenta y su centro pertenezcan a la misma empresa. |
+| Habilitación cuenta–centro | `UNIQUE (id_cuenta, id_centro)` para evitar asociaciones duplicadas. | Comprobar plan, empresa, estado y pertenencia de ambas referencias; evitar una FK que permita asociar entidades de empresas distintas. |
+| Presupuesto | `UNIQUE (id_plan, codigo_presupuesto)` y `UNIQUE (id_plan, anio, version)`; estado limitado a BOR/APR/ANU. Índice único parcial para permitir como máximo un presupuesto APR por plan y año. | Comprobar que el plan, año, versión y moneda sean válidos; el catálogo de moneda es externo y su referencia física está pendiente. |
+| Techo por centro | `UNIQUE (id_presupuesto, id_centro)`; importe anual `NUMERIC(18,2)` no negativo. | Verificar que el centro pertenezca a la empresa del plan del presupuesto. |
+| Asignación mensual | `UNIQUE (id_techo, id_cuenta, mes)`; mes entre 1 y 12; importe `NUMERIC(18,2)` no negativo. | Cuenta del plan correcto, centro habilitado y suma de asignaciones no mayor que el techo; validar y escribir en una transacción con orden de bloqueos consistente. |
+
+Las reglas entre varias filas o tablas —por ejemplo, pertenencia al mismo plan o la suma frente al techo— no deben representarse como un `CHECK` simple. Se validan en servicios transaccionales y con las restricciones de base que sean posibles sin duplicar la regla ni crear un DDL paralelo.
+
+#### Índices candidatos
+
+Las restricciones `UNIQUE` generan índices que también sirven para búsquedas por sus columnas iniciales; no deben duplicarse con índices equivalentes. Candidatos adicionales para revisar con Tania según los listados y filtros de las historias:
+
+| Consulta | Índice candidato | Nota |
+| --- | --- | --- |
+| Listar cuentas de un plan por estado y código | `(id_plan, estado_registro, codigo_cuenta)` | Confirmar con filtros, orden de listado y `EXPLAIN` sobre consultas representativas. |
+| Listar centros de una empresa por estado y código | `(codigo_empresa, estado_registro, codigo_centro)` | La unicidad por empresa/código sigue siendo la clave de negocio. |
+| Encontrar habilitaciones de una cuenta o de un centro | Índice de FK para la columna que no inicia el índice único | Django crea índices para FK por defecto; no conservar uno redundante. |
+| Listar presupuestos de un plan por año y estado | `(id_plan, anio, estado_presupuesto)` | Evitarlo si el índice de versión aprobada o el plan de consulta ya cubre la consulta. |
+| Calcular asignaciones por techo y mes | `(id_techo, mes)` | Candidato adicional al índice único; agregarlo solo si la consulta real lo requiere. |
+
+El orden final y la necesidad de cada índice deben comprobarse con las consultas de HU03, HU08 y HU10 y con `EXPLAIN` en PostgreSQL. No añadir índices de texto, extensiones ni índices duplicados sin evidencia de la consulta que optimizan.
+
+#### Auditoría mínima propuesta
+
+Proponer un registro append-only para las mutaciones relevantes, dentro de la misma transacción de la operación auditada:
+
+| Campo lógico | Contenido |
+| --- | --- |
+| `id_evento` | UUID del evento de auditoría. |
+| `entidad` e `identificador_registro` | Entidad afectada y su identificador estable. |
+| `accion` | Acción realizada, por ejemplo, alta, modificación, baja lógica o transición de estado. |
+| `codigo_usuario` | Identidad del actor autenticado; confirmar la referencia con el propietario del maestro común. |
+| `fecha_hora` | Instante UTC generado por el servidor. |
+| `motivo` | Motivo cuando la operación lo requiere, especialmente para anulaciones. |
+| `cambios` | JSONB acotado a los campos de negocio necesarios para reconstruir el cambio; excluir contraseñas, tokens y otros secretos. |
+
+Registrar como mínimo cambios de cuentas, centros y transiciones de presupuesto. Confirmar con Tania si se reutilizará un mecanismo compartido o si se añadirá una entidad de auditoría de 01C al diccionario. La tabla, FK del actor, política de retención y protección contra modificaciones deben acordarse antes de materializarse.
+
+#### Confirmaciones necesarias para cerrar TT03.2
+
+- Tania revisa las restricciones y los índices candidatos junto con las consultas que los utilizarán.
+- El integrador confirma esquema/prefijo, nombres y columnas físicas, claves compartidas, propiedad de las migraciones y referencias de empresa, centros y moneda.
+- Arquitectura confirma la estrategia de identificadores de cuenta y centro frente a los contratos de II/III.
+- El equipo acuerda dónde se registra auditoría y cómo se identifica al actor.
+
+Hasta obtener esas confirmaciones, estos elementos son propuestas de diseño. Las entidades se incorporarán al diccionario físico revisado y sus migraciones se implementarán con las historias correspondientes.
