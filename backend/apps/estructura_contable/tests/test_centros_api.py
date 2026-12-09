@@ -272,6 +272,34 @@ class CentrosCostoIntegracionPortalTests(TestCase):
             **extra,
         )
 
+    def test_sin_sesion_todas_las_rutas_protegidas_responden_401(self):
+        rutas = [
+            reverse("portal-sesion"),
+            reverse("portal-acceso"),
+            reverse("portal-empresas"),
+            reverse("portal-empresa", args=["EMP-01"]),
+            reverse("portal-usuarios"),
+            reverse("portal-usuario", args=["analista"]),
+            reverse("portal-asignaciones"),
+            reverse("portal-asignacion", args=["analista", "EMP-01"]),
+            reverse("empresa-planes", args=["EMP-01"]),
+            reverse(
+                "empresa-plan",
+                args=["EMP-01", "00000000-0000-0000-0000-000000000001"],
+            ),
+            reverse("centros-empresa", args=["EMP-01"]),
+            reverse("centro-empresa", args=["EMP-01", "ADM"]),
+        ]
+
+        for ruta in rutas:
+            with self.subTest(ruta=ruta):
+                respuesta = self.client.get(ruta)
+
+                self.assertEqual(respuesta.status_code, 401)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "SESION_REQUERIDA"
+                )
+
     def test_exige_sesion_csrf_rol_y_aislamiento_real_del_portal(self):
         lista_emp1 = reverse("centros-empresa", args=["EMP-01"])
         lista_emp2 = reverse("centros-empresa", args=["EMP-02"])
