@@ -15,9 +15,11 @@ from django.core.management.base import CommandError
 from django.db import IntegrityError, connection, connections
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
+from django.utils.timezone import localdate
 
 from apps.estructura_contable import repositorio_centros
 from apps.estructura_contable.centros_costo import CentroCostoReferencia
+from apps.estructura_contable.models import PlanContable
 from apps.portal_comun.models import (
     AsignacionEmpresa,
     EmpresaComun,
@@ -371,6 +373,61 @@ class CentrosCostoIntegracionPortalTests(TestCase):
         self.assertEqual(duplicado.json()["error"]["codigo"], "REGISTRO_DUPLICADO")
 
         self.assertEqual(admin.get(lista_emp2).status_code, 403)
+
+    def test_cambio_y_revocacion_de_empresa_actualiza_acceso_contable(self):
+        hoy = localdate()
+        plan = PlanContable.objects.create(
+            codigo_empresa="EMP-02",
+            codigo_plan="GENERAL",
+            codigo_tipo_plan="01",
+            nombre_plan="Plan de prueba",
+            fecha_inicio=hoy,
+        )
+        usuario = self.iniciar_sesion("analista")
+        admin = self.iniciar_sesion("jefatura")
+        listado_planes = reverse("empresa-planes", args=["EMP-02"])
+        listado_centros = reverse("centros-empresa", args=["EMP-02"])
+        acceso = reverse("portal-acceso")
+        asignaciones = reverse("portal-asignaciones")
+        datos_asignacion = {
+            "codigo_usuario": "analista",
+            "codigo_empresa": "EMP-02",
+        }
+
+        for ruta in (listado_planes, listado_centros):
+            with self.subTest(ruta=ruta, estado="sin_asignacion"):
+                self.assertEqual(usuario.get(ruta).status_code, 403)
+
+        asignada = self.enviar(admin, "post", asignaciones, datos_asignacion)
+        self.assertEqual(asignada.status_code, 201)
+        self.assertEqual(
+            usuario.get(acceso, {"codigo_empresa": "EMP-02"}).status_code, 200
+        )
+
+        respuesta_planes = usuario.get(listado_planes)
+        self.assertEqual(respuesta_planes.status_code, 200)
+        self.assertEqual(
+            [elemento["id_plan"] for elemento in respuesta_planes.json()],
+            [str(plan.pk)],
+        )
+        self.assertEqual(usuario.get(listado_centros).status_code, 200)
+
+        detalle_asignacion = reverse("portal-asignacion", args=["analista", "EMP-02"])
+        revocada = self.enviar(
+            admin,
+            "patch",
+            detalle_asignacion,
+            {"estado_registro": "I"},
+        )
+        self.assertEqual(revocada.status_code, 200)
+
+        for ruta in (listado_planes, listado_centros):
+            with self.subTest(ruta=ruta, estado="asignacion_revocada"):
+                respuesta = usuario.get(ruta)
+                self.assertEqual(respuesta.status_code, 403)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "EMPRESA_NO_AUTORIZADA"
+                )
 
     def test_preparar_centros_demo_exige_empresa_de_prueba_activa_y_no_duplica(self):
         primera_salida = StringIO()
