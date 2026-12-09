@@ -346,6 +346,20 @@ class CentrosCostoIntegracionPortalTests(TestCase):
             {"codigo_centro": "ADM", "nombre_centro": "Administración"},
         )
         self.assertEqual(creado.status_code, 201)
+        self.assertEqual(admin.get(lista_emp1).status_code, 200)
+
+        detalle_emp1 = reverse("centro-empresa", args=["EMP-01", "ADM"])
+        consultado = admin.get(detalle_emp1)
+        self.assertEqual(consultado.status_code, 200)
+
+        editado = self.enviar(
+            admin,
+            "patch",
+            detalle_emp1,
+            {"nombre_centro": "Administración general"},
+        )
+        self.assertEqual(editado.status_code, 200)
+        self.assertEqual(editado.json()["nombre_centro"], "Administración general")
 
         duplicado = self.enviar(
             admin,
