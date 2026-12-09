@@ -2,7 +2,7 @@
 
 **Seguimiento:** [TT04.1 — #64](https://github.com/FSI-2026C/plan_contable_y_presupuestos/issues/64).  
 **Responsable:** Sandra Aliaga, con las verificaciones técnicas de cada entregable.  
-**Corte de evidencia:** 05/12/2026 (conserva el corte anterior del 24/11/2026). Ámbito: módulos contables 01C, 02C y 03C.
+**Corte de evidencia:** 09/12/2026 (conserva los cortes anteriores del 24/11/2026 y 05/12/2026). Ámbito: módulos contables 01C, 02C y 03C.
 
 Esta matriz reúne criterios y resultados por hito. No sustituye las pruebas de cada historia ni acredita como terminada una funcionalidad por tener un PR o CI verde. Los aportes originales conservan su autoría: backend del portal y planes de Tania ([#82](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/82), [#89](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/89)), frontend Draft de Max ([#83](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/83)), documentación de acuerdos con II de Fabiana ([#84](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/84)), API de centros de costo de Sharon ([#88](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/88)), y correcciones y revisiones de Sandra ([#85](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/85), commit `baeb1e78` en #88).
 
@@ -26,6 +26,31 @@ Al ejecutar un caso, registrar fecha, persona, commit o PR, entorno, resultado o
 | E5   | Backend de centros de costo por empresa integrado en `develop` mediante [#88](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/88) (`7e7d7ce920a7e62cad4e8902831ef3a0f8c8326c`, endurecimiento en `baeb1e788b8a8b75fac28aff17a094d807b83c9b`); [CI](https://github.com/FSI-2026C/plan_contable_y_presupuestos/actions/runs/47606480438), [pruebas de reglas](https://github.com/FSI-2026C/plan_contable_y_presupuestos/blob/7e7d7ce920a7e62cad4e8902831ef3a0f8c8326c/backend/apps/estructura_contable/tests/test_centros_costo.py) y [pruebas de API y concurrencia](https://github.com/FSI-2026C/plan_contable_y_presupuestos/blob/7e7d7ce920a7e62cad4e8902831ef3a0f8c8326c/backend/apps/estructura_contable/tests/test_centros_api.py). | CI aprobada y verificación local completa sobre `develop` `7e7d7ce` (`make check` y `make contrato-check`: 37 pruebas backend en PostgreSQL 17, 2 pruebas frontend, formato, lint, tipos, OpenAPI y build). Cubre CRUD, sesión/CSRF/aislamiento real contra el portal, `403` a `USR`, `409 REGISTRO_DUPLICADO`, clave inmutable, consulta de inactivos, `preparar_centros_demo` y pruebas concurrentes de duplicados y ciclos cruzados (`FOR UPDATE`). | Las pruebas crean `"F1M_CENTRO_COSTO"` temporalmente; falta ratificar con el integrador el esquema/identificador físico definitivo en la base compartida. No existe aún el frontend #32 (`HU05.2`) ni se han cerrado las verificaciones #33 (`HU05.3`). |
 
 Las pruebas de E1, E4 y E5 pueden repetirse sobre `develop` con `cd backend && uv run python manage.py test` contra PostgreSQL 17; las de E2, con `cd frontend && npm test` en la rama de #83. Consultar también `make check` y `make contrato-check`. No ejecutar sobre una base compartida de producción para preparar datos de prueba.
+
+### Evidencia ejecutada el 09/12/2026
+
+#### Verificación aislada del portal (Fabiana — TT04.4 / #67)
+
+Se ejecutaron las pruebas aisladas de CSRF, sesión y acceso por empresa:
+
+```text
+cd backend
+$env:DJANGO_SECRET_KEY='clave-local-temporal-para-pruebas'
+$env:DJANGO_DEBUG='true'
+python -m uv run python manage.py test apps.portal_comun.tests.CsrfViewTests apps.portal_comun.tests.SesionPortalTests
+```
+
+Resultado: 9 pruebas ejecutadas, 9 aprobadas. Cubren ausencia de sesión, preparación y conservación de CSRF, autenticación correcta e incorrecta, acceso por empresa, contradicción de la cabecera, cierre de sesión, expiración, cambio de contraseña y fallo seguro del maestro.
+
+#### Verificación completa sobre PostgreSQL 17 en `develop` (`a085852`, Sandra — integración de #93 / TT04.4)
+
+```text
+make check && make contrato-check
+```
+
+Resultado: 37 pruebas backend aprobadas en PostgreSQL 17 (1.460 s), 2 pruebas frontend en Vitest, formato, lint, tipos TypeScript, `manage.py check`, `makemigrations --check --dry-run`, validación OpenAPI sin diferencias y build de producción. Valida sobre base real los contratos actuales del portal común, administración ADM, planes contables y centros de costo, incluidos los códigos `400/401/403/404/409/503` acordados y el endpoint `/api/v1/estado/`.
+
+Estas ejecuciones no acreditan aún integración real con los módulos II y III ni con el frontend #83. Permanecen pendientes las comprobaciones de paginación, decimales (`NUMERIC(18,2)`), timeouts e indisponibilidad de servicios externos cuando se implementen las historias de cuentas, presupuestos y ejecución (`HU03`, `HU08`, `HU10`).
 
 ## Hito 1: portal común — HU01
 
@@ -89,6 +114,7 @@ En cada historia se revisan también carga, vacío, mensajes de validación y er
 | 24/11/2026, frontend `8ba0e372`                  | P01–P02, P04–P05, P08–P09, P11; parte visual de P12.      | Suite de interacción aprobada con API simulada. P12 solo acredita preparación visual.                                                         | E2. Integrar #83 después de completar sus API; conservar casos pendientes parciales.                               |
 | 05/12/2026, backend `f2af22f1` (PR #89)          | P02, P04, P05, P11, P12; alcance backend en PostgreSQL.   | Pruebas en PostgreSQL 17 y CI aprobadas (administración ADM con CSRF, rechazo USR, consulta de planes y unicidad de plan activo).            | E4. Integrar el consumo real en #83 (`HU01.2`) y ratificar tablas `fin_comun` con el integrador.                   |
 | 05/12/2026, `develop` `7e7d7ce9` (PR #88 + `baeb1e78`) | C05 (CC01–CC05); alcance backend en PostgreSQL.           | CI y verificación local completas aprobadas (`make check` y `make contrato-check`: 37 pruebas backend PostgreSQL 17, 2 pruebas frontend, build y OpenAPI). | E5. Implementar #32 (`HU05.2`), cerrar #33 (`HU05.3`) y confirmar identificador físico de `F1M_CENTRO_COSTO`.      |
+| 09/12/2026, `develop` `a085852` (PR #93 — TT04.4) | Contrato actual del portal, planes y centros (`400/401/403/404/409/503` y OpenAPI). | Fabiana ejecutó 9 pruebas aisladas del portal (9/9) y se complementó con `make check` y `make contrato-check` en PostgreSQL 17 (37/37 backend, 2/2 frontend). | Avance de #67 (`TT04.4`) para el alcance actual; quedan pendientes paginación, decimales y timeouts externos en `HU03`/`HU08`/`HU10`. |
 
 Para la siguiente ejecución integrada:
 
