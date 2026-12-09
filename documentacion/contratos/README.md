@@ -76,3 +76,16 @@ GET /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/
 Ambas rutas requieren sesión del portal, una asignación activa a la empresa y que `X-Empresa-ID` coincida con la ruta cuando se envía. El listado filtra registros activos y vigentes. El detalle devuelve 404 si el UUID no corresponde a un plan disponible de la empresa autorizada.
 
 En una base de pruebas con una empresa activa identificada como de prueba, aplicar `make migrar` y preparar el plan inicial desde `backend/` con `uv run python manage.py preparar_plan_demo CODIGO_EMPRESA`. El comando utiliza el código estable `GENERAL` y el tipo `01` para PCGE. Su ejecución repetida conserva el mismo registro. El maestro de empresa sigue bajo la autoridad del integrador.
+
+## Cabecera de presupuestos de 01C (HU07.1)
+
+```text
+GET  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/
+POST /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/
+GET  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/
+```
+
+- Requieren sesión activa del portal, asignación vigente a `codigo_empresa` y coherencia con `X-Empresa-ID` cuando se envía. Las escrituras (`POST`) exigen `X-CSRFToken` y permiten acceso a usuarios `ADM` y `USR` asignados a la empresa.
+- `POST` crea siempre la cabecera en estado `BOR` sobre un plan activo y vigente de la empresa; rechaza campos no permitidos (incluido `estado_presupuesto`), claves duplicadas (`409 REGISTRO_DUPLICADO` por código o año/versión) y monedas distintas de `PEN`.
+- PostgreSQL aplica `UNIQUE (id_plan, codigo_presupuesto)`, `UNIQUE (id_plan, anio, version)` y el índice único parcial `presupuesto_aprobado_unico_por_plan_anio` (`estado_presupuesto = 'APR'`).
+- **Límite de moneda en desarrollo:** la validación de `PEN` activo usa un adaptador simulado en `apps.estructura_contable.monedas` sin crear una tabla paralela de monedas. Cuando el integrador confirme la tabla compartida de módulo III (`GZZ_MONEDA` / `F3Z_MONEDA`), se conecta ese adaptador a la consulta real. Ante indisponibilidad de la consulta, el endpoint responde `503 MONEDA_NO_DISPONIBLE`.

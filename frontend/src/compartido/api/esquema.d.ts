@@ -213,6 +213,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_presupuestos_plan"];
+        put?: never;
+        post: operations["crear_presupuesto_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultar_presupuesto_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/estado/": {
         parameters: {
             query?: never;
@@ -262,6 +294,16 @@ export interface components {
             nombre_centro: string;
             codigo_centro_padre: string | null;
             estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        CrearPresupuestoRequest: {
+            codigo_presupuesto: string;
+            /** @default  */
+            nombre_presupuesto: string;
+            anio: number;
+            /** @default 1 */
+            version: number;
+            /** @default PEN */
+            codigo_moneda: string;
         };
         CredencialesRequest: {
             nombre_usuario: string;
@@ -357,6 +399,22 @@ export interface components {
             /** Format: date */
             fecha_fin?: string | null;
             estado_registro?: string;
+        };
+        Presupuesto: {
+            /** Format: uuid */
+            readonly id_presupuesto: string;
+            readonly codigo_empresa: string;
+            /** Format: uuid */
+            readonly id_plan: string;
+            readonly codigo_plan: string;
+            codigo_presupuesto: string;
+            nombre_presupuesto?: string;
+            anio: number;
+            version?: number;
+            codigo_moneda?: string;
+            estado_presupuesto?: string;
+            /** Format: date-time */
+            readonly creado_en: string;
         };
         /**
          * @description * `ADM` - ADM
@@ -1548,6 +1606,228 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanContable"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    listar_presupuestos_plan: {
+        parameters: {
+            query?: {
+                anio?: number;
+                /**
+                 * @description * `BOR` - BOR
+                 *     * `APR` - APR
+                 *     * `ANU` - ANU
+                 */
+                estado_presupuesto?: "BOR" | "APR" | "ANU";
+            };
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presupuesto"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    crear_presupuesto_plan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrearPresupuestoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CrearPresupuestoRequest"];
+                "multipart/form-data": components["schemas"]["CrearPresupuestoRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presupuesto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_presupuesto_plan: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presupuesto"];
                 };
             };
             400: {
