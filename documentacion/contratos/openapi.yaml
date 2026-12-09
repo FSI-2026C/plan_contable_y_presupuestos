@@ -1128,6 +1128,250 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/:
+    get:
+      operationId: listar_presupuestos_plan
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: query
+        name: anio
+        schema:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: estado_presupuesto
+        schema:
+          enum:
+          - BOR
+          - APR
+          - ANU
+          type: string
+          minLength: 1
+        description: |-
+          * `BOR` - BOR
+          * `APR` - APR
+          * `ANU` - ANU
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Presupuesto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: crear_presupuesto_plan
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPresupuestoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearPresupuestoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearPresupuestoRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presupuesto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/:
+    get:
+      operationId: consultar_presupuesto_plan
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presupuesto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/estado/:
     get:
       operationId: consultar_estado
@@ -1233,6 +1477,35 @@ components:
       - codigo_centro_padre
       - estado_registro
       - nombre_centro
+    CrearPresupuestoRequest:
+      type: object
+      properties:
+        codigo_presupuesto:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[^/]+$
+        nombre_presupuesto:
+          type: string
+          default: ''
+          maxLength: 150
+        anio:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        version:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          default: 1
+        codigo_moneda:
+          type: string
+          minLength: 1
+          default: PEN
+          maxLength: 3
+      required:
+      - anio
+      - codigo_presupuesto
     CredencialesRequest:
       type: object
       properties:
@@ -1464,6 +1737,55 @@ components:
       - fecha_inicio
       - id_plan
       - nombre_plan
+    Presupuesto:
+      type: object
+      properties:
+        id_presupuesto:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_empresa:
+          type: string
+          readOnly: true
+        id_plan:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_plan:
+          type: string
+          readOnly: true
+        codigo_presupuesto:
+          type: string
+          maxLength: 24
+        nombre_presupuesto:
+          type: string
+          maxLength: 150
+        anio:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        version:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        codigo_moneda:
+          type: string
+          maxLength: 3
+        estado_presupuesto:
+          type: string
+          maxLength: 3
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - anio
+      - codigo_empresa
+      - codigo_plan
+      - codigo_presupuesto
+      - creado_en
+      - id_plan
+      - id_presupuesto
     RolUsuarioEnum:
       enum:
       - ADM
