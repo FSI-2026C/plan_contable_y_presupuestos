@@ -327,6 +327,32 @@ class CentrosCostoIntegracionPortalTests(TestCase):
                     respuesta.json()["error"]["codigo"], "SESION_REQUERIDA"
                 )
 
+    def test_empresa_de_ruta_y_cabecera_coinciden_para_ambos_roles(self):
+        clientes = {
+            "ADM": self.iniciar_sesion("jefatura"),
+            "USR": self.iniciar_sesion("analista"),
+        }
+        rutas = [
+            reverse("empresa-planes", args=["EMP-01"]),
+            reverse(
+                "empresa-plan",
+                args=["EMP-01", "00000000-0000-0000-0000-000000000001"],
+            ),
+            reverse("centros-empresa", args=["EMP-01"]),
+            reverse("centro-empresa", args=["EMP-01", "ADM"]),
+        ]
+
+        for rol, cliente in clientes.items():
+            for ruta in rutas:
+                with self.subTest(rol=rol, ruta=ruta):
+                    respuesta = cliente.get(ruta, HTTP_X_EMPRESA_ID="EMP-02")
+
+                    self.assertEqual(respuesta.status_code, 400)
+                    self.assertEqual(
+                        respuesta.json()["error"]["codigo"],
+                        "EMPRESA_CONTRADICTORIA",
+                    )
+
     def test_exige_sesion_csrf_rol_y_aislamiento_real_del_portal(self):
         lista_emp1 = reverse("centros-empresa", args=["EMP-01"])
         lista_emp2 = reverse("centros-empresa", args=["EMP-02"])
