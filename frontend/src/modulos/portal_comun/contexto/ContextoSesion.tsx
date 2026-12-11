@@ -26,6 +26,17 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
   const [cargando, establecerCargando] = useState<boolean>(true);
   const [error, establecerError] = useState<string | null>(null);
 
+  const invalidarSesion = useCallback(() => {
+    establecerUsuario(null);
+    establecerEmpresas([]);
+    establecerEmpresaSeleccionada(null);
+    establecerPlanes([]);
+    establecerPlanSeleccionado(null);
+    sessionStorage.removeItem(CLAVE_EMPRESA_SESION);
+    sessionStorage.removeItem(CLAVE_PLAN_SESION);
+    establecerError('La sesión venció. Inicie sesión nuevamente.');
+  }, []);
+
   const sincronizarEmpresaGuardada = useCallback((listaEmpresas: Empresa[]) => {
     const guardada =
       typeof sessionStorage !== 'undefined'
@@ -119,6 +130,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
             sessionStorage.removeItem(CLAVE_PLAN_SESION);
           }
         } else {
+          establecerError(resultado.mensaje ?? null);
           establecerUsuario(null);
           establecerEmpresas([]);
           establecerEmpresaSeleccionada(null);
@@ -208,6 +220,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
 
       if (encontrada) {
         if (encontrada.codigo_empresa !== empresaSeleccionada?.codigo_empresa) {
+          establecerPlanes([]);
           establecerPlanSeleccionado(null);
 
           if (typeof sessionStorage !== 'undefined') {
@@ -240,31 +253,49 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const resultado = await listarPlanesEmpresa(
-        empresaSeleccionada.codigo_empresa,
-        controlador.signal,
-      );
+      try {
+        const resultado = await listarPlanesEmpresa(
+          empresaSeleccionada.codigo_empresa,
+          controlador.signal,
+        );
 
-      if (controlador.signal.aborted) {
-        return;
-      }
+        if (controlador.signal.aborted) {
+          return;
+        }
 
-      if (resultado.exito) {
-        establecerPlanes(resultado.planes);
+        if (resultado.exito) {
+          establecerPlanes(resultado.planes);
 
-        if (resultado.planes.length === 1) {
-          const unicoPlan = resultado.planes[0];
+          if (resultado.planes.length === 1) {
+            const unicoPlan = resultado.planes[0];
 
-          if (unicoPlan) {
-            establecerPlanSeleccionado(unicoPlan.codigo_plan);
+            if (unicoPlan) {
+              establecerPlanSeleccionado(unicoPlan.codigo_plan);
 
-            if (typeof sessionStorage !== 'undefined') {
-              sessionStorage.setItem(CLAVE_PLAN_SESION, unicoPlan.codigo_plan);
+              if (typeof sessionStorage !== 'undefined') {
+                sessionStorage.setItem(
+                  CLAVE_PLAN_SESION,
+                  unicoPlan.codigo_plan,
+                );
+              }
             }
           }
+        } else {
+          establecerPlanes([]);
+          establecerPlanSeleccionado(null);
+          sessionStorage.removeItem(CLAVE_PLAN_SESION);
+
+          if (resultado.sesionVencida) {
+            invalidarSesion();
+          } else {
+            establecerError(resultado.mensaje);
+          }
         }
-      } else {
-        establecerPlanes([]);
+      } catch (errorPlanes) {
+        if (!controlador.signal.aborted) {
+          console.error('Error al consultar planes:', errorPlanes);
+          establecerError('No se pudieron consultar los planes activos.');
+        }
       }
     }
 
@@ -273,7 +304,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
     return () => {
       controlador.abort();
     };
-  }, [usuario, empresaSeleccionada]);
+  }, [usuario, empresaSeleccionada, invalidarSesion]);
 
   const seleccionarPlan = useCallback((codigoPlan: string) => {
     establecerPlanSeleccionado(codigoPlan);
@@ -302,6 +333,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
       seleccionarEmpresa,
       seleccionarPlan,
       refrescarSesion,
+      invalidarSesion,
     }),
     [
       usuario,
@@ -316,6 +348,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
       seleccionarEmpresa,
       seleccionarPlan,
       refrescarSesion,
+      invalidarSesion,
     ],
   );
 

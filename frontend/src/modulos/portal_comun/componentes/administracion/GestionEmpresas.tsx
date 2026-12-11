@@ -1,11 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import {
   crearEmpresaAdmin,
+  editarEmpresaAdmin,
   listarEmpresasAdmin,
   type EmpresaAdministrativa,
 } from '../../api/administracion';
+import { useSesion } from '../../contexto/useSesion';
 
 export function GestionEmpresas() {
+  const { invalidarSesion, refrescarSesion } = useSesion();
+  const [editando, establecerEditando] = useState<EmpresaAdministrativa | null>(
+    null,
+  );
+  const [guardando, establecerGuardando] = useState(false);
   const [empresas, establecerEmpresas] = useState<EmpresaAdministrativa[]>([]);
   const [cargando, establecerCargando] = useState<boolean>(true);
   const [codigoEmpresa, establecerCodigoEmpresa] = useState<string>('');
@@ -24,6 +31,10 @@ export function GestionEmpresas() {
       if (resultado.exito) {
         establecerEmpresas(resultado.datos);
       } else {
+        if (resultado.sesionVencida) {
+          invalidarSesion();
+        }
+
         establecerError(resultado.mensaje);
       }
     } finally {
@@ -42,6 +53,10 @@ export function GestionEmpresas() {
           if (resultado.exito) {
             establecerEmpresas(resultado.datos);
           } else {
+            if (resultado.sesionVencida) {
+              invalidarSesion();
+            }
+
             establecerError(resultado.mensaje);
           }
         }
@@ -57,31 +72,94 @@ export function GestionEmpresas() {
     return () => {
       montado = false;
     };
-  }, []);
+  }, [invalidarSesion]);
 
   const manejarCreacion = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     establecerMensaje(null);
     establecerError(null);
 
-    const res = await crearEmpresaAdmin({
-      codigo_empresa: codigoEmpresa.trim(),
+    establecerGuardando(true);
+    const datos = {
       ruc: ruc.trim(),
       razon_social: razonSocial.trim(),
       empresa_prueba: empresaPrueba,
-      estado_registro: 'A',
-    });
+      estado_registro: editando?.estado_registro ?? 'A',
+    };
+    const res = editando
+      ? await editarEmpresaAdmin(editando.codigo_empresa, datos)
+      : await crearEmpresaAdmin({
+          ...datos,
+          codigo_empresa: codigoEmpresa.trim(),
+        });
+    establecerGuardando(false);
 
     if (res.exito) {
-      establecerMensaje('Empresa registrada exitosamente.');
+      establecerMensaje(
+        editando ? 'Empresa actualizada.' : 'Empresa registrada exitosamente.',
+      );
+      establecerEditando(null);
       establecerCodigoEmpresa('');
       establecerRuc('');
       establecerRazonSocial('');
       establecerEmpresaPrueba('N');
       await cargarEmpresas();
+      await refrescarSesion();
     } else {
+      if (res.sesionVencida) {
+        invalidarSesion();
+      }
+
       establecerError(res.mensaje);
     }
+  };
+
+  const editar = (empresa: EmpresaAdministrativa) => {
+    establecerEditando(empresa);
+    establecerCodigoEmpresa(empresa.codigo_empresa);
+    establecerRuc(empresa.ruc);
+    establecerRazonSocial(empresa.razon_social);
+    establecerEmpresaPrueba(empresa.empresa_prueba);
+    establecerMensaje(null);
+    establecerError(null);
+  };
+
+  const cambiarEstado = async (empresa: EmpresaAdministrativa) => {
+    const estado = empresa.estado_registro === 'A' ? 'I' : 'A';
+
+    if (
+      !window.confirm(
+        `¿${estado === 'I' ? 'Desactivar' : 'Activar'} la empresa ${empresa.codigo_empresa}?`,
+      )
+    ) {
+      return;
+    }
+
+    establecerGuardando(true);
+    establecerError(null);
+    establecerMensaje(null);
+    const resultado = await editarEmpresaAdmin(empresa.codigo_empresa, {
+      estado_registro: estado,
+    });
+    establecerGuardando(false);
+
+    if (!resultado.exito) {
+      if (resultado.sesionVencida) {
+        invalidarSesion();
+      }
+
+      establecerError(resultado.mensaje);
+
+      return;
+    }
+
+    establecerEditando(null);
+    establecerCodigoEmpresa('');
+    establecerRuc('');
+    establecerRazonSocial('');
+    establecerMensaje('Estado de la empresa actualizado.');
+    await cargarEmpresas();
+    await refrescarSesion();
   };
 
   return (
@@ -119,7 +197,7 @@ export function GestionEmpresas() {
         className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
       >
         <h4 className="text-sm font-semibold text-slate-800">
-          Registrar nueva empresa
+          {editando ? 'Editar empresa' : 'Registrar nueva empresa'}
         </h4>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -131,6 +209,7 @@ export function GestionEmpresas() {
             </label>
             <input
               id="codigo-empresa"
+              disabled={!!editando || guardando}
               type="text"
               required
               placeholder="EMP-03"
@@ -196,10 +275,30 @@ export function GestionEmpresas() {
         <div className="flex justify-end">
           <button
             type="submit"
+            disabled={guardando}
             className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#650910]"
           >
-            Registrar empresa
+            {guardando
+              ? 'Guardando…'
+              : editando
+                ? 'Guardar empresa'
+                : 'Registrar empresa'}
           </button>
+          {editando && (
+            <button
+              type="button"
+              disabled={guardando}
+              onClick={() => {
+                establecerEditando(null);
+                establecerCodigoEmpresa('');
+                establecerRuc('');
+                establecerRazonSocial('');
+                establecerEmpresaPrueba('N');
+              }}
+            >
+              Cancelar edición
+            </button>
+          )}
         </div>
       </form>
 
@@ -232,6 +331,9 @@ export function GestionEmpresas() {
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
                     Estado
                   </th>
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -259,6 +361,24 @@ export function GestionEmpresas() {
                       >
                         {emp.estado_registro === 'A' ? 'Activa' : 'Inactiva'}
                       </span>
+                    </td>
+                    <td className="px-3 py-2 space-x-3">
+                      <button
+                        type="button"
+                        disabled={guardando}
+                        onClick={() => editar(emp)}
+                        aria-label={`Editar empresa ${emp.codigo_empresa}`}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={guardando}
+                        onClick={() => void cambiarEstado(emp)}
+                        aria-label={`${emp.estado_registro === 'A' ? 'Desactivar' : 'Activar'} empresa ${emp.codigo_empresa}`}
+                      >
+                        {emp.estado_registro === 'A' ? 'Desactivar' : 'Activar'}
+                      </button>
                     </td>
                   </tr>
                 ))}

@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import {
   crearUsuarioAdmin,
+  editarUsuarioAdmin,
   listarUsuariosAdmin,
   type UsuarioAdministrativo,
 } from '../../api/administracion';
 import type { RolUsuario } from '../../api/sesion';
+import { useSesion } from '../../contexto/useSesion';
 
 export function GestionUsuarios() {
+  const { invalidarSesion, refrescarSesion } = useSesion();
+  const [editando, establecerEditando] = useState<UsuarioAdministrativo | null>(
+    null,
+  );
+  const [guardando, establecerGuardando] = useState(false);
   const [usuarios, establecerUsuarios] = useState<UsuarioAdministrativo[]>([]);
   const [cargando, establecerCargando] = useState<boolean>(true);
   const [codigoUsuario, establecerCodigoUsuario] = useState<string>('');
@@ -27,6 +34,10 @@ export function GestionUsuarios() {
       if (resultado.exito) {
         establecerUsuarios(resultado.datos);
       } else {
+        if (resultado.sesionVencida) {
+          invalidarSesion();
+        }
+
         establecerError(resultado.mensaje);
       }
     } finally {
@@ -45,6 +56,10 @@ export function GestionUsuarios() {
           if (resultado.exito) {
             establecerUsuarios(resultado.datos);
           } else {
+            if (resultado.sesionVencida) {
+              invalidarSesion();
+            }
+
             establecerError(resultado.mensaje);
           }
         }
@@ -60,25 +75,38 @@ export function GestionUsuarios() {
     return () => {
       montado = false;
     };
-  }, []);
+  }, [invalidarSesion]);
 
   const manejarCreacion = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     establecerMensaje(null);
     establecerError(null);
 
-    const res = await crearUsuarioAdmin({
-      codigo_usuario: codigoUsuario.trim(),
+    establecerGuardando(true);
+    const datos = {
       nombre_usuario: nombreUsuario.trim(),
       nombre_completo: nombreCompleto.trim(),
       correo: correo.trim() || null,
-      contrasena,
       rol_usuario: rolUsuario,
-      estado_registro: 'A',
-    });
+      estado_registro: editando?.estado_registro ?? 'A',
+    };
+    const res = editando
+      ? await editarUsuarioAdmin(editando.codigo_usuario, {
+          ...datos,
+          ...(contrasena ? { contrasena } : {}),
+        })
+      : await crearUsuarioAdmin({
+          ...datos,
+          codigo_usuario: codigoUsuario.trim(),
+          contrasena,
+        });
+    establecerGuardando(false);
 
     if (res.exito) {
-      establecerMensaje('Usuario registrado exitosamente.');
+      establecerMensaje(
+        editando ? 'Usuario actualizado.' : 'Usuario registrado exitosamente.',
+      );
+      establecerEditando(null);
       establecerCodigoUsuario('');
       establecerNombreUsuario('');
       establecerNombreCompleto('');
@@ -86,9 +114,68 @@ export function GestionUsuarios() {
       establecerContrasena('');
       establecerRolUsuario('USR');
       await cargarUsuarios();
+      await refrescarSesion();
     } else {
+      if (res.sesionVencida) {
+        invalidarSesion();
+      }
+
       establecerError(res.mensaje);
     }
+  };
+
+  const editar = (usuario: UsuarioAdministrativo) => {
+    establecerEditando(usuario);
+    establecerCodigoUsuario(usuario.codigo_usuario);
+    establecerNombreUsuario(usuario.nombre_usuario);
+    establecerNombreCompleto(usuario.nombre_completo);
+    establecerCorreo(usuario.correo ?? '');
+    establecerContrasena('');
+    establecerRolUsuario(usuario.rol_usuario);
+    establecerMensaje(null);
+    establecerError(null);
+  };
+
+  const cambiarEstado = async (usuario: UsuarioAdministrativo) => {
+    const estado = usuario.estado_registro === 'A' ? 'I' : 'A';
+
+    if (
+      !window.confirm(
+        `¿${estado === 'I' ? 'Desactivar' : 'Activar'} al usuario ${usuario.codigo_usuario}?`,
+      )
+    ) {
+      return;
+    }
+
+    establecerGuardando(true);
+    establecerError(null);
+    establecerMensaje(null);
+    const resultado = await editarUsuarioAdmin(usuario.codigo_usuario, {
+      rol_usuario: usuario.rol_usuario,
+      estado_registro: estado,
+    });
+    establecerGuardando(false);
+
+    if (!resultado.exito) {
+      if (resultado.sesionVencida) {
+        invalidarSesion();
+      }
+
+      establecerError(resultado.mensaje);
+
+      return;
+    }
+
+    establecerEditando(null);
+    establecerContrasena('');
+    establecerCodigoUsuario('');
+    establecerNombreUsuario('');
+    establecerNombreCompleto('');
+    establecerCorreo('');
+    establecerRolUsuario('USR');
+    establecerMensaje('Estado del usuario actualizado.');
+    await refrescarSesion();
+    await cargarUsuarios();
   };
 
   return (
@@ -126,7 +213,7 @@ export function GestionUsuarios() {
         className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
       >
         <h4 className="text-sm font-semibold text-slate-800">
-          Registrar nuevo usuario
+          {editando ? 'Editar usuario' : 'Registrar nuevo usuario'}
         </h4>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -138,6 +225,7 @@ export function GestionUsuarios() {
             </label>
             <input
               id="codigo-usuario"
+              disabled={!!editando || guardando}
               type="text"
               required
               placeholder="USR-CONTADOR"
@@ -225,7 +313,9 @@ export function GestionUsuarios() {
             <input
               id="contrasena-usuario-adm"
               type="password"
-              required
+              required={!editando}
+              autoComplete="new-password"
+              placeholder={editando ? 'Dejar vacío para conservarla' : ''}
               value={contrasena}
               onChange={(e) => establecerContrasena(e.target.value)}
               className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none"
@@ -235,10 +325,32 @@ export function GestionUsuarios() {
         <div className="flex justify-end">
           <button
             type="submit"
+            disabled={guardando}
             className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#650910]"
           >
-            Registrar usuario
+            {guardando
+              ? 'Guardando…'
+              : editando
+                ? 'Guardar usuario'
+                : 'Registrar usuario'}
           </button>
+          {editando && (
+            <button
+              type="button"
+              disabled={guardando}
+              onClick={() => {
+                establecerEditando(null);
+                establecerCodigoUsuario('');
+                establecerNombreUsuario('');
+                establecerNombreCompleto('');
+                establecerCorreo('');
+                establecerContrasena('');
+                establecerRolUsuario('USR');
+              }}
+            >
+              Cancelar edición
+            </button>
+          )}
         </div>
       </form>
 
@@ -270,6 +382,9 @@ export function GestionUsuarios() {
                   </th>
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
                     Estado
+                  </th>
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                    Acciones
                   </th>
                 </tr>
               </thead>
@@ -306,6 +421,24 @@ export function GestionUsuarios() {
                       >
                         {usr.estado_registro === 'A' ? 'Activo' : 'Inactivo'}
                       </span>
+                    </td>
+                    <td className="px-3 py-2 space-x-3">
+                      <button
+                        type="button"
+                        disabled={guardando}
+                        onClick={() => editar(usr)}
+                        aria-label={`Editar usuario ${usr.codigo_usuario}`}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={guardando}
+                        onClick={() => void cambiarEstado(usr)}
+                        aria-label={`${usr.estado_registro === 'A' ? 'Desactivar' : 'Activar'} usuario ${usr.codigo_usuario}`}
+                      >
+                        {usr.estado_registro === 'A' ? 'Desactivar' : 'Activar'}
+                      </button>
                     </td>
                   </tr>
                 ))}

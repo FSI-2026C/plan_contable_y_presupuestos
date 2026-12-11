@@ -15,6 +15,7 @@ export function LanzadorModulos({
     planSeleccionado,
     seleccionarPlan,
     usuario,
+    invalidarSesion,
   } = useSesion();
   const [comprobandoModulo, establecerComprobandoModulo] = useState<
     string | null
@@ -46,6 +47,12 @@ export function LanzadorModulos({
         );
       }
     } else {
+      if (resultado.sesionVencida) {
+        invalidarSesion();
+
+        return;
+      }
+
       establecerMensajeValidacion(
         `Acceso denegado para ${nombreModulo}: ${resultado.mensaje}`,
       );
