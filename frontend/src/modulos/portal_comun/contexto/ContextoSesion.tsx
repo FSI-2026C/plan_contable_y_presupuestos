@@ -3,8 +3,10 @@ import {
   cerrarSesion as apiCerrarSesion,
   consultarSesion,
   iniciarSesion as apiIniciarSesion,
+  listarPlanesEmpresa,
   type CredencialesRequest,
   type Empresa,
+  type PlanContable,
   type Usuario,
 } from '../api/sesion';
 import { ContextoSesion, type ContextoSesionTipo } from './contextoDefinicion';
@@ -17,6 +19,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
   const [empresas, establecerEmpresas] = useState<Empresa[]>([]);
   const [empresaSeleccionada, establecerEmpresaSeleccionada] =
     useState<Empresa | null>(null);
+  const [planes, establecerPlanes] = useState<PlanContable[]>([]);
   const [planSeleccionado, establecerPlanSeleccionado] = useState<
     string | null
   >(null);
@@ -182,6 +185,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
       establecerUsuario(null);
       establecerEmpresas([]);
       establecerEmpresaSeleccionada(null);
+      establecerPlanes([]);
       establecerPlanSeleccionado(null);
 
       if (typeof sessionStorage !== 'undefined') {
@@ -224,6 +228,53 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
     [empresas, empresaSeleccionada],
   );
 
+  useEffect(() => {
+    if (!usuario || !empresaSeleccionada) {
+      return;
+    }
+
+    const controlador = new AbortController();
+
+    async function cargarPlanes() {
+      if (!empresaSeleccionada) {
+        return;
+      }
+
+      const resultado = await listarPlanesEmpresa(
+        empresaSeleccionada.codigo_empresa,
+        controlador.signal,
+      );
+
+      if (controlador.signal.aborted) {
+        return;
+      }
+
+      if (resultado.exito) {
+        establecerPlanes(resultado.planes);
+
+        if (resultado.planes.length === 1) {
+          const unicoPlan = resultado.planes[0];
+
+          if (unicoPlan) {
+            establecerPlanSeleccionado(unicoPlan.codigo_plan);
+
+            if (typeof sessionStorage !== 'undefined') {
+              sessionStorage.setItem(CLAVE_PLAN_SESION, unicoPlan.codigo_plan);
+            }
+          }
+        }
+      } else {
+        establecerPlanes([]);
+      }
+    }
+
+    void cargarPlanes();
+
+    return () => {
+      controlador.abort();
+    };
+  }, [usuario, empresaSeleccionada]);
+
   const seleccionarPlan = useCallback((codigoPlan: string) => {
     establecerPlanSeleccionado(codigoPlan);
 
@@ -232,11 +283,17 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const planesActivos = useMemo(
+    () => (usuario && empresaSeleccionada ? planes : []),
+    [usuario, empresaSeleccionada, planes],
+  );
+
   const valor = useMemo<ContextoSesionTipo>(
     () => ({
       usuario,
       empresas,
       empresaSeleccionada,
+      planes: planesActivos,
       planSeleccionado,
       cargando,
       error,
@@ -250,6 +307,7 @@ export function ProveedorSesion({ children }: { children: React.ReactNode }) {
       usuario,
       empresas,
       empresaSeleccionada,
+      planesActivos,
       planSeleccionado,
       cargando,
       error,

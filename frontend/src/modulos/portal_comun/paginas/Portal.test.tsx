@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as apiAdministracion from '../api/administracion';
 import * as apiSesion from '../api/sesion';
 import { Portal } from './Portal';
 
@@ -8,8 +9,18 @@ vi.mock('../api/sesion', () => ({
   iniciarSesion: vi.fn(),
   cerrarSesion: vi.fn(),
   validarAccesoEmpresa: vi.fn(),
+  listarPlanesEmpresa: vi.fn(),
   prepararCsrf: vi.fn(),
   obtenerCookie: vi.fn(),
+}));
+
+vi.mock('../api/administracion', () => ({
+  listarEmpresasAdmin: vi.fn(),
+  crearEmpresaAdmin: vi.fn(),
+  listarUsuariosAdmin: vi.fn(),
+  crearUsuarioAdmin: vi.fn(),
+  listarAsignacionesAdmin: vi.fn(),
+  crearAsignacionAdmin: vi.fn(),
 }));
 
 vi.mock('../../estructura_contable/api/estado', () => ({
@@ -20,6 +31,10 @@ describe('Portal común y acceso a los módulos (HU01.2)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    vi.mocked(apiSesion.listarPlanesEmpresa).mockResolvedValue({
+      exito: true,
+      planes: [],
+    });
   });
 
   it('muestra la pantalla de inicio de sesión cuando no hay sesión activa', async () => {
@@ -155,6 +170,19 @@ describe('Portal común y acceso a los módulos (HU01.2)', () => {
       },
     });
 
+    vi.mocked(apiAdministracion.listarEmpresasAdmin).mockResolvedValue({
+      exito: true,
+      datos: [
+        {
+          codigo_empresa: 'EMP-01',
+          ruc: '20123456789',
+          razon_social: 'Empresa Principal',
+          empresa_prueba: 'N',
+          estado_registro: 'A',
+        },
+      ],
+    });
+
     render(<Portal />);
 
     expect(
@@ -174,9 +202,7 @@ describe('Portal común y acceso a los módulos (HU01.2)', () => {
         name: 'Administración de Empresas',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'los cambios de administración son simulados',
-    );
+    expect(await screen.findByText('20123456789')).toBeInTheDocument();
   });
 
   it.each(['respuesta', 'excepcion'])(

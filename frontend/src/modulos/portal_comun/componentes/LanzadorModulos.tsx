@@ -9,7 +9,13 @@ export interface LanzadorModulosProps {
 export function LanzadorModulos({
   onAbrirModuloContable,
 }: LanzadorModulosProps) {
-  const { empresaSeleccionada, planSeleccionado, usuario } = useSesion();
+  const {
+    empresaSeleccionada,
+    planes,
+    planSeleccionado,
+    seleccionarPlan,
+    usuario,
+  } = useSesion();
   const [comprobandoModulo, establecerComprobandoModulo] = useState<
     string | null
   >(null);
@@ -64,9 +70,27 @@ export function LanzadorModulos({
                 {empresaSeleccionada.codigo_empresa}
               </span>{' '}
               | Plan activo:{' '}
-              <span className="font-mono font-medium text-slate-700">
-                {planSeleccionado ?? 'Sin seleccionar'}
-              </span>
+              {planes.length > 1 ? (
+                <select
+                  aria-label="Plan activo"
+                  value={planSeleccionado ?? ''}
+                  onChange={(e) => seleccionarPlan(e.target.value)}
+                  className="ml-1 rounded border border-slate-300 bg-white px-2 py-0.5 font-mono text-xs text-slate-700"
+                >
+                  <option value="" disabled>
+                    Seleccione un plan
+                  </option>
+                  {planes.map((plan) => (
+                    <option key={plan.id_plan} value={plan.codigo_plan}>
+                      {plan.codigo_plan} - {plan.nombre_plan}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="font-mono font-medium text-slate-700">
+                  {planSeleccionado ?? 'Sin seleccionar'}
+                </span>
+              )}
             </p>
           </div>
           <div className="flex items-center space-x-2">

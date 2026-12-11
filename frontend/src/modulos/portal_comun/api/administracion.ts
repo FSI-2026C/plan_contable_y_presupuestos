@@ -1,186 +1,320 @@
-import type { Empresa, RolUsuario, Usuario } from './sesion';
+import { cliente } from '../../../compartido/api/cliente';
+import type { components } from '../../../compartido/api/esquema';
+import { obtenerCookie, prepararCsrf } from './sesion';
 
-export interface AsignacionEmpresa {
-  id_asignacion: string;
-  codigo_usuario: string;
-  codigo_empresa: string;
-  activo: boolean;
+export type EmpresaAdministrativa =
+  components['schemas']['EmpresaAdministrativa'];
+export type EmpresaAdministrativaRequest =
+  components['schemas']['EmpresaAdministrativaRequest'];
+export type UsuarioAdministrativo =
+  components['schemas']['UsuarioAdministrativo'];
+export type UsuarioAdministrativoRequest =
+  components['schemas']['UsuarioAdministrativoRequest'];
+export type AsignacionAdministrativa =
+  components['schemas']['AsignacionAdministrativa'];
+export type AsignacionAdministrativaRequest =
+  components['schemas']['AsignacionAdministrativaRequest'];
+
+export type ResultadoListaAdmin<T> =
+  { exito: true; datos: T[] } | { exito: false; mensaje: string };
+
+export type ResultadoAccionAdmin =
+  { exito: true } | { exito: false; mensaje: string };
+
+function extraerMensajeError(error: unknown, porDefecto: string): string {
+  if (error && typeof error === 'object' && 'error' in error) {
+    const detalle = error.error;
+
+    if (
+      detalle &&
+      typeof detalle === 'object' &&
+      'mensaje' in detalle &&
+      typeof detalle.mensaje === 'string' &&
+      detalle.mensaje
+    ) {
+      return detalle.mensaje;
+    }
+  }
+
+  return porDefecto;
 }
 
-export interface RegistroEmpresaInput {
-  codigo_empresa: string;
-  razon_social: string;
-  activo: boolean;
+async function obtenerTokenCsrf(signal?: AbortSignal): Promise<string> {
+  return obtenerCookie('csrftoken') ?? (await prepararCsrf(signal)) ?? '';
 }
-
-export interface RegistroUsuarioInput {
-  codigo_usuario: string;
-  nombre_usuario: string;
-  rol_usuario: RolUsuario;
-  activo: boolean;
-}
-
-export interface RegistroAsignacionInput {
-  codigo_usuario: string;
-  codigo_empresa: string;
-  activo: boolean;
-}
-
-// Datos de demostración claramente identificados como simulación mientras el backend habilita los endpoints ADM.
-const empresasSimuladas: Empresa[] = [
-  { codigo_empresa: 'EMP-DEMO', razon_social: 'Empresa Principal Demo S.A.C.' },
-  {
-    codigo_empresa: 'EMP-02',
-    razon_social: 'Servicios Integrados del Sur S.R.L.',
-  },
-];
-
-const usuariosSimulados: (Usuario & { activo: boolean })[] = [
-  {
-    codigo_usuario: 'USR-ADM',
-    nombre_usuario: 'administrador',
-    rol_usuario: 'ADM',
-    activo: true,
-  },
-  {
-    codigo_usuario: 'USR-DEMO',
-    nombre_usuario: 'usuario_demo',
-    rol_usuario: 'USR',
-    activo: true,
-  },
-];
-
-const asignacionesSimuladas: AsignacionEmpresa[] = [
-  {
-    id_asignacion: 'ASIG-01',
-    codigo_usuario: 'USR-ADM',
-    codigo_empresa: 'EMP-DEMO',
-    activo: true,
-  },
-  {
-    id_asignacion: 'ASIG-02',
-    codigo_usuario: 'USR-DEMO',
-    codigo_empresa: 'EMP-DEMO',
-    activo: true,
-  },
-  {
-    id_asignacion: 'ASIG-03',
-    codigo_usuario: 'USR-ADM',
-    codigo_empresa: 'EMP-02',
-    activo: true,
-  },
-];
 
 /**
  * Consulta la lista de todas las empresas para el panel de administración.
  */
-export async function listarEmpresasAdmin(): Promise<Empresa[]> {
-  // Simulación temporal claramente identificada para la vista ADM
-  return [...empresasSimuladas];
+export async function listarEmpresasAdmin(
+  signal?: AbortSignal,
+): Promise<ResultadoListaAdmin<EmpresaAdministrativa>> {
+  try {
+    const { data, response, error } = await cliente.GET(
+      '/api/comun/v1/empresas/',
+      {
+        signal,
+        params: {
+          cookie: { sessionid: '' },
+        },
+      },
+    );
+
+    if (response.ok && data) {
+      return { exito: true, datos: data };
+    }
+
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(
+        error,
+        'No se pudo obtener el catálogo de empresas.',
+      ),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al listar empresas:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al consultar las empresas.',
+    };
+  }
 }
 
 /**
  * Registra una nueva empresa en el sistema.
  */
 export async function crearEmpresaAdmin(
-  datos: RegistroEmpresaInput,
-): Promise<{ exito: boolean; mensaje?: string }> {
-  if (!datos.codigo_empresa || !datos.razon_social) {
+  datos: EmpresaAdministrativaRequest,
+  signal?: AbortSignal,
+): Promise<ResultadoAccionAdmin> {
+  if (!datos.codigo_empresa || !datos.ruc || !datos.razon_social) {
     return {
       exito: false,
-      mensaje: 'El código y la razón social son requeridos.',
+      mensaje: 'El código, RUC y razón social son requeridos.',
     };
   }
 
-  const duplicado = empresasSimuladas.some(
-    (e) =>
-      e.codigo_empresa.toUpperCase() === datos.codigo_empresa.toUpperCase(),
-  );
+  try {
+    const tokenCsrf = await obtenerTokenCsrf(signal);
+    const { response, error } = await cliente.POST('/api/comun/v1/empresas/', {
+      signal,
+      params: {
+        header: { 'X-CSRFToken': tokenCsrf },
+        cookie: { sessionid: '' },
+      },
+      body: datos,
+    });
 
-  if (duplicado) {
-    return { exito: false, mensaje: 'Ya existe una empresa con ese código.' };
+    if (response.status === 201 || response.ok) {
+      return { exito: true };
+    }
+
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(error, 'No se pudo registrar la empresa.'),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al crear empresa:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al registrar la empresa.',
+    };
   }
-
-  empresasSimuladas.push({
-    codigo_empresa: datos.codigo_empresa.toUpperCase(),
-    razon_social: datos.razon_social,
-  });
-
-  return { exito: true };
 }
 
 /**
  * Consulta la lista de todos los usuarios para el panel de administración.
  */
-export async function listarUsuariosAdmin(): Promise<
-  (Usuario & { activo: boolean })[]
-> {
-  return [...usuariosSimulados];
+export async function listarUsuariosAdmin(
+  signal?: AbortSignal,
+): Promise<ResultadoListaAdmin<UsuarioAdministrativo>> {
+  try {
+    const { data, response, error } = await cliente.GET(
+      '/api/comun/v1/usuarios/',
+      {
+        signal,
+        params: {
+          cookie: { sessionid: '' },
+        },
+      },
+    );
+
+    if (response.ok && data) {
+      return { exito: true, datos: data };
+    }
+
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(
+        error,
+        'No se pudo obtener la lista de usuarios.',
+      ),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al listar usuarios:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al consultar los usuarios.',
+    };
+  }
 }
 
 /**
  * Registra un nuevo usuario en el sistema.
  */
 export async function crearUsuarioAdmin(
-  datos: RegistroUsuarioInput,
-): Promise<{ exito: boolean; mensaje?: string }> {
-  if (!datos.codigo_usuario || !datos.nombre_usuario) {
+  datos: UsuarioAdministrativoRequest,
+  signal?: AbortSignal,
+): Promise<ResultadoAccionAdmin> {
+  if (
+    !datos.codigo_usuario ||
+    !datos.nombre_usuario ||
+    !datos.nombre_completo ||
+    !datos.contrasena
+  ) {
     return {
       exito: false,
-      mensaje: 'El código y nombre de usuario son requeridos.',
+      mensaje:
+        'El código, nombre de usuario, nombre completo y contraseña son requeridos.',
     };
   }
 
-  const duplicado = usuariosSimulados.some(
-    (u) =>
-      u.codigo_usuario.toUpperCase() === datos.codigo_usuario.toUpperCase(),
-  );
+  try {
+    const tokenCsrf = await obtenerTokenCsrf(signal);
+    const { response, error } = await cliente.POST('/api/comun/v1/usuarios/', {
+      signal,
+      params: {
+        header: { 'X-CSRFToken': tokenCsrf },
+        cookie: { sessionid: '' },
+      },
+      body: datos,
+    });
 
-  if (duplicado) {
-    return { exito: false, mensaje: 'Ya existe un usuario con ese código.' };
+    if (response.status === 201 || response.ok) {
+      return { exito: true };
+    }
+
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(error, 'No se pudo registrar el usuario.'),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al crear usuario:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al registrar el usuario.',
+    };
   }
-
-  usuariosSimulados.push({
-    codigo_usuario: datos.codigo_usuario.toUpperCase(),
-    nombre_usuario: datos.nombre_usuario,
-    rol_usuario: datos.rol_usuario,
-    activo: datos.activo,
-  });
-
-  return { exito: true };
 }
 
 /**
  * Consulta las asignaciones de empresas a usuarios.
  */
-export async function listarAsignacionesAdmin(): Promise<AsignacionEmpresa[]> {
-  return [...asignacionesSimuladas];
+export async function listarAsignacionesAdmin(
+  signal?: AbortSignal,
+): Promise<ResultadoListaAdmin<AsignacionAdministrativa>> {
+  try {
+    const { data, response, error } = await cliente.GET(
+      '/api/comun/v1/asignaciones/',
+      {
+        signal,
+        params: {
+          cookie: { sessionid: '' },
+        },
+      },
+    );
+
+    if (response.ok && data) {
+      return { exito: true, datos: data };
+    }
+
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(
+        error,
+        'No se pudieron obtener las asignaciones.',
+      ),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al listar asignaciones:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al consultar las asignaciones.',
+    };
+  }
 }
 
 /**
  * Crea una nueva asignación de empresa a usuario.
  */
 export async function crearAsignacionAdmin(
-  datos: RegistroAsignacionInput,
-): Promise<{ exito: boolean; mensaje?: string }> {
-  const existe = asignacionesSimuladas.some(
-    (a) =>
-      a.codigo_usuario === datos.codigo_usuario &&
-      a.codigo_empresa === datos.codigo_empresa,
-  );
-
-  if (existe) {
-    return { exito: false, mensaje: 'La asignación ya existe.' };
+  datos: AsignacionAdministrativaRequest,
+  signal?: AbortSignal,
+): Promise<ResultadoAccionAdmin> {
+  if (!datos.codigo_usuario || !datos.codigo_empresa) {
+    return {
+      exito: false,
+      mensaje: 'El usuario y la empresa son requeridos.',
+    };
   }
 
-  const nuevaId = `ASIG-${asignacionesSimuladas.length + 1}`;
+  try {
+    const tokenCsrf = await obtenerTokenCsrf(signal);
+    const { response, error } = await cliente.POST(
+      '/api/comun/v1/asignaciones/',
+      {
+        signal,
+        params: {
+          header: { 'X-CSRFToken': tokenCsrf },
+          cookie: { sessionid: '' },
+        },
+        body: datos,
+      },
+    );
 
-  asignacionesSimuladas.push({
-    id_asignacion: nuevaId,
-    codigo_usuario: datos.codigo_usuario,
-    codigo_empresa: datos.codigo_empresa,
-    activo: datos.activo,
-  });
+    if (response.status === 201 || response.ok) {
+      return { exito: true };
+    }
 
-  return { exito: true };
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(error, 'No se pudo crear la asignación.'),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al crear asignación:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al crear la asignación.',
+    };
+  }
 }

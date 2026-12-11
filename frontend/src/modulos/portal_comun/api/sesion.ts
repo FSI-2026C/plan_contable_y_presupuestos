@@ -5,6 +5,7 @@ export type Usuario = components['schemas']['Usuario'];
 export type Empresa = components['schemas']['Empresa'];
 export type Sesion = components['schemas']['Sesion'];
 export type Acceso = components['schemas']['Acceso'];
+export type PlanContable = components['schemas']['PlanContable'];
 export type CredencialesRequest = components['schemas']['CredencialesRequest'];
 export type RolUsuario = components['schemas']['RolUsuarioEnum'];
 
@@ -268,6 +269,70 @@ export async function validarAccesoEmpresa(
     return {
       autorizado: false,
       mensaje: 'Error de comunicación al validar el acceso.',
+    };
+  }
+}
+
+export type ResultadoListarPlanes =
+  { exito: true; planes: PlanContable[] } | { exito: false; mensaje: string };
+
+/**
+ * Consulta los planes contables activos de la empresa seleccionada.
+ */
+export async function listarPlanesEmpresa(
+  codigoEmpresa: string,
+  signal?: AbortSignal,
+): Promise<ResultadoListarPlanes> {
+  try {
+    const { data, response, error } = await cliente.GET(
+      '/api/v1/empresas/{codigo_empresa}/planes/',
+      {
+        signal,
+        params: {
+          path: {
+            codigo_empresa: codigoEmpresa,
+          },
+          header: {
+            'X-Empresa-ID': codigoEmpresa,
+          },
+          cookie: {
+            sessionid: '',
+          },
+        },
+      },
+    );
+
+    if (response.ok && data) {
+      return {
+        exito: true,
+        planes: data,
+      };
+    }
+
+    if (error && typeof error === 'object' && 'error' in error) {
+      const detalle = error.error;
+
+      return {
+        exito: false,
+        mensaje:
+          detalle.mensaje || 'No se pudieron consultar los planes activos.',
+      };
+    }
+
+    return {
+      exito: false,
+      mensaje: 'No se pudieron consultar los planes activos.',
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al listar planes de la empresa:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al consultar los planes activos.',
     };
   }
 }

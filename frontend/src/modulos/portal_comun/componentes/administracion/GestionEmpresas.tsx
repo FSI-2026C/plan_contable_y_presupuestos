@@ -2,14 +2,16 @@ import React, { useEffect, useState } from 'react';
 import {
   crearEmpresaAdmin,
   listarEmpresasAdmin,
+  type EmpresaAdministrativa,
 } from '../../api/administracion';
-import type { Empresa } from '../../api/sesion';
 
 export function GestionEmpresas() {
-  const [empresas, establecerEmpresas] = useState<Empresa[]>([]);
+  const [empresas, establecerEmpresas] = useState<EmpresaAdministrativa[]>([]);
   const [cargando, establecerCargando] = useState<boolean>(true);
   const [codigoEmpresa, establecerCodigoEmpresa] = useState<string>('');
+  const [ruc, establecerRuc] = useState<string>('');
   const [razonSocial, establecerRazonSocial] = useState<string>('');
+  const [empresaPrueba, establecerEmpresaPrueba] = useState<'S' | 'N'>('N');
   const [mensaje, establecerMensaje] = useState<string | null>(null);
   const [error, establecerError] = useState<string | null>(null);
 
@@ -17,9 +19,13 @@ export function GestionEmpresas() {
     establecerCargando(true);
 
     try {
-      const lista = await listarEmpresasAdmin();
+      const resultado = await listarEmpresasAdmin();
 
-      establecerEmpresas(lista);
+      if (resultado.exito) {
+        establecerEmpresas(resultado.datos);
+      } else {
+        establecerError(resultado.mensaje);
+      }
     } finally {
       establecerCargando(false);
     }
@@ -30,10 +36,14 @@ export function GestionEmpresas() {
 
     async function inicializar() {
       try {
-        const lista = await listarEmpresasAdmin();
+        const resultado = await listarEmpresasAdmin();
 
         if (montado) {
-          establecerEmpresas(lista);
+          if (resultado.exito) {
+            establecerEmpresas(resultado.datos);
+          } else {
+            establecerError(resultado.mensaje);
+          }
         }
       } finally {
         if (montado) {
@@ -56,17 +66,21 @@ export function GestionEmpresas() {
 
     const res = await crearEmpresaAdmin({
       codigo_empresa: codigoEmpresa.trim(),
+      ruc: ruc.trim(),
       razon_social: razonSocial.trim(),
-      activo: true,
+      empresa_prueba: empresaPrueba,
+      estado_registro: 'A',
     });
 
     if (res.exito) {
       establecerMensaje('Empresa registrada exitosamente.');
       establecerCodigoEmpresa('');
+      establecerRuc('');
       establecerRazonSocial('');
+      establecerEmpresaPrueba('N');
       await cargarEmpresas();
     } else {
-      establecerError(res.mensaje ?? 'Error al registrar la empresa.');
+      establecerError(res.mensaje);
     }
   };
 
@@ -107,7 +121,7 @@ export function GestionEmpresas() {
         <h4 className="text-sm font-semibold text-slate-800">
           Registrar nueva empresa
         </h4>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label
               htmlFor="codigo-empresa"
@@ -127,6 +141,23 @@ export function GestionEmpresas() {
           </div>
           <div>
             <label
+              htmlFor="ruc-empresa"
+              className="block text-xs font-medium text-slate-700"
+            >
+              RUC
+            </label>
+            <input
+              id="ruc-empresa"
+              type="text"
+              required
+              placeholder="20123456789"
+              value={ruc}
+              onChange={(e) => establecerRuc(e.target.value)}
+              className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label
               htmlFor="razon-social"
               className="block text-xs font-medium text-slate-700"
             >
@@ -141,6 +172,25 @@ export function GestionEmpresas() {
               onChange={(e) => establecerRazonSocial(e.target.value)}
               className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none"
             />
+          </div>
+          <div>
+            <label
+              htmlFor="empresa-prueba"
+              className="block text-xs font-medium text-slate-700"
+            >
+              Empresa de prueba
+            </label>
+            <select
+              id="empresa-prueba"
+              value={empresaPrueba}
+              onChange={(e) =>
+                establecerEmpresaPrueba(e.target.value as 'S' | 'N')
+              }
+              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none"
+            >
+              <option value="N">No</option>
+              <option value="S">Sí</option>
+            </select>
           </div>
         </div>
         <div className="flex justify-end">
@@ -171,7 +221,13 @@ export function GestionEmpresas() {
                     Código
                   </th>
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                    RUC
+                  </th>
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
                     Razón Social
+                  </th>
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                    Prueba
                   </th>
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
                     Estado
@@ -184,12 +240,24 @@ export function GestionEmpresas() {
                     <td className="px-3 py-2 font-mono font-medium text-slate-900">
                       {emp.codigo_empresa}
                     </td>
+                    <td className="px-3 py-2 font-mono text-slate-700">
+                      {emp.ruc}
+                    </td>
                     <td className="px-3 py-2 text-slate-700">
                       {emp.razon_social}
                     </td>
+                    <td className="px-3 py-2 text-slate-700">
+                      {emp.empresa_prueba === 'S' ? 'Sí' : 'No'}
+                    </td>
                     <td className="px-3 py-2">
-                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        Activa
+                      <span
+                        className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                          emp.estado_registro === 'A'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {emp.estado_registro === 'A' ? 'Activa' : 'Inactiva'}
                       </span>
                     </td>
                   </tr>

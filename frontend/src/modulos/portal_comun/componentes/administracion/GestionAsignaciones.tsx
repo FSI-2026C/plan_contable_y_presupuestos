@@ -4,18 +4,17 @@ import {
   listarAsignacionesAdmin,
   listarEmpresasAdmin,
   listarUsuariosAdmin,
-  type AsignacionEmpresa,
+  type AsignacionAdministrativa,
+  type EmpresaAdministrativa,
+  type UsuarioAdministrativo,
 } from '../../api/administracion';
-import type { Empresa, Usuario } from '../../api/sesion';
 
 export function GestionAsignaciones() {
-  const [asignaciones, establecerAsignaciones] = useState<AsignacionEmpresa[]>(
-    [],
-  );
-  const [empresas, establecerEmpresas] = useState<Empresa[]>([]);
-  const [usuarios, establecerUsuarios] = useState<
-    (Usuario & { activo: boolean })[]
+  const [asignaciones, establecerAsignaciones] = useState<
+    AsignacionAdministrativa[]
   >([]);
+  const [empresas, establecerEmpresas] = useState<EmpresaAdministrativa[]>([]);
+  const [usuarios, establecerUsuarios] = useState<UsuarioAdministrativo[]>([]);
   const [cargando, establecerCargando] = useState<boolean>(true);
   const [usuarioSeleccionado, establecerUsuarioSeleccionado] =
     useState<string>('');
@@ -28,26 +27,38 @@ export function GestionAsignaciones() {
     establecerCargando(true);
 
     try {
-      const [asigs, emps, usrs] = await Promise.all([
+      const [resAsigs, resEmps, resUsrs] = await Promise.all([
         listarAsignacionesAdmin(),
         listarEmpresasAdmin(),
         listarUsuariosAdmin(),
       ]);
 
-      establecerAsignaciones(asigs);
-      establecerEmpresas(emps);
-      establecerUsuarios(usrs);
-
-      const primerUsuario = usrs[0];
-
-      if (primerUsuario && !usuarioSeleccionado) {
-        establecerUsuarioSeleccionado(primerUsuario.codigo_usuario);
+      if (!resAsigs.exito) {
+        establecerError(resAsigs.mensaje);
+      } else {
+        establecerAsignaciones(resAsigs.datos);
       }
 
-      const primeraEmpresa = emps[0];
+      if (!resEmps.exito) {
+        establecerError(resEmps.mensaje);
+      } else {
+        establecerEmpresas(resEmps.datos);
+        const primeraEmpresa = resEmps.datos[0];
 
-      if (primeraEmpresa && !empresaSeleccionada) {
-        establecerEmpresaSeleccionada(primeraEmpresa.codigo_empresa);
+        if (primeraEmpresa && !empresaSeleccionada) {
+          establecerEmpresaSeleccionada(primeraEmpresa.codigo_empresa);
+        }
+      }
+
+      if (!resUsrs.exito) {
+        establecerError(resUsrs.mensaje);
+      } else {
+        establecerUsuarios(resUsrs.datos);
+        const primerUsuario = resUsrs.datos[0];
+
+        if (primerUsuario && !usuarioSeleccionado) {
+          establecerUsuarioSeleccionado(primerUsuario.codigo_usuario);
+        }
       }
     } finally {
       establecerCargando(false);
@@ -59,27 +70,39 @@ export function GestionAsignaciones() {
 
     async function inicializar() {
       try {
-        const [asigs, emps, usrs] = await Promise.all([
+        const [resAsigs, resEmps, resUsrs] = await Promise.all([
           listarAsignacionesAdmin(),
           listarEmpresasAdmin(),
           listarUsuariosAdmin(),
         ]);
 
         if (montado) {
-          establecerAsignaciones(asigs);
-          establecerEmpresas(emps);
-          establecerUsuarios(usrs);
-
-          const primerUsuario = usrs[0];
-
-          if (primerUsuario) {
-            establecerUsuarioSeleccionado(primerUsuario.codigo_usuario);
+          if (resAsigs.exito) {
+            establecerAsignaciones(resAsigs.datos);
+          } else {
+            establecerError(resAsigs.mensaje);
           }
 
-          const primeraEmpresa = emps[0];
+          if (resEmps.exito) {
+            establecerEmpresas(resEmps.datos);
+            const primeraEmpresa = resEmps.datos[0];
 
-          if (primeraEmpresa) {
-            establecerEmpresaSeleccionada(primeraEmpresa.codigo_empresa);
+            if (primeraEmpresa) {
+              establecerEmpresaSeleccionada(primeraEmpresa.codigo_empresa);
+            }
+          } else {
+            establecerError(resEmps.mensaje);
+          }
+
+          if (resUsrs.exito) {
+            establecerUsuarios(resUsrs.datos);
+            const primerUsuario = resUsrs.datos[0];
+
+            if (primerUsuario) {
+              establecerUsuarioSeleccionado(primerUsuario.codigo_usuario);
+            }
+          } else {
+            establecerError(resUsrs.mensaje);
           }
         }
       } finally {
@@ -110,14 +133,14 @@ export function GestionAsignaciones() {
     const res = await crearAsignacionAdmin({
       codigo_usuario: usuarioSeleccionado,
       codigo_empresa: empresaSeleccionada,
-      activo: true,
+      estado_registro: 'A',
     });
 
     if (res.exito) {
       establecerMensaje('Asignación creada exitosamente.');
       await cargarDatos();
     } else {
-      establecerError(res.mensaje ?? 'Error al crear la asignación.');
+      establecerError(res.mensaje);
     }
   };
 
@@ -228,9 +251,6 @@ export function GestionAsignaciones() {
               <thead className="bg-slate-50">
                 <tr>
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
-                    ID
-                  </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
                     Usuario
                   </th>
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
@@ -243,10 +263,10 @@ export function GestionAsignaciones() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {asignaciones.map((asig) => (
-                  <tr key={asig.id_asignacion} className="hover:bg-slate-50">
-                    <td className="px-3 py-2 font-mono text-slate-500">
-                      {asig.id_asignacion}
-                    </td>
+                  <tr
+                    key={`${asig.codigo_usuario}-${asig.codigo_empresa}`}
+                    className="hover:bg-slate-50"
+                  >
                     <td className="px-3 py-2 font-mono font-medium text-slate-900">
                       {asig.codigo_usuario}
                     </td>
@@ -254,8 +274,14 @@ export function GestionAsignaciones() {
                       {asig.codigo_empresa}
                     </td>
                     <td className="px-3 py-2">
-                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        {asig.activo ? 'Vigente' : 'Inactiva'}
+                      <span
+                        className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                          asig.estado_registro === 'A'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {asig.estado_registro === 'A' ? 'Vigente' : 'Inactiva'}
                       </span>
                     </td>
                   </tr>

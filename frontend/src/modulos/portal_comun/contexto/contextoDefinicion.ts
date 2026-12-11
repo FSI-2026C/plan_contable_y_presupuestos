@@ -1,10 +1,16 @@
 import { createContext } from 'react';
-import type { CredencialesRequest, Empresa, Usuario } from '../api/sesion';
+import type {
+  CredencialesRequest,
+  Empresa,
+  PlanContable,
+  Usuario,
+} from '../api/sesion';
 
 export interface ContextoSesionTipo {
   usuario: Usuario | null;
   empresas: Empresa[];
   empresaSeleccionada: Empresa | null;
+  planes: PlanContable[];
   planSeleccionado: string | null;
   cargando: boolean;
   error: string | null;

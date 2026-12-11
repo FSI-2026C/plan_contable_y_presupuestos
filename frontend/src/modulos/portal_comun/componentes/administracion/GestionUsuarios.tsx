@@ -2,16 +2,18 @@ import React, { useEffect, useState } from 'react';
 import {
   crearUsuarioAdmin,
   listarUsuariosAdmin,
+  type UsuarioAdministrativo,
 } from '../../api/administracion';
-import type { RolUsuario, Usuario } from '../../api/sesion';
+import type { RolUsuario } from '../../api/sesion';
 
 export function GestionUsuarios() {
-  const [usuarios, establecerUsuarios] = useState<
-    (Usuario & { activo: boolean })[]
-  >([]);
+  const [usuarios, establecerUsuarios] = useState<UsuarioAdministrativo[]>([]);
   const [cargando, establecerCargando] = useState<boolean>(true);
   const [codigoUsuario, establecerCodigoUsuario] = useState<string>('');
   const [nombreUsuario, establecerNombreUsuario] = useState<string>('');
+  const [nombreCompleto, establecerNombreCompleto] = useState<string>('');
+  const [correo, establecerCorreo] = useState<string>('');
+  const [contrasena, establecerContrasena] = useState<string>('');
   const [rolUsuario, establecerRolUsuario] = useState<RolUsuario>('USR');
   const [mensaje, establecerMensaje] = useState<string | null>(null);
   const [error, establecerError] = useState<string | null>(null);
@@ -20,9 +22,13 @@ export function GestionUsuarios() {
     establecerCargando(true);
 
     try {
-      const lista = await listarUsuariosAdmin();
+      const resultado = await listarUsuariosAdmin();
 
-      establecerUsuarios(lista);
+      if (resultado.exito) {
+        establecerUsuarios(resultado.datos);
+      } else {
+        establecerError(resultado.mensaje);
+      }
     } finally {
       establecerCargando(false);
     }
@@ -33,10 +39,14 @@ export function GestionUsuarios() {
 
     async function inicializar() {
       try {
-        const lista = await listarUsuariosAdmin();
+        const resultado = await listarUsuariosAdmin();
 
         if (montado) {
-          establecerUsuarios(lista);
+          if (resultado.exito) {
+            establecerUsuarios(resultado.datos);
+          } else {
+            establecerError(resultado.mensaje);
+          }
         }
       } finally {
         if (montado) {
@@ -60,18 +70,24 @@ export function GestionUsuarios() {
     const res = await crearUsuarioAdmin({
       codigo_usuario: codigoUsuario.trim(),
       nombre_usuario: nombreUsuario.trim(),
+      nombre_completo: nombreCompleto.trim(),
+      correo: correo.trim() || null,
+      contrasena,
       rol_usuario: rolUsuario,
-      activo: true,
+      estado_registro: 'A',
     });
 
     if (res.exito) {
       establecerMensaje('Usuario registrado exitosamente.');
       establecerCodigoUsuario('');
       establecerNombreUsuario('');
+      establecerNombreCompleto('');
+      establecerCorreo('');
+      establecerContrasena('');
       establecerRolUsuario('USR');
       await cargarUsuarios();
     } else {
-      establecerError(res.mensaje ?? 'Error al registrar el usuario.');
+      establecerError(res.mensaje);
     }
   };
 
@@ -166,6 +182,55 @@ export function GestionUsuarios() {
               <option value="ADM">ADM - Administrador</option>
             </select>
           </div>
+          <div>
+            <label
+              htmlFor="nombre-completo-adm"
+              className="block text-xs font-medium text-slate-700"
+            >
+              Nombre completo
+            </label>
+            <input
+              id="nombre-completo-adm"
+              type="text"
+              required
+              placeholder="Carlos Contador"
+              value={nombreCompleto}
+              onChange={(e) => establecerNombreCompleto(e.target.value)}
+              className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="correo-usuario-adm"
+              className="block text-xs font-medium text-slate-700"
+            >
+              Correo electrónico (opcional)
+            </label>
+            <input
+              id="correo-usuario-adm"
+              type="email"
+              placeholder="carlos@empresa.pe"
+              value={correo}
+              onChange={(e) => establecerCorreo(e.target.value)}
+              className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="contrasena-usuario-adm"
+              className="block text-xs font-medium text-slate-700"
+            >
+              Contraseña
+            </label>
+            <input
+              id="contrasena-usuario-adm"
+              type="password"
+              required
+              value={contrasena}
+              onChange={(e) => establecerContrasena(e.target.value)}
+              className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none"
+            />
+          </div>
         </div>
         <div className="flex justify-end">
           <button
@@ -195,7 +260,10 @@ export function GestionUsuarios() {
                     Código
                   </th>
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
-                    Nombre
+                    Usuario
+                  </th>
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                    Nombre completo
                   </th>
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
                     Rol
@@ -214,6 +282,9 @@ export function GestionUsuarios() {
                     <td className="px-3 py-2 text-slate-700">
                       {usr.nombre_usuario}
                     </td>
+                    <td className="px-3 py-2 text-slate-700">
+                      {usr.nombre_completo}
+                    </td>
                     <td className="px-3 py-2">
                       <span
                         className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
@@ -226,8 +297,14 @@ export function GestionUsuarios() {
                       </span>
                     </td>
                     <td className="px-3 py-2">
-                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        {usr.activo ? 'Activo' : 'Inactivo'}
+                      <span
+                        className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                          usr.estado_registro === 'A'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {usr.estado_registro === 'A' ? 'Activo' : 'Inactivo'}
                       </span>
                     </td>
                   </tr>
