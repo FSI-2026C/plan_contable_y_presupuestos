@@ -2,6 +2,41 @@
 
 from django.urls import path
 
+from .centros_views import CentroEmpresaView, CentrosEmpresaListView
+from .planes import PlanesView, PlanView
+from .presupuestos import PresupuestoPlanView, PresupuestosPlanView
 from .views import EstadoView
 
-urlpatterns = [path("estado/", EstadoView.as_view(), name="estado")]
+urlpatterns = [
+    path("estado/", EstadoView.as_view(), name="estado"),
+    path(
+        "empresas/<str:codigo_empresa>/planes/",
+        PlanesView.as_view(),
+        name="empresa-planes",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/",
+        PlanView.as_view(),
+        name="empresa-plan",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/",
+        PresupuestosPlanView.as_view(),
+        name="plan-presupuestos",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/",
+        PresupuestoPlanView.as_view(),
+        name="plan-presupuesto",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/centros-costo/",
+        CentrosEmpresaListView.as_view(),
+        name="centros-empresa",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/centros-costo/<str:codigo_centro>/",
+        CentroEmpresaView.as_view(),
+        name="centro-empresa",
+    ),
+]

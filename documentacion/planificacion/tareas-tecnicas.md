@@ -86,9 +86,13 @@ El trabajo existente se reconoce como base técnica. No se vuelve a repartir com
 - [ ] TT03.3 Implementar un comando de carga controlada y repetible del subconjunto PCGE con sus ancestros y un conjunto de prueba autorizado: plan, ADM/VEN/LOG, 6211001, 6352001, 6361001 y 1041001; comprobar su ejecución con los modelos disponibles.
 - [ ] TT03.4 Verificar que repetir la preparación no duplique registros ni modifique datos ajenos a la demostración; documentar referencia de empresa y moneda externas.
 
+La [conciliación del diccionario](../datos/README.md#conciliación-del-diccionario-tt031) documenta las equivalencias y las decisiones físicas que requieren revisión en TT03.2.
+
 **Cierre:** diccionario revisado y datos consistentes. Las migraciones se implementan con las historias que utilizan cada entidad; no se mantiene un DDL paralelo. La justificación de formas normales corresponde al modelo esencial; auxiliares y su relación independiente siguen como ampliación.
 
 ## TT04 · Verificar calidad transversal por entregable
+
+La [matriz de aceptación](../matriz-aceptacion.md) reúne los casos por historia y los resultados por hito de TT04.1. Los casos preparados y las pruebas aisladas no acreditan aceptación integrada.
 
 **Resultado:** evidencia de que las funciones preservan seguridad, integridad y compatibilidad.
 

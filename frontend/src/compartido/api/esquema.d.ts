@@ -20,6 +20,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comun/v1/asignaciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comun_v1_asignaciones_list"];
+        put?: never;
+        post: operations["comun_v1_asignaciones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comun/v1/asignaciones/{codigo_usuario}/{codigo_empresa}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["comun_v1_asignaciones_partial_update"];
+        trace?: never;
+    };
     "/api/comun/v1/csrf/": {
         parameters: {
             query?: never;
@@ -37,6 +69,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comun/v1/empresas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comun_v1_empresas_list"];
+        put?: never;
+        post: operations["comun_v1_empresas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comun/v1/empresas/{codigo_empresa}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["comun_v1_empresas_partial_update"];
+        trace?: never;
+    };
     "/api/comun/v1/sesion/": {
         parameters: {
             query?: never;
@@ -48,6 +112,134 @@ export interface paths {
         put?: never;
         post: operations["iniciar_sesion_portal"];
         delete: operations["cerrar_sesion_portal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comun/v1/usuarios/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["comun_v1_usuarios_list"];
+        put?: never;
+        post: operations["comun_v1_usuarios_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comun/v1/usuarios/{codigo_usuario}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["comun_v1_usuarios_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/centros-costo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_centros_costo_empresa"];
+        put?: never;
+        post: operations["crear_centro_costo_empresa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/centros-costo/{codigo_centro}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultar_centro_costo_empresa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["actualizar_centro_costo_empresa"];
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_planes_empresa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultar_plan_empresa"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_presupuestos_plan"];
+        put?: never;
+        post: operations["crear_presupuesto_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultar_presupuesto_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -78,6 +270,41 @@ export interface components {
             usuario: components["schemas"]["Usuario"];
             codigo_empresa: string;
         };
+        AsignacionAdministrativa: {
+            codigo_usuario: string;
+            codigo_empresa: string;
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        AsignacionAdministrativaRequest: {
+            codigo_usuario: string;
+            codigo_empresa: string;
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        CentroCostoRequest: {
+            codigo_centro: string;
+            nombre_centro: string;
+            codigo_centro_padre?: string | null;
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        CentroCostoSalida: {
+            codigo_centro: string;
+            nombre_centro: string;
+            codigo_centro_padre: string | null;
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        CrearPresupuestoRequest: {
+            codigo_presupuesto: string;
+            /** @default  */
+            nombre_presupuesto: string;
+            anio: number;
+            /** @default 1 */
+            version: number;
+            /** @default PEN */
+            codigo_moneda: string;
+        };
         CredencialesRequest: {
             nombre_usuario: string;
             contrasena: string;
@@ -93,6 +320,28 @@ export interface components {
             codigo_empresa: string;
             razon_social: string;
         };
+        EmpresaAdministrativa: {
+            codigo_empresa: string;
+            ruc: string;
+            razon_social: string;
+            empresa_prueba: components["schemas"]["EmpresaPruebaEnum"];
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        EmpresaAdministrativaRequest: {
+            codigo_empresa: string;
+            ruc: string;
+            razon_social: string;
+            empresa_prueba: components["schemas"]["EmpresaPruebaEnum"];
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        /**
+         * @description * `S` - S
+         *     * `N` - N
+         * @enum {string}
+         */
+        EmpresaPruebaEnum: "S" | "N";
         ErrorPortal: {
             error: components["schemas"]["DetalleError"];
         };
@@ -105,6 +354,68 @@ export interface components {
          * @enum {string}
          */
         EstadoEnum: "disponible" | "no_disponible";
+        /**
+         * @description * `A` - A
+         *     * `I` - I
+         * @enum {string}
+         */
+        EstadoRegistroEnum: "A" | "I";
+        PatchedCentroCostoPatchRequest: {
+            nombre_centro?: string;
+            codigo_centro_padre?: string | null;
+            estado_registro?: components["schemas"]["EstadoRegistroEnum"];
+        };
+        PatchedEdicionAsignacionRequest: {
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        PatchedEdicionEmpresaRequest: {
+            ruc?: string;
+            razon_social?: string;
+            empresa_prueba?: components["schemas"]["EmpresaPruebaEnum"];
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        PatchedEdicionUsuarioRequest: {
+            nombre_usuario?: string;
+            nombre_completo?: string;
+            /** Format: email */
+            correo?: string | null;
+            contrasena?: string;
+            /** @default USR */
+            rol_usuario: components["schemas"]["RolUsuarioEnum"];
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        PlanContable: {
+            /** Format: uuid */
+            readonly id_plan: string;
+            codigo_empresa: string;
+            codigo_plan: string;
+            codigo_tipo_plan: string;
+            nombre_plan: string;
+            /** Format: date */
+            fecha_inicio: string;
+            /** Format: date */
+            fecha_fin?: string | null;
+            estado_registro?: string;
+        };
+        Presupuesto: {
+            /** Format: uuid */
+            readonly id_presupuesto: string;
+            readonly codigo_empresa: string;
+            /** Format: uuid */
+            readonly id_plan: string;
+            readonly codigo_plan: string;
+            codigo_presupuesto: string;
+            nombre_presupuesto?: string;
+            anio: number;
+            version?: number;
+            codigo_moneda?: string;
+            estado_presupuesto?: string;
+            /** Format: date-time */
+            readonly creado_en: string;
+        };
         /**
          * @description * `ADM` - ADM
          *     * `USR` - USR
@@ -119,6 +430,29 @@ export interface components {
             codigo_usuario: string;
             nombre_usuario: string;
             rol_usuario: components["schemas"]["RolUsuarioEnum"];
+        };
+        UsuarioAdministrativo: {
+            codigo_usuario: string;
+            nombre_usuario: string;
+            nombre_completo: string;
+            /** Format: email */
+            correo?: string | null;
+            /** @default USR */
+            rol_usuario: components["schemas"]["RolUsuarioEnum"];
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        UsuarioAdministrativoRequest: {
+            codigo_usuario: string;
+            nombre_usuario: string;
+            nombre_completo: string;
+            /** Format: email */
+            correo?: string | null;
+            contrasena: string;
+            /** @default USR */
+            rol_usuario: components["schemas"]["RolUsuarioEnum"];
+            /** @default A */
+            estado_registro: components["schemas"]["EstadoRegistroEnum"];
         };
     };
     responses: never;
@@ -186,6 +520,200 @@ export interface operations {
             };
         };
     };
+    comun_v1_asignaciones_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsignacionAdministrativa"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    comun_v1_asignaciones_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AsignacionAdministrativaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AsignacionAdministrativaRequest"];
+                "multipart/form-data": components["schemas"]["AsignacionAdministrativaRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsignacionAdministrativa"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    comun_v1_asignaciones_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                codigo_empresa: string;
+                codigo_usuario: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEdicionAsignacionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEdicionAsignacionRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEdicionAsignacionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsignacionAdministrativa"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
     preparar_csrf_portal: {
         parameters: {
             query?: never;
@@ -203,6 +731,199 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    comun_v1_empresas_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmpresaAdministrativa"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    comun_v1_empresas_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmpresaAdministrativaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmpresaAdministrativaRequest"];
+                "multipart/form-data": components["schemas"]["EmpresaAdministrativaRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmpresaAdministrativa"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    comun_v1_empresas_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEdicionEmpresaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEdicionEmpresaRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEdicionEmpresaRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmpresaAdministrativa"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
             };
         };
     };
@@ -320,6 +1041,820 @@ export interface operations {
                 content?: never;
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    comun_v1_usuarios_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioAdministrativo"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    comun_v1_usuarios_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioAdministrativoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["UsuarioAdministrativoRequest"];
+                "multipart/form-data": components["schemas"]["UsuarioAdministrativoRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioAdministrativo"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    comun_v1_usuarios_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+            };
+            path: {
+                codigo_usuario: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEdicionUsuarioRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEdicionUsuarioRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEdicionUsuarioRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioAdministrativo"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    listar_centros_costo_empresa: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentroCostoSalida"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    crear_centro_costo_empresa: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CentroCostoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CentroCostoRequest"];
+                "multipart/form-data": components["schemas"]["CentroCostoRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentroCostoSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_centro_costo_empresa: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_centro: string;
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentroCostoSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    actualizar_centro_costo_empresa: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_centro: string;
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedCentroCostoPatchRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedCentroCostoPatchRequest"];
+                "multipart/form-data": components["schemas"]["PatchedCentroCostoPatchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CentroCostoSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    listar_planes_empresa: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanContable"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_plan_empresa: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanContable"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    listar_presupuestos_plan: {
+        parameters: {
+            query?: {
+                anio?: number;
+                /**
+                 * @description * `BOR` - BOR
+                 *     * `APR` - APR
+                 *     * `ANU` - ANU
+                 */
+                estado_presupuesto?: "BOR" | "APR" | "ANU";
+            };
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presupuesto"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    crear_presupuesto_plan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrearPresupuestoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CrearPresupuestoRequest"];
+                "multipart/form-data": components["schemas"]["CrearPresupuestoRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presupuesto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_presupuesto_plan: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presupuesto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

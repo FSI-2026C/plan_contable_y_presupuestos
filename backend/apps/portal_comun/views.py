@@ -3,6 +3,7 @@
 import logging
 
 from django.db import DatabaseError
+from django.http import Http404
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -45,6 +46,30 @@ def sesion_requerida():
     return error_portal(401, "SESION_REQUERIDA", "Inicie sesión para continuar.")
 
 
+class ErrorPortal(Exception):
+    def __init__(self, estado, codigo, mensaje):
+        super().__init__(mensaje)
+        self.estado = estado
+        self.codigo = codigo
+        self.mensaje = mensaje
+
+
+def comprobar_empresa(request, usuario, codigo_empresa):
+    cabecera_empresa = request.headers.get("X-Empresa-ID")
+
+    if cabecera_empresa is not None and cabecera_empresa != codigo_empresa:
+        raise ErrorPortal(
+            400, "EMPRESA_CONTRADICTORIA", "Los códigos de empresa deben coincidir."
+        )
+
+    if not repositorio.listar_empresas(
+        usuario.codigo_usuario, codigo_empresa=codigo_empresa
+    ):
+        raise ErrorPortal(
+            403, "EMPRESA_NO_AUTORIZADA", "No tiene acceso a la empresa solicitada."
+        )
+
+
 class CsrfView(APIView):
     """Set the CSRF cookie before the first portal write."""
 
@@ -78,6 +103,14 @@ class PortalView(APIView):
     permission_classes = [AllowAny]
 
     def handle_exception(self, exc):
+        if isinstance(exc, ErrorPortal):
+            return error_portal(exc.estado, exc.codigo, exc.mensaje)
+
+        if isinstance(exc, Http404):
+            return error_portal(
+                404, "REGISTRO_NO_ENCONTRADO", "No se encontró el registro."
+            )
+
         if isinstance(exc, DatabaseError):
             logger.exception("Shared identity could not be queried")
             return error_portal(
@@ -190,23 +223,7 @@ class AccesoView(PortalView):
         entrada = EmpresaSolicitadaSerializer(data=request.query_params)
         entrada.is_valid(raise_exception=True)
         codigo = entrada.validated_data["codigo_empresa"]
-        cabecera_empresa = request.headers.get("X-Empresa-ID")
-
-        if cabecera_empresa is not None and cabecera_empresa != codigo:
-            return error_portal(
-                400, "EMPRESA_CONTRADICTORIA", "Los códigos de empresa deben coincidir."
-            )
-
-        empresas = repositorio.listar_empresas(
-            usuario.codigo_usuario, codigo_empresa=codigo
-        )
-
-        if not empresas:
-            return error_portal(
-                403,
-                "EMPRESA_NO_AUTORIZADA",
-                "No tiene acceso a la empresa solicitada.",
-            )
+        comprobar_empresa(request, usuario, codigo)
 
         return Response(
             {"usuario": UsuarioSerializer(usuario).data, "codigo_empresa": codigo}

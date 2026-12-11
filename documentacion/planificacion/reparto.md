@@ -22,14 +22,14 @@ Los puntos expresan esfuerzo relativo previsto: no son horas, avance realizado n
 | ---------------------------- | ----------- | ------------ | ------------------------------------------------------------------------------------------ |
 | Diego · Scrum Master         | 6           | 16           | Verificación de centros, coordinación y demostración integrada                             |
 | Sandra · Product Owner       | 8           | 29           | Consultas de cuentas, cabecera de presupuesto, protección de estados y comparación mensual |
-| Tania · Backend              | 7           | 33           | Backend del portal común, cuentas/centros, jerarquías y asignaciones transaccionales       |
+| Tania · Backend              | 6           | 28           | Backend del portal común, cuentas, jerarquías y asignaciones transaccionales       |
 | Max · Frontend               | 8           | 36           | Frontend del portal común, centros, formularios, listados y distribución mensual           |
 | Joaquín · QA / Pruebas       | 8           | 28           | Pruebas automatizadas, seguridad/concurrencia y nuevo borrador tras anulación              |
 | Fabiana · Arquitectura       | 7           | 23           | Modelo físico, contratos, validación de integración y adaptador a II                       |
 | Alejandra · DevOps           | 9 + 1 cond. | 27 + 3 cond. | Carga de datos, comprobación de moneda y automatización de arranque/recuperación           |
-| Joselin · Patrones de diseño | 7           | 29           | Auditoría, baja lógica, habilitaciones y reglas de aprobación                              |
+| Joselin · Patrones de diseño | 8           | 34           | Centros, auditoría, baja lógica, habilitaciones y reglas de aprobación                              |
 
-Son **60 subtareas esenciales, con 221 puntos iniciales**, y una adicional condicional de despliegue público: TT06.5, de 3 puntos. Tras la reasignación del 13/11/2026, la carga esencial registrada queda entre 16 y 36 puntos por persona. Los puntos de HU01.1 y HU01.2 todavía requieren reestimación porque ahora incluyen la administración del portal común. La suma anterior no mide ese alcance nuevo ni acredita implementación.
+Son **60 subtareas esenciales, con 221 puntos iniciales**, y una adicional condicional de despliegue público: TT06.5, de 3 puntos. Tras las reasignaciones del 13/11/2026 y 24/11/2026, la carga esencial registrada queda entre 16 y 36 puntos por persona. Los puntos de HU01.1 y HU01.2 todavía requieren reestimación porque ahora incluyen la administración del portal común. La suma anterior no mide ese alcance nuevo ni acredita implementación.
 
 El detalle de encargados está en [cuentas](cuentas.md), [centros](centros-de-costo.md), [presupuestos](presupuestos.md), [ejecución](ejecucion.md) y [tareas técnicas](tareas-tecnicas.md).
 
@@ -76,3 +76,13 @@ Sandra encarga a Backend y Frontend el portal integrador y el mantenimiento de c
 Diego conserva HU05.3; Joaquín conserva HU01.3 y sus comprobaciones de acceso. Fabiana conserva sus otras tareas de arquitectura y contratos. La estimación del reparto debe revisarse por la mayor carga de Tania y Max; no se redistribuyen otras tareas sin un nuevo acuerdo.
 
 Tania coordina los contratos del portal y centros con Max, Fabiana y los consumidores de II/III y publica la versión implementada en OpenAPI. Max puede preparar su trabajo, pero conserva los PR en Draft hasta disponer del contrato y del backend, integrar y verificar el recorrido. Ambos abren sus PR hacia `develop`; los incrementos validados pasan de `develop` a `main`.
+
+## Reasignación del 24/11/2026
+
+Sandra reasigna HU05.1 (#31) de Tania a Joselin Sharon (`SharonCondoriUNSA`), que recibe la persistencia, lógica de negocio, API y pruebas del mantenimiento de centros de costo. La tarea permanece en Ready; no se crea una subtarea duplicada ni se atribuye trabajo todavía no ejecutado.
+
+Sharon puede aplicar una separación sencilla entre persistencia y servicios de validación para reutilizar pertenencia a empresa, unicidad, jerarquía y baja lógica. No se exigen interfaces, repositorios genéricos ni jerarquías de clases si no aportan al caso.
+
+Tania conserva HU01.1, TT03.1 y la coordinación/revisión del contrato de centros con Max, Fabiana y II/III. Sharon implementa serializers/vistas y genera OpenAPI y tipos con el flujo existente; coordina con Tania antes de cambiar el contrato. Max conserva HU05.2 y Diego HU05.3.
+
+La carga de referencia cambia de Tania 7 tareas/33 puntos a 6/28, y de Joselin 7/29 a 8/34. El total esencial permanece en 60 tareas/221 puntos; no se reestima el alcance ampliado del portal en este ajuste.
