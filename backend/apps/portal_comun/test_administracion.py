@@ -178,6 +178,10 @@ class AdministracionPortalTests(TestCase):
         propio = PlanContable.objects.create(codigo_empresa="EMP-01", **base)
         ajeno = PlanContable.objects.create(codigo_empresa="EMP-02", **base)
         usuario = self.iniciar_sesion("analista")
+        admin = self.iniciar_sesion("jefatura")
+        AsignacionEmpresa.objects.create(
+            codigo_usuario="jefatura", codigo_empresa="EMP-01"
+        )
         listado = reverse("empresa-planes", args=["EMP-01"])
         respuesta = usuario.get(listado)
         self.assertEqual(respuesta.status_code, 200)
@@ -189,6 +193,11 @@ class AdministracionPortalTests(TestCase):
         )
         self.assertEqual(
             usuario.get(reverse("empresa-planes", args=["EMP-02"])).status_code, 403
+        )
+        self.assertEqual(admin.get(listado).status_code, 200)
+        self.assertEqual(
+            admin.get(reverse("empresa-plan", args=["EMP-01", propio.pk])).status_code,
+            200,
         )
         detalle = reverse("empresa-plan", args=["EMP-01", ajeno.pk])
         self.assertEqual(

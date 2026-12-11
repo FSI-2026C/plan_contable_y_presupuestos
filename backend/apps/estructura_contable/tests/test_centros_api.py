@@ -15,9 +15,11 @@ from django.core.management.base import CommandError
 from django.db import IntegrityError, connection, connections
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
+from django.utils.timezone import localdate
 
 from apps.estructura_contable import repositorio_centros
 from apps.estructura_contable.centros_costo import CentroCostoReferencia
+from apps.estructura_contable.models import PlanContable
 from apps.portal_comun.models import (
     AsignacionEmpresa,
     EmpresaComun,
@@ -272,6 +274,85 @@ class CentrosCostoIntegracionPortalTests(TestCase):
             **extra,
         )
 
+    def test_sin_sesion_todas_las_rutas_protegidas_responden_401(self):
+        rutas = [
+            reverse("portal-sesion"),
+            reverse("portal-acceso"),
+            reverse("portal-empresas"),
+            reverse("portal-empresa", args=["EMP-01"]),
+            reverse("portal-usuarios"),
+            reverse("portal-usuario", args=["analista"]),
+            reverse("portal-asignaciones"),
+            reverse("portal-asignacion", args=["analista", "EMP-01"]),
+            reverse("empresa-planes", args=["EMP-01"]),
+            reverse(
+                "empresa-plan",
+                args=["EMP-01", "00000000-0000-0000-0000-000000000001"],
+            ),
+            reverse("centros-empresa", args=["EMP-01"]),
+            reverse("centro-empresa", args=["EMP-01", "ADM"]),
+        ]
+
+        for ruta in rutas:
+            with self.subTest(ruta=ruta):
+                respuesta = self.client.get(ruta)
+
+                self.assertEqual(respuesta.status_code, 401)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "SESION_REQUERIDA"
+                )
+
+    def test_cerrar_sesion_invalida_cookie_en_apis_contables_y_administrativas(self):
+        usuario = self.iniciar_sesion("analista")
+        cookie_sesion = usuario.cookies[settings.SESSION_COOKIE_NAME].value
+
+        cerrada = self.enviar(usuario, "delete", reverse("portal-sesion"), {})
+        self.assertEqual(cerrada.status_code, 204)
+
+        cliente_con_cookie_anterior = Client()
+        cliente_con_cookie_anterior.cookies[settings.SESSION_COOKIE_NAME] = (
+            cookie_sesion
+        )
+        rutas = [
+            reverse("empresa-planes", args=["EMP-01"]),
+            reverse("portal-empresas"),
+        ]
+
+        for ruta in rutas:
+            with self.subTest(ruta=ruta):
+                respuesta = cliente_con_cookie_anterior.get(ruta)
+
+                self.assertEqual(respuesta.status_code, 401)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "SESION_REQUERIDA"
+                )
+
+    def test_empresa_de_ruta_y_cabecera_coinciden_para_ambos_roles(self):
+        clientes = {
+            "ADM": self.iniciar_sesion("jefatura"),
+            "USR": self.iniciar_sesion("analista"),
+        }
+        rutas = [
+            reverse("empresa-planes", args=["EMP-01"]),
+            reverse(
+                "empresa-plan",
+                args=["EMP-01", "00000000-0000-0000-0000-000000000001"],
+            ),
+            reverse("centros-empresa", args=["EMP-01"]),
+            reverse("centro-empresa", args=["EMP-01", "ADM"]),
+        ]
+
+        for rol, cliente in clientes.items():
+            for ruta in rutas:
+                with self.subTest(rol=rol, ruta=ruta):
+                    respuesta = cliente.get(ruta, HTTP_X_EMPRESA_ID="EMP-02")
+
+                    self.assertEqual(respuesta.status_code, 400)
+                    self.assertEqual(
+                        respuesta.json()["error"]["codigo"],
+                        "EMPRESA_CONTRADICTORIA",
+                    )
+
     def test_exige_sesion_csrf_rol_y_aislamiento_real_del_portal(self):
         lista_emp1 = reverse("centros-empresa", args=["EMP-01"])
         lista_emp2 = reverse("centros-empresa", args=["EMP-02"])
@@ -318,6 +399,20 @@ class CentrosCostoIntegracionPortalTests(TestCase):
             {"codigo_centro": "ADM", "nombre_centro": "Administración"},
         )
         self.assertEqual(creado.status_code, 201)
+        self.assertEqual(admin.get(lista_emp1).status_code, 200)
+
+        detalle_emp1 = reverse("centro-empresa", args=["EMP-01", "ADM"])
+        consultado = admin.get(detalle_emp1)
+        self.assertEqual(consultado.status_code, 200)
+
+        editado = self.enviar(
+            admin,
+            "patch",
+            detalle_emp1,
+            {"nombre_centro": "Administración general"},
+        )
+        self.assertEqual(editado.status_code, 200)
+        self.assertEqual(editado.json()["nombre_centro"], "Administración general")
 
         duplicado = self.enviar(
             admin,
@@ -329,6 +424,61 @@ class CentrosCostoIntegracionPortalTests(TestCase):
         self.assertEqual(duplicado.json()["error"]["codigo"], "REGISTRO_DUPLICADO")
 
         self.assertEqual(admin.get(lista_emp2).status_code, 403)
+
+    def test_cambio_y_revocacion_de_empresa_actualiza_acceso_contable(self):
+        hoy = localdate()
+        plan = PlanContable.objects.create(
+            codigo_empresa="EMP-02",
+            codigo_plan="GENERAL",
+            codigo_tipo_plan="01",
+            nombre_plan="Plan de prueba",
+            fecha_inicio=hoy,
+        )
+        usuario = self.iniciar_sesion("analista")
+        admin = self.iniciar_sesion("jefatura")
+        listado_planes = reverse("empresa-planes", args=["EMP-02"])
+        listado_centros = reverse("centros-empresa", args=["EMP-02"])
+        acceso = reverse("portal-acceso")
+        asignaciones = reverse("portal-asignaciones")
+        datos_asignacion = {
+            "codigo_usuario": "analista",
+            "codigo_empresa": "EMP-02",
+        }
+
+        for ruta in (listado_planes, listado_centros):
+            with self.subTest(ruta=ruta, estado="sin_asignacion"):
+                self.assertEqual(usuario.get(ruta).status_code, 403)
+
+        asignada = self.enviar(admin, "post", asignaciones, datos_asignacion)
+        self.assertEqual(asignada.status_code, 201)
+        self.assertEqual(
+            usuario.get(acceso, {"codigo_empresa": "EMP-02"}).status_code, 200
+        )
+
+        respuesta_planes = usuario.get(listado_planes)
+        self.assertEqual(respuesta_planes.status_code, 200)
+        self.assertEqual(
+            [elemento["id_plan"] for elemento in respuesta_planes.json()],
+            [str(plan.pk)],
+        )
+        self.assertEqual(usuario.get(listado_centros).status_code, 200)
+
+        detalle_asignacion = reverse("portal-asignacion", args=["analista", "EMP-02"])
+        revocada = self.enviar(
+            admin,
+            "patch",
+            detalle_asignacion,
+            {"estado_registro": "I"},
+        )
+        self.assertEqual(revocada.status_code, 200)
+
+        for ruta in (listado_planes, listado_centros):
+            with self.subTest(ruta=ruta, estado="asignacion_revocada"):
+                respuesta = usuario.get(ruta)
+                self.assertEqual(respuesta.status_code, 403)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "EMPRESA_NO_AUTORIZADA"
+                )
 
     def test_preparar_centros_demo_exige_empresa_de_prueba_activa_y_no_duplica(self):
         primera_salida = StringIO()
