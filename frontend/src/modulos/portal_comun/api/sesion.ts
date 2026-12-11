@@ -214,7 +214,8 @@ export async function cerrarSesion(
 }
 
 export type ResultadoValidarAcceso =
-  { autorizado: true; acceso: Acceso } | { autorizado: false; mensaje: string };
+  | { autorizado: true; acceso: Acceso }
+  | { autorizado: false; mensaje: string; sesionVencida?: boolean };
 
 /**
  * Valida el acceso del usuario a una empresa específica.
@@ -251,12 +252,14 @@ export async function validarAccesoEmpresa(
 
       return {
         autorizado: false,
+        sesionVencida: response.status === 401,
         mensaje: detalle.mensaje || 'Acceso no autorizado.',
       };
     }
 
     return {
       autorizado: false,
+      sesionVencida: response.status === 401,
       mensaje: 'No se pudo validar el acceso a la empresa.',
     };
   } catch (err) {
@@ -274,7 +277,8 @@ export async function validarAccesoEmpresa(
 }
 
 export type ResultadoListarPlanes =
-  { exito: true; planes: PlanContable[] } | { exito: false; mensaje: string };
+  | { exito: true; planes: PlanContable[] }
+  | { exito: false; mensaje: string; sesionVencida?: boolean };
 
 /**
  * Consulta los planes contables activos de la empresa seleccionada.
@@ -314,6 +318,7 @@ export async function listarPlanesEmpresa(
 
       return {
         exito: false,
+        sesionVencida: response.status === 401,
         mensaje:
           detalle.mensaje || 'No se pudieron consultar los planes activos.',
       };
@@ -321,6 +326,7 @@ export async function listarPlanesEmpresa(
 
     return {
       exito: false,
+      sesionVencida: response.status === 401,
       mensaje: 'No se pudieron consultar los planes activos.',
     };
   } catch (err) {

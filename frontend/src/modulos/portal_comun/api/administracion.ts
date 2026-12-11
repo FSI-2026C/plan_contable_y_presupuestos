@@ -14,12 +14,17 @@ export type AsignacionAdministrativa =
   components['schemas']['AsignacionAdministrativa'];
 export type AsignacionAdministrativaRequest =
   components['schemas']['AsignacionAdministrativaRequest'];
+export type EdicionEmpresa =
+  components['schemas']['PatchedEdicionEmpresaRequest'];
+export type EdicionUsuario =
+  components['schemas']['PatchedEdicionUsuarioRequest'];
 
 export type ResultadoListaAdmin<T> =
-  { exito: true; datos: T[] } | { exito: false; mensaje: string };
+  | { exito: true; datos: T[] }
+  | { exito: false; mensaje: string; sesionVencida?: boolean };
 
 export type ResultadoAccionAdmin =
-  { exito: true } | { exito: false; mensaje: string };
+  { exito: true } | { exito: false; mensaje: string; sesionVencida?: boolean };
 
 function extraerMensajeError(error: unknown, porDefecto: string): string {
   if (error && typeof error === 'object' && 'error' in error) {
@@ -66,6 +71,7 @@ export async function listarEmpresasAdmin(
 
     return {
       exito: false,
+      sesionVencida: response.status === 401,
       mensaje: extraerMensajeError(
         error,
         'No se pudo obtener el catálogo de empresas.',
@@ -116,6 +122,7 @@ export async function crearEmpresaAdmin(
 
     return {
       exito: false,
+      sesionVencida: response.status === 401,
       mensaje: extraerMensajeError(error, 'No se pudo registrar la empresa.'),
     };
   } catch (err) {
@@ -155,6 +162,7 @@ export async function listarUsuariosAdmin(
 
     return {
       exito: false,
+      sesionVencida: response.status === 401,
       mensaje: extraerMensajeError(
         error,
         'No se pudo obtener la lista de usuarios.',
@@ -211,6 +219,7 @@ export async function crearUsuarioAdmin(
 
     return {
       exito: false,
+      sesionVencida: response.status === 401,
       mensaje: extraerMensajeError(error, 'No se pudo registrar el usuario.'),
     };
   } catch (err) {
@@ -250,6 +259,7 @@ export async function listarAsignacionesAdmin(
 
     return {
       exito: false,
+      sesionVencida: response.status === 401,
       mensaje: extraerMensajeError(
         error,
         'No se pudieron obtener las asignaciones.',
@@ -303,6 +313,7 @@ export async function crearAsignacionAdmin(
 
     return {
       exito: false,
+      sesionVencida: response.status === 401,
       mensaje: extraerMensajeError(error, 'No se pudo crear la asignación.'),
     };
   } catch (err) {
@@ -315,6 +326,106 @@ export async function crearAsignacionAdmin(
     return {
       exito: false,
       mensaje: 'Error de conexión al crear la asignación.',
+    };
+  }
+}
+
+function resultadoEdicion(
+  response: Response,
+  error: unknown,
+): ResultadoAccionAdmin {
+  if (response.ok) {
+    return { exito: true };
+  }
+
+  return {
+    exito: false,
+    sesionVencida: response.status === 401,
+    mensaje: extraerMensajeError(error, 'No se pudo guardar el cambio.'),
+  };
+}
+
+export async function editarEmpresaAdmin(
+  codigoEmpresa: string,
+  datos: EdicionEmpresa,
+): Promise<ResultadoAccionAdmin> {
+  try {
+    const tokenCsrf = await obtenerTokenCsrf();
+    const { response, error } = await cliente.PATCH(
+      '/api/comun/v1/empresas/{codigo_empresa}/',
+      {
+        params: {
+          path: { codigo_empresa: codigoEmpresa },
+          header: { 'X-CSRFToken': tokenCsrf },
+          cookie: { sessionid: '' },
+        },
+        body: datos,
+      },
+    );
+
+    return resultadoEdicion(response, error);
+  } catch (error) {
+    console.error('Error al editar empresa:', error);
+
+    return { exito: false, mensaje: 'Error de conexión al editar la empresa.' };
+  }
+}
+
+export async function editarUsuarioAdmin(
+  codigoUsuario: string,
+  datos: EdicionUsuario,
+): Promise<ResultadoAccionAdmin> {
+  try {
+    const tokenCsrf = await obtenerTokenCsrf();
+    const { response, error } = await cliente.PATCH(
+      '/api/comun/v1/usuarios/{codigo_usuario}/',
+      {
+        params: {
+          path: { codigo_usuario: codigoUsuario },
+          header: { 'X-CSRFToken': tokenCsrf },
+          cookie: { sessionid: '' },
+        },
+        body: datos,
+      },
+    );
+
+    return resultadoEdicion(response, error);
+  } catch (error) {
+    console.error('Error al editar usuario:', error);
+
+    return { exito: false, mensaje: 'Error de conexión al editar el usuario.' };
+  }
+}
+
+export async function editarAsignacionAdmin(
+  codigoUsuario: string,
+  codigoEmpresa: string,
+  estado: 'A' | 'I',
+): Promise<ResultadoAccionAdmin> {
+  try {
+    const tokenCsrf = await obtenerTokenCsrf();
+    const { response, error } = await cliente.PATCH(
+      '/api/comun/v1/asignaciones/{codigo_usuario}/{codigo_empresa}/',
+      {
+        params: {
+          path: {
+            codigo_usuario: codigoUsuario,
+            codigo_empresa: codigoEmpresa,
+          },
+          header: { 'X-CSRFToken': tokenCsrf },
+          cookie: { sessionid: '' },
+        },
+        body: { estado_registro: estado },
+      },
+    );
+
+    return resultadoEdicion(response, error);
+  } catch (error) {
+    console.error('Error al editar asignacion:', error);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al cambiar la asignación.',
     };
   }
 }

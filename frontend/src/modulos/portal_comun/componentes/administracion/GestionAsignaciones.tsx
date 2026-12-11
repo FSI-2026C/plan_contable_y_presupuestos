@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   crearAsignacionAdmin,
+  editarAsignacionAdmin,
   listarAsignacionesAdmin,
   listarEmpresasAdmin,
   listarUsuariosAdmin,
@@ -8,8 +9,11 @@ import {
   type EmpresaAdministrativa,
   type UsuarioAdministrativo,
 } from '../../api/administracion';
+import { useSesion } from '../../contexto/useSesion';
 
 export function GestionAsignaciones() {
+  const { invalidarSesion, refrescarSesion } = useSesion();
+  const [guardando, establecerGuardando] = useState(false);
   const [asignaciones, establecerAsignaciones] = useState<
     AsignacionAdministrativa[]
   >([]);
@@ -34,12 +38,20 @@ export function GestionAsignaciones() {
       ]);
 
       if (!resAsigs.exito) {
+        if (resAsigs.sesionVencida) {
+          invalidarSesion();
+        }
+
         establecerError(resAsigs.mensaje);
       } else {
         establecerAsignaciones(resAsigs.datos);
       }
 
       if (!resEmps.exito) {
+        if (resEmps.sesionVencida) {
+          invalidarSesion();
+        }
+
         establecerError(resEmps.mensaje);
       } else {
         establecerEmpresas(resEmps.datos);
@@ -51,6 +63,10 @@ export function GestionAsignaciones() {
       }
 
       if (!resUsrs.exito) {
+        if (resUsrs.sesionVencida) {
+          invalidarSesion();
+        }
+
         establecerError(resUsrs.mensaje);
       } else {
         establecerUsuarios(resUsrs.datos);
@@ -80,6 +96,10 @@ export function GestionAsignaciones() {
           if (resAsigs.exito) {
             establecerAsignaciones(resAsigs.datos);
           } else {
+            if (resAsigs.sesionVencida) {
+              invalidarSesion();
+            }
+
             establecerError(resAsigs.mensaje);
           }
 
@@ -91,6 +111,10 @@ export function GestionAsignaciones() {
               establecerEmpresaSeleccionada(primeraEmpresa.codigo_empresa);
             }
           } else {
+            if (resEmps.sesionVencida) {
+              invalidarSesion();
+            }
+
             establecerError(resEmps.mensaje);
           }
 
@@ -102,6 +126,10 @@ export function GestionAsignaciones() {
               establecerUsuarioSeleccionado(primerUsuario.codigo_usuario);
             }
           } else {
+            if (resUsrs.sesionVencida) {
+              invalidarSesion();
+            }
+
             establecerError(resUsrs.mensaje);
           }
         }
@@ -117,7 +145,7 @@ export function GestionAsignaciones() {
     return () => {
       montado = false;
     };
-  }, []);
+  }, [invalidarSesion]);
 
   const manejarAsignacion = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -130,18 +158,63 @@ export function GestionAsignaciones() {
       return;
     }
 
+    establecerGuardando(true);
     const res = await crearAsignacionAdmin({
       codigo_usuario: usuarioSeleccionado,
       codigo_empresa: empresaSeleccionada,
       estado_registro: 'A',
     });
+    establecerGuardando(false);
 
     if (res.exito) {
       establecerMensaje('Asignación creada exitosamente.');
       await cargarDatos();
+      await refrescarSesion();
     } else {
+      if (res.sesionVencida) {
+        invalidarSesion();
+      }
+
       establecerError(res.mensaje);
     }
+  };
+
+  const cambiarEstado = async (asignacion: AsignacionAdministrativa) => {
+    const estado = asignacion.estado_registro === 'A' ? 'I' : 'A';
+
+    if (
+      !window.confirm(
+        `¿${estado === 'I' ? 'Revocar' : 'Reactivar'} el acceso de ${asignacion.codigo_usuario} a ${asignacion.codigo_empresa}?`,
+      )
+    ) {
+      return;
+    }
+
+    establecerGuardando(true);
+    establecerError(null);
+    establecerMensaje(null);
+    const resultado = await editarAsignacionAdmin(
+      asignacion.codigo_usuario,
+      asignacion.codigo_empresa,
+      estado,
+    );
+    establecerGuardando(false);
+
+    if (!resultado.exito) {
+      if (resultado.sesionVencida) {
+        invalidarSesion();
+      }
+
+      establecerError(resultado.mensaje);
+
+      return;
+    }
+
+    establecerMensaje(
+      estado === 'I' ? 'Acceso revocado.' : 'Acceso reactivado.',
+    );
+    await cargarDatos();
+    await refrescarSesion();
   };
 
   return (
@@ -227,6 +300,7 @@ export function GestionAsignaciones() {
         <div className="flex justify-end">
           <button
             type="submit"
+            disabled={guardando || cargando}
             className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#650910]"
           >
             Vincular usuario y empresa
@@ -237,7 +311,7 @@ export function GestionAsignaciones() {
       {/* Tabla de asignaciones */}
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h4 className="text-sm font-semibold text-slate-800 mb-3">
-          Asignaciones activas
+          Asignaciones registradas
         </h4>
         {cargando ? (
           <p className="text-xs text-slate-500">Cargando asignaciones…</p>
@@ -258,6 +332,9 @@ export function GestionAsignaciones() {
                   </th>
                   <th className="px-3 py-2 text-left font-semibold text-slate-700">
                     Estado
+                  </th>
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                    Acciones
                   </th>
                 </tr>
               </thead>
@@ -283,6 +360,16 @@ export function GestionAsignaciones() {
                       >
                         {asig.estado_registro === 'A' ? 'Vigente' : 'Inactiva'}
                       </span>
+                    </td>
+                    <td className="px-3 py-2">
+                      <button
+                        type="button"
+                        disabled={guardando}
+                        onClick={() => void cambiarEstado(asig)}
+                        aria-label={`${asig.estado_registro === 'A' ? 'Revocar' : 'Reactivar'} acceso de ${asig.codigo_usuario} a ${asig.codigo_empresa}`}
+                      >
+                        {asig.estado_registro === 'A' ? 'Revocar' : 'Reactivar'}
+                      </button>
                     </td>
                   </tr>
                 ))}

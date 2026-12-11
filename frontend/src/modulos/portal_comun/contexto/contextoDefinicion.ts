@@ -19,6 +19,7 @@ export interface ContextoSesionTipo {
   seleccionarEmpresa: (codigoEmpresa: string) => void;
   seleccionarPlan: (codigoPlan: string) => void;
   refrescarSesion: () => Promise<void>;
+  invalidarSesion: () => void;
 }
 
 export const ContextoSesion = createContext<ContextoSesionTipo | undefined>(

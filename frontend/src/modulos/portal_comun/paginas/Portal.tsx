@@ -33,6 +33,7 @@ function ContenidoPortal() {
   }
 
   const esAdministrador = usuario.rol_usuario === 'ADM';
+  const pestanaVisible = esAdministrador ? pestana : 'modulos';
 
   if (dentroModuloContable) {
     return (
@@ -111,7 +112,7 @@ function ContenidoPortal() {
         )}
 
         {/* Contenido según pestaña */}
-        {pestana === 'modulos' && (
+        {pestanaVisible === 'modulos' && (
           <>
             {!empresaSeleccionada ? (
               <SelectorEmpresa />
@@ -125,9 +126,13 @@ function ContenidoPortal() {
           </>
         )}
 
-        {esAdministrador && pestana === 'empresas' && <GestionEmpresas />}
-        {esAdministrador && pestana === 'usuarios' && <GestionUsuarios />}
-        {esAdministrador && pestana === 'asignaciones' && (
+        {esAdministrador && pestanaVisible === 'empresas' && (
+          <GestionEmpresas />
+        )}
+        {esAdministrador && pestanaVisible === 'usuarios' && (
+          <GestionUsuarios />
+        )}
+        {esAdministrador && pestanaVisible === 'asignaciones' && (
           <GestionAsignaciones />
         )}
       </main>
