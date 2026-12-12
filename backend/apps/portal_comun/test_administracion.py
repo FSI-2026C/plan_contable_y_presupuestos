@@ -222,12 +222,31 @@ class AdministracionPortalTests(TestCase):
             200,
         )
         detalle = reverse("empresa-plan", args=["EMP-01", ajeno.pk])
-        self.assertEqual(
-            usuario.get(detalle).json()["error"]["codigo"], "REGISTRO_NO_ENCONTRADO"
-        )
+        respuesta = usuario.get(detalle)
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "REGISTRO_NO_ENCONTRADO")
 
         propio.estado_registro = "I"
         propio.save(update_fields=["estado_registro"])
+        vencido = PlanContable.objects.create(
+            codigo_empresa="EMP-01",
+            **{
+                **base,
+                "codigo_plan": "VENCIDO",
+                "fecha_inicio": hoy - timedelta(days=30),
+                "fecha_fin": hoy - timedelta(days=1),
+            },
+        )
+        respuesta = usuario.get(listado)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json(), [])
+        detalle_vencido = reverse("empresa-plan", args=["EMP-01", vencido.pk])
+        respuesta = usuario.get(detalle_vencido)
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "REGISTRO_NO_ENCONTRADO")
+
+        vencido.estado_registro = "I"
+        vencido.save(update_fields=["estado_registro"])
         PlanContable.objects.create(
             codigo_empresa="EMP-01",
             **{
@@ -236,7 +255,9 @@ class AdministracionPortalTests(TestCase):
                 "fecha_inicio": hoy + timedelta(days=1),
             },
         )
-        self.assertEqual(usuario.get(listado).json(), [])
+        respuesta = usuario.get(listado)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json(), [])
 
     def test_plan_demo_se_prepara_una_vez_para_empresa_de_prueba(self):
         for _ in range(2):
