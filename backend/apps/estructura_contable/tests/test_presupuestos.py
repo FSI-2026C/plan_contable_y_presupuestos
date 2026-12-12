@@ -266,21 +266,24 @@ class PresupuestoApiTests(TestCase):
         self.assertEqual(respuesta_uno.status_code, 200)
         self.assertEqual(respuesta_varios.status_code, 200)
         self.assertEqual(len(respuesta_varios.json()), 4)
-        tabla_presupuesto = Presupuesto._meta.db_table
-        consultas_select_uno = [
+        tablas_listado = (
+            Presupuesto._meta.db_table,
+            PlanContable._meta.db_table,
+        )
+        consultas_listado_uno = [
             consulta
             for consulta in consultas_uno.captured_queries
             if consulta["sql"].lstrip().upper().startswith("SELECT")
-            and tabla_presupuesto in consulta["sql"]
+            and any(tabla in consulta["sql"] for tabla in tablas_listado)
         ]
-        consultas_select_varios = [
+        consultas_listado_varios = [
             consulta
             for consulta in consultas_varios.captured_queries
             if consulta["sql"].lstrip().upper().startswith("SELECT")
-            and tabla_presupuesto in consulta["sql"]
+            and any(tabla in consulta["sql"] for tabla in tablas_listado)
         ]
-        self.assertEqual(len(consultas_select_uno), 1)
-        self.assertEqual(len(consultas_select_varios), 1)
+        self.assertEqual(len(consultas_listado_uno), 2)
+        self.assertEqual(len(consultas_listado_varios), 2)
 
     def test_rechaza_duplicados_campos_reservados_moneda_invalida_y_plan_inactivo(self):
         usuario = self.iniciar_sesion("jefatura")
