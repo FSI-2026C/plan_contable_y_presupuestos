@@ -110,4 +110,11 @@ Registrar como mínimo cambios de cuentas, centros y transiciones de presupuesto
 - Arquitectura confirma la estrategia de identificadores de cuenta y centro frente a los contratos de II/III.
 - El equipo acuerda dónde se registra auditoría y cómo se identifica al actor.
 
-Hasta obtener esas confirmaciones, estos elementos son propuestas de diseño. Las entidades se incorporarán al diccionario físico revisado y sus migraciones se implementarán con las historias correspondientes.
+Hasta obtener esas confirmaciones, estos elementos son propuestas de diseño. Las entidades se incorporarán al diccionario físico revisado y sus migraciones se implementararán con las historias correspondientes.
+
+### Referencias externas y carga controlada de demostración (TT03.3 / TT03.4)
+
+Para ejecutar el recorrido de demostración controlado e idempotente sobre una empresa de prueba activa (`empresa_prueba = 'S'`, `estado_registro = 'A'`):
+
+```bash
+cd backend && uv run python manage.py cargar_datos_demo --codigo-empresa EMP-01
