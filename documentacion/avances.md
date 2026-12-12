@@ -11,19 +11,20 @@ El [backlog completo](planificacion.md) reconoce la base existente y organiza el
 
 ## Verificaciones locales registradas
 
-| Comprobación                                             | Resultado                                                                                                                 |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Ruff, formato Python y Prettier                          | Aprobados                                                                                                                 |
-| ESLint y tipos TypeScript                                | Aprobados                                                                                                                 |
-| `manage.py check`                                        | Sin problemas detectados                                                                                                  |
-| `makemigrations --check --dry-run`                       | Sin cambios; historial de BD no comprobado por falta de conexión                                                          |
-| Exportación OpenAPI con validación y generación de tipos | Aprobada                                                                                                                  |
-| Prueba Django de fallo de conexión sin detalles internos | Aprobada                                                                                                                  |
-| Suite completa Django con PostgreSQL                     | Bloqueada localmente por restricciones de conexiones/sockets; requiere ejecución en CI o entorno con PostgreSQL accesible |
-| Pruebas frontend                                         | Dos pruebas aprobadas                                                                                                     |
-| Build frontend                                           | Aprobado                                                                                                                  |
-| Configuración Compose                                    | Válida; construcción y arranque de los contenedores pendientes de comprobar                                               |
-| Arquitectura LaTeX                                       | PDF compilado en 25 páginas                                                                                               |
+| Comprobación                                             | Resultado                                                                                                     |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Lockfiles y contrato inicial (`TT01.1`)                  | Verificados (`backend/uv.lock`, `frontend/package-lock.json`, `openapi.yaml` y `esquema.d.ts` sincronizados) |
+| Ruff, formato Python y Prettier                          | Aprobados                                                                                                     |
+| ESLint y tipos TypeScript                                | Aprobados                                                                                                     |
+| `manage.py check`                                        | Sin problemas detectados                                                                                      |
+| `makemigrations --check --dry-run`                       | Sin cambios pendientes; historial comprobado sobre PostgreSQL 17                                              |
+| Exportación OpenAPI con validación y generación de tipos | Aprobada (`git diff --exit-code` limpio)                                                                      |
+| Prueba Django de fallo de conexión sin detalles internos | Aprobada                                                                                                      |
+| Suite completa Django con PostgreSQL                     | Aprobada localmente sobre PostgreSQL 17 en Docker (`Ran 2 tests - OK`)                                        |
+| Pruebas frontend                                         | Dos pruebas aprobadas (`Vitest`)                                                                              |
+| Build frontend                                           | Aprobado (`vite build`)                                                                                       |
+| Configuración Compose (`TT01.3`)                         | Válida; construcción y arranque comprobados (`db`, `backend` y `frontend` en `Healthy`; `200 OK` en web/API)  |
+| Arquitectura LaTeX                                       | PDF compilado en 25 páginas                                                                                   |
 
 ## Publicación y verificación remota
 
