@@ -14,6 +14,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import IntegrityError, connection, connections
 from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.timezone import localdate
 
@@ -273,6 +274,54 @@ class CentrosCostoIntegracionPortalTests(TestCase):
             HTTP_X_CSRFTOKEN=cliente.cookies[settings.CSRF_COOKIE_NAME].value,
             **extra,
         )
+
+    def test_listado_centros_usa_una_consulta_con_uno_o_varios_registros(self):
+        usuario = self.iniciar_sesion("analista")
+        ruta_lista = reverse("centros-empresa", args=["EMP-01"])
+        with connection.cursor() as cursor:
+            cursor.execute(
+                'INSERT INTO "F1M_CENTRO_COSTO" '
+                '("EmpCod", "CcoCod", "CcoNom", "CcoPadCod", "CcoEstReg") '
+                "VALUES (%s, %s, %s, %s, %s)",
+                ["EMP-01", "CENTRO-01", "Centro 1", None, "A"],
+            )
+
+        with CaptureQueriesContext(connection) as consultas_uno:
+            respuesta_uno = usuario.get(ruta_lista)
+
+        with connection.cursor() as cursor:
+            cursor.executemany(
+                'INSERT INTO "F1M_CENTRO_COSTO" '
+                '("EmpCod", "CcoCod", "CcoNom", "CcoPadCod", "CcoEstReg") '
+                "VALUES (%s, %s, %s, %s, %s)",
+                [
+                    ["EMP-01", f"CENTRO-0{indice}", f"Centro {indice}", None, "A"]
+                    for indice in range(2, 6)
+                ],
+            )
+
+        with CaptureQueriesContext(connection) as consultas_varios:
+            respuesta_varios = usuario.get(ruta_lista)
+
+        consultas_centros_uno = [
+            consulta
+            for consulta in consultas_uno.captured_queries
+            if consulta["sql"].lstrip().upper().startswith("SELECT")
+            and '"F1M_CENTRO_COSTO"' in consulta["sql"]
+        ]
+        consultas_centros_varios = [
+            consulta
+            for consulta in consultas_varios.captured_queries
+            if consulta["sql"].lstrip().upper().startswith("SELECT")
+            and '"F1M_CENTRO_COSTO"' in consulta["sql"]
+        ]
+
+        self.assertEqual(respuesta_uno.status_code, 200)
+        self.assertEqual(respuesta_varios.status_code, 200)
+        self.assertEqual(len(respuesta_uno.json()), 1)
+        self.assertEqual(len(respuesta_varios.json()), 5)
+        self.assertEqual(len(consultas_centros_uno), 1)
+        self.assertEqual(len(consultas_centros_varios), 1)
 
     def test_sin_sesion_todas_las_rutas_protegidas_responden_401(self):
         rutas = [
