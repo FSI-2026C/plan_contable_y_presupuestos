@@ -164,23 +164,30 @@ class AdministracionPortalTests(TestCase):
         ruta = reverse("portal-asignaciones")
         acceso = reverse("portal-acceso")
         datos = {"codigo_usuario": "analista", "codigo_empresa": "EMP-02"}
-        empresa = {"codigo_empresa": "EMP-02"}
-        self.assertEqual(usuario.get(acceso, empresa).status_code, 403)
+        empresa_asignada = {"codigo_empresa": "EMP-01"}
+        empresa_ajena = {"codigo_empresa": "EMP-02"}
+        self.assertEqual(usuario.get(acceso, empresa_asignada).status_code, 200)
+        respuesta = usuario.get(acceso, empresa_ajena)
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "EMPRESA_NO_AUTORIZADA")
         respuesta = self.enviar(
             admin, "post", ruta, {**datos, "codigo_empresa": "AJENA"}
         )
         self.assertEqual(respuesta.json()["error"]["codigo"], "REFERENCIA_INVALIDA")
         self.assertEqual(self.enviar(admin, "post", ruta, datos).status_code, 201)
         self.assertEqual(self.enviar(admin, "post", ruta, datos).status_code, 409)
-        self.assertEqual(usuario.get(acceso, empresa).status_code, 200)
+        self.assertEqual(usuario.get(acceso, empresa_ajena).status_code, 200)
 
         detalle = reverse("portal-asignacion", args=["analista", "EMP-02"])
         respuesta = self.enviar(admin, "patch", detalle, {"estado_registro": "I"})
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual(usuario.get(acceso, empresa).status_code, 403)
+        respuesta = usuario.get(acceso, empresa_ajena)
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "EMPRESA_NO_AUTORIZADA")
+        self.assertEqual(usuario.get(acceso, empresa_asignada).status_code, 200)
         respuesta = self.enviar(admin, "patch", detalle, {"estado_registro": "A"})
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual(usuario.get(acceso, empresa).status_code, 200)
+        self.assertEqual(usuario.get(acceso, empresa_ajena).status_code, 200)
 
     def test_planes_restringidos_por_empresa_y_vigencia(self):
         hoy = localdate()
