@@ -106,6 +106,20 @@ Estos casos están definidos para los próximos hitos. Con excepción del alcanc
 
 En cada historia se revisan también carga, vacío, mensajes de validación y error, etiquetas y teclado. Una prueba de reglas en backend no acredita por sí sola esos resultados de interfaz. Las verificaciones concurrentes usan PostgreSQL y operaciones independientes; se coordinan con TT04.3 para no duplicar matrices.
 
+## Medición de consultas y mapa de defectos TT04.5 — 12/12/2026
+
+Las pruebas de `001d132` y el ajuste de la medición de presupuestos en `13b4048` comparan listados con distinto volumen de datos. Preparan los registros fuera de los bloques medidos y comprueban consultas a las tablas del listado, sin contar como consultas por fila el resto de la autenticación.
+
+| Listado y prueba | Escenario medido | Resultado observado | Alcance y límite |
+| --- | --- | --- | --- |
+| Presupuestos — `test_listado_carga_plan_en_una_consulta_para_varios_presupuestos` en `backend/apps/estructura_contable/tests/test_presupuestos.py` | Un presupuesto frente a cuatro del mismo plan; se cuentan consultas a presupuesto y plan. | Dos `SELECT` relacionados en ambos casos: uno resuelve el plan autorizado y otro lista los presupuestos junto con su plan. No aparece una lectura adicional por presupuesto. | Protege el `select_related("plan")`; si se elimina y el serializador vuelve a leer plan por fila, el conteo aumenta. No mide paginación ni volúmenes de producción. |
+| Planes — `test_listado_de_planes_no_consulta_por_cada_registro` en `backend/apps/portal_comun/test_administracion.py` | Un plan vigente frente al mismo plan y tres históricos inactivos. | Un `SELECT` a planes en ambos casos; solo se devuelve el plan vigente. | La restricción `plan_activo_unico_por_empresa` permite como máximo un plan activo y el endpoint excluye los inactivos. Esta línea base no demuestra costo para varios planes elegibles ni cubre un cambio futuro de esa regla. |
+| Centros — `test_listado_centros_usa_una_consulta_con_uno_o_varios_registros` en `backend/apps/estructura_contable/tests/test_centros_api.py` | Un centro frente a cinco de la misma empresa. | Un `SELECT` a `F1M_CENTRO_COSTO` en ambos casos. | Confirma que el listado actual recupera sus filas en una consulta. No evalúa planes de ejecución, índices ni tamaños de producción. |
+
+No se identificó ni reprodujo un defecto de consultas en este corte; estas pruebas son protecciones ante regresiones de rendimiento, no correcciones de un defecto confirmado. La auditoría sigue pendiente según la revisión de abajo: los listados medidos no generan trazas de mutación y no se atribuye a esta medición evidencia de actor, acción o instante.
+
+Verificaciones de esta rama: Ruff format y Ruff check sobre los tres archivos de pruebas; las suites `apps.estructura_contable.tests.test_presupuestos`, `apps.estructura_contable.tests.test_centros_api` y `apps.portal_comun.test_administracion` aprobaron 27/27 pruebas en PostgreSQL. También se ejecutaron los tres casos de medición de forma aislada (3/3 aprobados). Los hooks del commit `13b4048` aprobaron Ruff; ESLint y Prettier se omitieron al no haber archivos frontend afectados. Los commits propios del corte son `001d132` (mediciones), `13b4048` (corrección del conteo relacionado) y `ef02b25` (estado de auditoría). No hay PR ni CI de esta rama registrados todavía.
+
 ## Revisión de auditoría TT04.5 — 12/12/2026
 
 Se revisaron los modelos, vistas, repositorios y pruebas del backend presentes en esta rama, junto con la propuesta de auditoría mínima de `documentacion/datos/README.md`. No se encontró un mecanismo implementado que persista actor, acción e instante. Los logs existentes registran errores operativos; no acreditan auditoría de cambios. Por tanto, no hay una prueba de auditoría que pueda marcarse como aprobada en este corte.
