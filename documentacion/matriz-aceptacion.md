@@ -106,6 +106,19 @@ Estos casos están definidos para los próximos hitos. Con excepción del alcanc
 
 En cada historia se revisan también carga, vacío, mensajes de validación y error, etiquetas y teclado. Una prueba de reglas en backend no acredita por sí sola esos resultados de interfaz. Las verificaciones concurrentes usan PostgreSQL y operaciones independientes; se coordinan con TT04.3 para no duplicar matrices.
 
+## Revisión de auditoría TT04.5 — 12/12/2026
+
+Se revisaron los modelos, vistas, repositorios y pruebas del backend presentes en esta rama, junto con la propuesta de auditoría mínima de `documentacion/datos/README.md`. No se encontró un mecanismo implementado que persista actor, acción e instante. Los logs existentes registran errores operativos; no acreditan auditoría de cambios. Por tanto, no hay una prueba de auditoría que pueda marcarse como aprobada en este corte.
+
+| Operación del alcance | Historia vinculada | Estado observado y trabajo pendiente |
+| --- | --- | --- |
+| Alta, modificación e inactivación de centros de costo | HU05.1 / HU05.3 | La API permite las operaciones, pero no persiste actor, acción ni instante. Pendiente definir e implementar auditoría transaccional y agregar pruebas para alta, edición e inactivación. |
+| Creación de presupuesto borrador | HU07.1 / HU07.3 | La API crea presupuestos BOR, sin registro de auditoría visible. Pendiente incluir actor, acción e instante y comprobarlos en una prueba. |
+| Aprobación y anulación de presupuesto | HU09.1 / HU09.4 | Las transiciones no están implementadas en el código revisado. Pendientes la implementación y sus pruebas de trazabilidad, incluyendo el motivo de anulación. |
+| Altas, cambios y bajas de cuentas | HU02.4 / HU04.4 | No hay modelos ni API de cuentas implementados en el código revisado. La auditoría y sus pruebas quedan pendientes junto con esas historias. |
+
+El diseño propuesto en TT03.2 describe un registro append-only dentro de la transacción, con identificador de entidad, acción, actor, fecha/hora UTC y motivo cuando corresponda. Siguen pendientes el acuerdo sobre tabla o mecanismo compartido, la referencia del actor, retención y protección contra modificaciones. Este registro documenta una revisión de código; no sustituye las pruebas de las historias ni cierra TT03.2, HU05.3, HU07.3 o HU09.4.
+
 ## Registro del hito actual y siguiente ejecución
 
 | Fecha / versión                                  | Casos                                                     | Resultado observado                                                                                                                           | Evidencia y siguiente paso                                                                                         |
