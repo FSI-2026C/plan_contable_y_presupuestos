@@ -83,12 +83,27 @@ class AdministracionPortalTests(TestCase):
                 self.assertEqual(
                     usuario.get(ruta).json()["error"]["codigo"], "ROL_NO_AUTORIZADO"
                 )
+                respuesta = self.enviar(usuario, "post", ruta, {})
+                self.assertEqual(respuesta.status_code, 403)
                 self.assertEqual(
-                    self.enviar(usuario, "post", ruta, {}).status_code, 403
+                    respuesta.json()["error"]["codigo"], "ROL_NO_AUTORIZADO"
                 )
                 self.assertEqual(admin.get(ruta).status_code, 200)
                 self.assertEqual(
                     admin.post(ruta).json()["error"]["codigo"], "CSRF_INVALIDO"
+                )
+
+        for recurso, argumentos in (
+            ("empresa", ["EMP-01"]),
+            ("usuario", ["analista"]),
+            ("asignacion", ["analista", "EMP-01"]),
+        ):
+            with self.subTest(recurso=recurso):
+                ruta = reverse(f"portal-{recurso}", args=argumentos)
+                respuesta = self.enviar(usuario, "patch", ruta, {})
+                self.assertEqual(respuesta.status_code, 403)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "ROL_NO_AUTORIZADO"
                 )
 
         self.assertEqual(admin.get(reverse("portal-sesion")).json()["empresas"], [])

@@ -205,6 +205,36 @@ describe('Portal común y acceso a los módulos (HU01.2)', () => {
     expect(await screen.findByText('20123456789')).toBeInTheDocument();
   });
 
+  it('no muestra administración ni consulta sus API para rol USR', async () => {
+    vi.mocked(apiSesion.consultarSesion).mockResolvedValue({
+      autenticado: true,
+      sesion: {
+        usuario: {
+          codigo_usuario: 'USR-01',
+          nombre_usuario: 'contador',
+          rol_usuario: 'USR',
+        },
+        empresas: [{ codigo_empresa: 'EMP-01', razon_social: 'Empresa Norte' }],
+      },
+    });
+
+    render(<Portal />);
+
+    expect(await screen.findByText('Empresa Norte')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Empresas (ADM)' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Usuarios (ADM)' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Asignaciones (ADM)' }),
+    ).not.toBeInTheDocument();
+    expect(apiAdministracion.listarEmpresasAdmin).not.toHaveBeenCalled();
+    expect(apiAdministracion.listarUsuariosAdmin).not.toHaveBeenCalled();
+    expect(apiAdministracion.listarAsignacionesAdmin).not.toHaveBeenCalled();
+  });
+
   it.each(['respuesta', 'excepcion'])(
     'conserva la sesión si falla el cierre (%s) y permite reintentar',
     async (fallo) => {
