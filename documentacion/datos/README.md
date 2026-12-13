@@ -136,3 +136,30 @@ docker compose run --rm backend .venv/bin/python manage.py cargar_datos_demo --c
 ```
 
 La empresa, usuarios y maestro compartido de centros conservan el aprovisionamiento acordado con el integrador; este comando no crea otra estructura de identidad ni acredita integracion con II/III. La carga PCGE es un subconjunto de demostracion, no una importacion del catalogo nacional completo.
+
+## Consulta de cuentas (HU03.1)
+
+Las rutas de lectura usan la sesion del portal y validan en cada peticion la asignacion a la empresa y la pertenencia del plan. ADM y USR autorizados pueden consultar. Una cabecera opcional `X-Empresa-ID` debe coincidir con la empresa de la ruta.
+
+- `GET /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/`: listado paginado.
+- `GET /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/`: detalle por UUID.
+
+Parametros del listado (nombres en espanol):
+
+| Parametro | Uso |
+| --- | --- |
+| `buscar` | Coincidencia parcial por codigo o nombre, sin distinguir mayusculas; hasta 150 caracteres. Vacio equivale a no filtrar. |
+| `estado_registro` | `A` o `I`; omitido devuelve ambos estados. |
+| `imputable` | `true` o `false`; permite seleccionar cuentas de operacion o agrupadoras. |
+| `pagina` | Entero desde 1; por defecto 1. |
+| `tamano_pagina` | Entero de 1 a 100; por defecto 25. |
+
+La respuesta contiene `total`, `pagina`, `tamano_pagina`, `total_paginas` y `resultados`. Se ordena por codigo textual y se conservan ceros iniciales. Si no hay coincidencias, la pagina 1 devuelve total 0, total_paginas 1 y resultados vacios; una pagina fuera del rango devuelve 400, sin sustituir silenciosamente la pagina solicitada. Los parametros desconocidos y filtros invalidos tambien responden 400 con el formato comun por campo.
+
+Cada cuenta distingue `id_cuenta` UUID, `codigo_cuenta` empresarial, `codigo_pcge` base, descripcion PCGE, empresa/plan y padre (UUID y codigo, nulos si no existe), ademas de naturaleza, imputabilidad, exigencia de centro, presupuesto, vigencia y estado. La lectura de cuentas o planes inactivos conserva el historial y no autoriza nuevas imputaciones. No se expone una cuenta cambiando el plan o la empresa de su ruta.
+
+Errores del contrato: 400 solicitud invalida/cabecera contradictoria, 401 sin sesion valida, 403 empresa no autorizada, 404 plan o cuenta fuera del ambito/inexistentes y 503 fallo de base sin detalles internos. El OpenAPI generado y los tipos TypeScript definen las operaciones `listar_cuentas_plan` y `consultar_cuenta_plan`. La aceptacion conjunta del consumidor II sigue en #26.
+
+Se reutiliza el indice unico de `(id_plan, codigo_cuenta)` para acotar al plan y ordenar; no se agregan indices redundantes. La consulta trae plan, PCGE y padre con joins y pagina en SQL: un COUNT y un SELECT de cuentas, sin lecturas adicionales por fila. La busqueda parcial por nombre/codigo puede recorrer las filas del plan; no se promete un indice para esa busqueda ni rendimiento de produccion sin medir volumen y planes de ejecucion reales.
+
+Max puede integrar el listado/detalle en #25 y utilizar la consulta de agrupadoras como apoyo para elegir padre en #21. La API de alta y el catalogo de opciones PCGE completo siguen en #21; no se implementan modificacion, baja ni consulta de dimensiones para II en esta entrega.

@@ -3,6 +3,7 @@
 from django.urls import path
 
 from .centros_views import CentroEmpresaView, CentrosEmpresaListView
+from .consulta_cuentas import CuentaPlanView, CuentasPlanView
 from .planes import PlanesView, PlanView
 from .presupuestos import PresupuestoPlanView, PresupuestosPlanView
 from .views import EstadoView
@@ -18,6 +19,16 @@ urlpatterns = [
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/",
         PlanView.as_view(),
         name="empresa-plan",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/cuentas/",
+        CuentasPlanView.as_view(),
+        name="plan-cuentas",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/cuentas/<uuid:id_cuenta>/",
+        CuentaPlanView.as_view(),
+        name="plan-cuenta",
     ),
     path(
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/",

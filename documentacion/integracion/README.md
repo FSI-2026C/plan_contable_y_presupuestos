@@ -86,3 +86,7 @@ La demostración final conserva el recorrido III → II → I: operación en PEN
 ## Incremento local de cuentas y dimensiones
 
 Se incorporan el modelo y servicio de alta de cuentas de HU02.1, asumidos por Sandra, y se conectan las reglas de Sharon a cuentas persistidas con FK. Las tablas locales y sus campos estan en [datos](../datos/README.md). El cargador demo guarda ancestros PCGE y cuatro cuentas operativas reales. No cambia el contrato de identidad, empresa, moneda o centros compartidos. La API de cuentas (#21), la consulta de dimensiones para II (#35), la conciliacion fisica consolidada y la adopcion efectiva por II/III siguen pendientes; este incremento no acredita esos acuerdos.
+
+## Consulta implementada de cuentas
+
+HU03.1 publica en OpenAPI listado paginado y detalle por UUID bajo empresa/plan autorizados. Los parametros y campos se explican en [consulta de cuentas](../datos/README.md#consulta-de-cuentas-hu031). Conserva la sesion y las reglas de acceso ya existentes; no modifica el acuerdo de identidad ni acredita adopcion por II/III. La conformidad del consumidor sigue en #26 y las operaciones de escritura en sus historias.
