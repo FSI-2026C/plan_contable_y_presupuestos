@@ -300,3 +300,79 @@ class ConsultaCuentasApiTests(TestCase):
             respuesta = self.cliente.get(self.lista)
         self.assertEqual(respuesta.status_code, 503)
         self.assertNotIn("detalle interno", respuesta.content.decode())
+
+    def test_alta_cuenta_adm_crea_activa_y_rechaza_campos_reservados_y_duplicado(self):
+        adm = self.iniciar_sesion("jefatura")
+        adm.get(reverse("portal-csrf"))
+        token = adm.cookies["csrftoken"].value
+
+        respuesta = adm.post(
+            self.lista,
+            data={
+                "codigo_cuenta": "6211099",
+                "nombre_cuenta": "Bonificaciones",
+                "codigo_pcge": "6211",
+                "naturaleza": "D",
+                "fecha_inicio": "2026-01-01",
+                "id_padre": str(self.padre.pk),
+                "imputable": True,
+                "requiere_centro": True,
+                "presupuestable": True,
+            },
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(respuesta.status_code, 201)
+        self.assertEqual(respuesta.json()["estado_registro"], "A")
+        self.assertEqual(respuesta.json()["codigo_cuenta"], "6211099")
+
+        duplicado = adm.post(
+            self.lista,
+            data={
+                "codigo_cuenta": "6211099",
+                "nombre_cuenta": "Repetida",
+                "codigo_pcge": "6211",
+                "naturaleza": "D",
+                "fecha_inicio": "2026-01-01",
+            },
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(duplicado.status_code, 409)
+        self.assertEqual(duplicado.json()["error"]["codigo"], "REGISTRO_DUPLICADO")
+
+        campo_reservado = adm.post(
+            self.lista,
+            data={
+                "codigo_cuenta": "6211098",
+                "nombre_cuenta": "Con estado forzado",
+                "codigo_pcge": "6211",
+                "naturaleza": "D",
+                "fecha_inicio": "2026-01-01",
+                "estado_registro": "I",
+            },
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(campo_reservado.status_code, 400)
+
+    def test_alta_cuenta_requiere_adm_y_pcge_lista_nodos(self):
+        self.cliente.get(reverse("portal-csrf"))
+        token = self.cliente.cookies["csrftoken"].value
+        prohibido = self.cliente.post(
+            self.lista,
+            data={
+                "codigo_cuenta": "6211097",
+                "nombre_cuenta": "Sin permiso",
+                "codigo_pcge": "6211",
+                "naturaleza": "D",
+                "fecha_inicio": "2026-01-01",
+            },
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(prohibido.status_code, 403)
+
+        pcge = self.cliente.get(reverse("catalogo-pcge"))
+        self.assertEqual(pcge.status_code, 200)
+        self.assertTrue(any(n["codigo_pcge"] == "6211" for n in pcge.json()))
