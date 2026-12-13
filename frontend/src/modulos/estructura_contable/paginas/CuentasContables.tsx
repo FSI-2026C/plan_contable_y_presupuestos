@@ -20,7 +20,6 @@ export interface CuentasContablesProps {
   razonSocial: string;
   idPlan: string;
   codigoPlan: string;
-  esAdministrador?: boolean;
   onSesionExpirada?: () => void;
 }
 
@@ -53,17 +52,27 @@ function construirFiltrosApi(
   return filtros;
 }
 
-export function CuentasContables({
+export function CuentasContables(props: CuentasContablesProps) {
+  return (
+    <ContenidoCuentas
+      key={`${props.codigoEmpresa}:${props.idPlan}`}
+      {...props}
+    />
+  );
+}
+
+function ContenidoCuentas({
   codigoEmpresa,
   razonSocial,
   idPlan,
   codigoPlan,
-  esAdministrador = false,
   onSesionExpirada,
 }: CuentasContablesProps) {
   const [cuentas, setCuentas] = useState<CuentaConsulta[]>([]);
   const [nodosPcge, setNodosPcge] = useState<NodoPcge[]>([]);
   const [cuentasPadre, setCuentasPadre] = useState<CuentaConsulta[]>([]);
+  const [referenciasListas, setReferenciasListas] = useState(false);
+  const [errorReferencias, setErrorReferencias] = useState<string | null>(null);
   const [total, setTotal] = useState<number>(0);
   const [pagina, setPagina] = useState<number>(1);
   const [totalPaginas, setTotalPaginas] = useState<number>(1);
@@ -82,43 +91,74 @@ export function CuentasContables({
   const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!esAdministrador) {
-      return;
-    }
-
     const controlador = new AbortController();
 
     async function cargarReferencias() {
+      setReferenciasListas(false);
+      setErrorReferencias(null);
+      setCuentasPadre([]);
+      setNodosPcge([]);
+
       try {
-        const [resPcge, resAgrupadoras] = await Promise.all([
-          listarCatalogoPcge(controlador.signal),
-          listarCuentasPlan(
-            codigoEmpresa,
-            idPlan,
-            {
-              estado_registro: 'A',
-              imputable: false,
-              pagina: 1,
-              tamano_pagina: 100,
-            },
-            controlador.signal,
-          ),
-        ]);
+        const resPcge = await listarCatalogoPcge(controlador.signal);
 
         if (controlador.signal.aborted) {
           return;
         }
 
-        if (resPcge.exito) {
-          setNodosPcge(resPcge.nodos);
+        if (!resPcge.exito) {
+          setErrorReferencias(resPcge.mensaje);
+
+          if (resPcge.sesionExpirada) {
+            onSesionExpirada?.();
+          }
+
+          return;
         }
 
-        if (resAgrupadoras.exito) {
-          setCuentasPadre(resAgrupadoras.pagina.resultados);
-        }
+        const agrupadoras: CuentaConsulta[] = [];
+        let paginaPadres = 1;
+        let totalPaginasPadres = 1;
+        do {
+          const resultado = await listarCuentasPlan(
+            codigoEmpresa,
+            idPlan,
+            {
+              estado_registro: 'A',
+              imputable: false,
+              pagina: paginaPadres,
+              tamano_pagina: 100,
+            },
+            controlador.signal,
+          );
+
+          if (controlador.signal.aborted) {
+            return;
+          }
+
+          if (!resultado.exito) {
+            setErrorReferencias(resultado.mensaje);
+
+            if (resultado.sesionExpirada) {
+              onSesionExpirada?.();
+            }
+
+            return;
+          }
+
+          agrupadoras.push(...resultado.pagina.resultados);
+          totalPaginasPadres = resultado.pagina.total_paginas;
+          paginaPadres += 1;
+        } while (paginaPadres <= totalPaginasPadres);
+        setNodosPcge(resPcge.nodos);
+        setCuentasPadre(agrupadoras);
+        setReferenciasListas(true);
       } catch (err) {
         if (!controlador.signal.aborted) {
           console.error('Error al cargar referencias de alta:', err);
+          setErrorReferencias(
+            'No se pudieron cargar las referencias para crear cuentas.',
+          );
         }
       }
     }
@@ -126,7 +166,7 @@ export function CuentasContables({
     void cargarReferencias();
 
     return () => controlador.abort();
-  }, [esAdministrador, codigoEmpresa, idPlan, recarga]);
+  }, [codigoEmpresa, idPlan, recarga, onSesionExpirada]);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -195,6 +235,10 @@ export function CuentasContables({
   ]);
 
   const manejarCreacion = async (datos: CrearCuentaInput): Promise<boolean> => {
+    if (!referenciasListas || enviando) {
+      return false;
+    }
+
     setEnviando(true);
     setError(null);
     setMensaje(null);
@@ -287,14 +331,15 @@ export function CuentasContables({
         </div>
       )}
 
-      {esAdministrador && (
-        <FormularioCuenta
-          nodosPcge={nodosPcge}
-          cuentasPadre={cuentasPadre}
-          enviando={enviando}
-          onCrear={manejarCreacion}
-        />
-      )}
+      {errorReferencias && <p role="alert">{errorReferencias}</p>}
+
+      <FormularioCuenta
+        nodosPcge={nodosPcge}
+        cuentasPadre={cuentasPadre}
+        enviando={enviando}
+        deshabilitado={!referenciasListas}
+        onCrear={manejarCreacion}
+      />
 
       {cuentaSeleccionada && (
         <DetalleCuenta

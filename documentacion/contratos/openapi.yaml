@@ -1234,7 +1234,8 @@ paths:
     post:
       operationId: crear_cuenta_plan
       description: Crea una cuenta contable activa en el plan autorizado usando los
-        servicios de dominio de HU02.1. Requiere rol ADM y cabecera CSRF.
+        servicios de dominio de HU02.1. ADM y USR autorizados pueden crear; requiere
+        cabecera CSRF.
       parameters:
       - in: header
         name: X-CSRFToken

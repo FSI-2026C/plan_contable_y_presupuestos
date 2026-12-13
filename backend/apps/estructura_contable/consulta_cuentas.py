@@ -235,7 +235,8 @@ class CuentasPlanView(ConsultaCuentasBaseView):
         tags=["estructura_contable"],
         description=(
             "Crea una cuenta contable activa en el plan autorizado usando los "
-            "servicios de dominio de HU02.1. Requiere rol ADM y cabecera CSRF."
+            "servicios de dominio de HU02.1. ADM y USR autorizados pueden crear; "
+            "requiere cabecera CSRF."
         ),
         parameters=PARAMETROS_ESCRITURA_CUENTA,
         request=CrearCuentaSerializer,
@@ -248,8 +249,6 @@ class CuentasPlanView(ConsultaCuentasBaseView):
             raise ErrorPortal(401, "SESION_REQUERIDA", "Inicie sesion para continuar.")
 
         comprobar_empresa(request, usuario, codigo_empresa)
-        if usuario.rol_usuario != "ADM":
-            raise ErrorPortal(403, "ROL_NO_AUTORIZADO", "Se requiere el rol ADM.")
 
         get_object_or_404(PlanContable, pk=id_plan, codigo_empresa=codigo_empresa)
         entrada = CrearCuentaSerializer(data=request.data)

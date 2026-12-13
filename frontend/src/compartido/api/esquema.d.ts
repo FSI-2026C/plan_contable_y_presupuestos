@@ -223,7 +223,7 @@ export interface paths {
         /** @description Lista cuentas activas e inactivas del plan autorizado, incluidas las historicas. Buscar coincide parcialmente con codigo o nombre, sin distinguir mayusculas. Orden por codigo textual; pagina inicial 1, tamano 25, maximo 100. Un listado vacio tiene total 0 y una pagina vacia. Una pagina inexistente responde 400. */
         get: operations["listar_cuentas_plan"];
         put?: never;
-        /** @description Crea una cuenta contable activa en el plan autorizado usando los servicios de dominio de HU02.1. Requiere rol ADM y cabecera CSRF. */
+        /** @description Crea una cuenta contable activa en el plan autorizado usando los servicios de dominio de HU02.1. ADM y USR autorizados pueden crear; requiere cabecera CSRF. */
         post: operations["crear_cuenta_plan"];
         delete?: never;
         options?: never;
