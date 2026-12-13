@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { consultarSesion, listarPlanesEmpresa } from '../api/sesion';
 import { ProveedorSesion } from './ContextoSesion';
@@ -89,6 +89,12 @@ describe('Plan y empresa del portal', () => {
     expect(sessionStorage.getItem('portal_comun_empresa_activa')).toBe(
       'EMP-02',
     );
+    await waitFor(() => {
+      expect(listarPlanesEmpresa).toHaveBeenLastCalledWith(
+        'EMP-02',
+        expect.anything(),
+      );
+    });
   });
 
   it('conserva el plan si se selecciona la misma empresa', async () => {

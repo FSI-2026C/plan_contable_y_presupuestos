@@ -74,7 +74,9 @@ class SesionPortalTests(SimpleTestCase):
         )
 
     def test_sesion_lista_solo_empresas_asignadas_y_omite_el_hash(self):
-        self.assertEqual(self.cliente.get(self.ruta_sesion).status_code, 401)
+        respuesta = self.cliente.get(self.ruta_sesion)
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "SESION_REQUERIDA")
         self.assertEqual(self.iniciar_sesion().status_code, 204)
         respuesta = self.cliente.get(self.ruta_sesion)
 
@@ -95,7 +97,10 @@ class SesionPortalTests(SimpleTestCase):
         respuesta = self.cliente.post(self.ruta_sesion)
         self.assertEqual(respuesta.status_code, 403)
         self.buscar_usuario.assert_not_called()
-        self.assertEqual(self.iniciar_sesion("incorrecta").status_code, 401)
+        respuesta = self.iniciar_sesion("incorrecta")
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "CREDENCIALES_INVALIDAS")
+        self.assertEqual(self.cliente.get(self.ruta_sesion).status_code, 401)
         self.assertNotIn(settings.SESSION_COOKIE_NAME, self.cliente.cookies)
 
     def test_valida_empresa_asignada_y_rechaza_otra(self):
@@ -123,7 +128,9 @@ class SesionPortalTests(SimpleTestCase):
         self.assertEqual(respuesta.status_code, 204)
         cliente_anterior = Client()
         cliente_anterior.cookies[settings.SESSION_COOKIE_NAME] = cookie
-        self.assertEqual(cliente_anterior.get(self.ruta_sesion).status_code, 401)
+        respuesta = cliente_anterior.get(self.ruta_sesion)
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "SESION_REQUERIDA")
 
     def test_sesion_expira_a_las_ocho_horas(self):
         with patch("apps.portal_comun.sesiones.time", return_value=1000):
@@ -132,7 +139,10 @@ class SesionPortalTests(SimpleTestCase):
         with patch(
             "apps.portal_comun.sesiones.time", return_value=1000 + DURACION_SESION
         ):
-            self.assertEqual(self.cliente.get(self.ruta_sesion).status_code, 401)
+            respuesta = self.cliente.get(self.ruta_sesion)
+
+        self.assertEqual(respuesta.status_code, 401)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "SESION_REQUERIDA")
 
     def test_cambio_de_contrasena_invalida_la_sesion(self):
         self.assertEqual(self.iniciar_sesion().status_code, 204)

@@ -83,12 +83,27 @@ class AdministracionPortalTests(TestCase):
                 self.assertEqual(
                     usuario.get(ruta).json()["error"]["codigo"], "ROL_NO_AUTORIZADO"
                 )
+                respuesta = self.enviar(usuario, "post", ruta, {})
+                self.assertEqual(respuesta.status_code, 403)
                 self.assertEqual(
-                    self.enviar(usuario, "post", ruta, {}).status_code, 403
+                    respuesta.json()["error"]["codigo"], "ROL_NO_AUTORIZADO"
                 )
                 self.assertEqual(admin.get(ruta).status_code, 200)
                 self.assertEqual(
                     admin.post(ruta).json()["error"]["codigo"], "CSRF_INVALIDO"
+                )
+
+        for recurso, argumentos in (
+            ("empresa", ["EMP-01"]),
+            ("usuario", ["analista"]),
+            ("asignacion", ["analista", "EMP-01"]),
+        ):
+            with self.subTest(recurso=recurso):
+                ruta = reverse(f"portal-{recurso}", args=argumentos)
+                respuesta = self.enviar(usuario, "patch", ruta, {})
+                self.assertEqual(respuesta.status_code, 403)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "ROL_NO_AUTORIZADO"
                 )
 
         self.assertEqual(admin.get(reverse("portal-sesion")).json()["empresas"], [])
@@ -149,23 +164,30 @@ class AdministracionPortalTests(TestCase):
         ruta = reverse("portal-asignaciones")
         acceso = reverse("portal-acceso")
         datos = {"codigo_usuario": "analista", "codigo_empresa": "EMP-02"}
-        empresa = {"codigo_empresa": "EMP-02"}
-        self.assertEqual(usuario.get(acceso, empresa).status_code, 403)
+        empresa_asignada = {"codigo_empresa": "EMP-01"}
+        empresa_ajena = {"codigo_empresa": "EMP-02"}
+        self.assertEqual(usuario.get(acceso, empresa_asignada).status_code, 200)
+        respuesta = usuario.get(acceso, empresa_ajena)
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "EMPRESA_NO_AUTORIZADA")
         respuesta = self.enviar(
             admin, "post", ruta, {**datos, "codigo_empresa": "AJENA"}
         )
         self.assertEqual(respuesta.json()["error"]["codigo"], "REFERENCIA_INVALIDA")
         self.assertEqual(self.enviar(admin, "post", ruta, datos).status_code, 201)
         self.assertEqual(self.enviar(admin, "post", ruta, datos).status_code, 409)
-        self.assertEqual(usuario.get(acceso, empresa).status_code, 200)
+        self.assertEqual(usuario.get(acceso, empresa_ajena).status_code, 200)
 
         detalle = reverse("portal-asignacion", args=["analista", "EMP-02"])
         respuesta = self.enviar(admin, "patch", detalle, {"estado_registro": "I"})
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual(usuario.get(acceso, empresa).status_code, 403)
+        respuesta = usuario.get(acceso, empresa_ajena)
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "EMPRESA_NO_AUTORIZADA")
+        self.assertEqual(usuario.get(acceso, empresa_asignada).status_code, 200)
         respuesta = self.enviar(admin, "patch", detalle, {"estado_registro": "A"})
         self.assertEqual(respuesta.status_code, 200)
-        self.assertEqual(usuario.get(acceso, empresa).status_code, 200)
+        self.assertEqual(usuario.get(acceso, empresa_ajena).status_code, 200)
 
     def test_planes_restringidos_por_empresa_y_vigencia(self):
         hoy = localdate()
@@ -200,12 +222,31 @@ class AdministracionPortalTests(TestCase):
             200,
         )
         detalle = reverse("empresa-plan", args=["EMP-01", ajeno.pk])
-        self.assertEqual(
-            usuario.get(detalle).json()["error"]["codigo"], "REGISTRO_NO_ENCONTRADO"
-        )
+        respuesta = usuario.get(detalle)
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "REGISTRO_NO_ENCONTRADO")
 
         propio.estado_registro = "I"
         propio.save(update_fields=["estado_registro"])
+        vencido = PlanContable.objects.create(
+            codigo_empresa="EMP-01",
+            **{
+                **base,
+                "codigo_plan": "VENCIDO",
+                "fecha_inicio": hoy - timedelta(days=30),
+                "fecha_fin": hoy - timedelta(days=1),
+            },
+        )
+        respuesta = usuario.get(listado)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json(), [])
+        detalle_vencido = reverse("empresa-plan", args=["EMP-01", vencido.pk])
+        respuesta = usuario.get(detalle_vencido)
+        self.assertEqual(respuesta.status_code, 404)
+        self.assertEqual(respuesta.json()["error"]["codigo"], "REGISTRO_NO_ENCONTRADO")
+
+        vencido.estado_registro = "I"
+        vencido.save(update_fields=["estado_registro"])
         PlanContable.objects.create(
             codigo_empresa="EMP-01",
             **{
@@ -214,7 +255,9 @@ class AdministracionPortalTests(TestCase):
                 "fecha_inicio": hoy + timedelta(days=1),
             },
         )
-        self.assertEqual(usuario.get(listado).json(), [])
+        respuesta = usuario.get(listado)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json(), [])
 
     def test_plan_demo_se_prepara_una_vez_para_empresa_de_prueba(self):
         for _ in range(2):
