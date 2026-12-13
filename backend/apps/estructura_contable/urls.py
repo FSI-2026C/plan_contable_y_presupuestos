@@ -9,13 +9,14 @@ from .asignaciones_views import (
     TechosPresupuestoView,
 )
 from .centros_views import CentroEmpresaView, CentrosEmpresaListView
-from .consulta_cuentas import CuentaPlanView, CuentasPlanView
+from .consulta_cuentas import CuentaPlanView, CuentasPlanView, PcgeListView
 from .planes import PlanesView, PlanView
 from .presupuestos import PresupuestoPlanView, PresupuestosPlanView
 from .views import EstadoView
 
 urlpatterns = [
     path("estado/", EstadoView.as_view(), name="estado"),
+    path("pcge/", PcgeListView.as_view(), name="catalogo-pcge"),
     path(
         "empresas/<str:codigo_empresa>/planes/",
         PlanesView.as_view(),

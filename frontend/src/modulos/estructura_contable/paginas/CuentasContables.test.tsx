@@ -6,6 +6,8 @@ import { CuentasContables } from './CuentasContables';
 vi.mock('../api/cuentas', () => ({
   listarCuentasPlan: vi.fn(),
   consultarCuentaPlan: vi.fn(),
+  listarCatalogoPcge: vi.fn(),
+  crearCuentaPlan: vi.fn(),
 }));
 
 const cuentaEjemplo: apiCuentas.CuentaConsulta = {
@@ -31,6 +33,17 @@ const cuentaEjemplo: apiCuentas.CuentaConsulta = {
 describe('Catálogo y consulta de cuentas (HU03.2)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(apiCuentas.listarCatalogoPcge).mockResolvedValue({
+      exito: true,
+      nodos: [
+        {
+          codigo_pcge: '6211',
+          descripcion: 'Sueldos y salarios',
+          codigo_padre: '621',
+          es_hoja: true,
+        },
+      ],
+    });
     vi.mocked(apiCuentas.listarCuentasPlan).mockResolvedValue({
       exito: true,
       pagina: {
@@ -194,5 +207,61 @@ describe('Catálogo y consulta de cuentas (HU03.2)', () => {
     await waitFor(() => {
       expect(onSesionExpirada).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('permite a ADM registrar una cuenta con referencia PCGE y muestra validaciones', async () => {
+    vi.mocked(apiCuentas.crearCuentaPlan).mockResolvedValueOnce({
+      exito: true,
+      cuenta: {
+        ...cuentaEjemplo,
+        codigo_cuenta: '6211002',
+        nombre_cuenta: 'Gratificaciones',
+      },
+    });
+
+    render(
+      <CuentasContables
+        codigoEmpresa="EMP-DEMO"
+        razonSocial="Empresa Demo S.A.C."
+        idPlan={cuentaEjemplo.id_plan}
+        codigoPlan="GENERAL"
+        esAdministrador={true}
+      />,
+    );
+
+    await screen.findByText('Sueldos y salarios administrativos');
+
+    fireEvent.change(screen.getByLabelText('Referencia PCGE'), {
+      target: { value: '6211' },
+    });
+    fireEvent.change(screen.getByLabelText('Código de cuenta'), {
+      target: { value: '6211002' },
+    });
+    fireEvent.change(screen.getByLabelText('Nombre de cuenta'), {
+      target: { value: 'Gratificaciones' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar cuenta' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Cuenta 6211002 registrada correctamente.',
+    );
+  });
+
+  it('oculta el formulario de alta para usuarios sin rol ADM', async () => {
+    render(
+      <CuentasContables
+        codigoEmpresa="EMP-DEMO"
+        razonSocial="Empresa Demo S.A.C."
+        idPlan={cuentaEjemplo.id_plan}
+        codigoPlan="GENERAL"
+        esAdministrador={false}
+      />,
+    );
+
+    await screen.findByText('Sueldos y salarios administrativos');
+
+    expect(
+      screen.queryByRole('button', { name: 'Registrar cuenta' }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -1231,6 +1231,95 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
+    post:
+      operationId: crear_cuenta_plan
+      description: Crea una cuenta contable activa en el plan autorizado usando los
+        servicios de dominio de HU02.1. Requiere rol ADM y cabecera CSRF.
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCuentaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearCuentaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearCuentaRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaConsulta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/:
     get:
       operationId: consultar_cuenta_plan
@@ -2122,6 +2211,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Estado'
           description: ''
+  /api/v1/pcge/:
+    get:
+      operationId: listar_catalogo_pcge
+      description: Lista las referencias del catalogo PCGE disponibles.
+      parameters:
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NodoPcge'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
 components:
   schemas:
     Acceso:
@@ -2245,6 +2369,59 @@ components:
       - codigo_centro_padre
       - estado_registro
       - nombre_centro
+    CrearCuentaNaturalezaEnum:
+      enum:
+      - D
+      - A
+      type: string
+      description: |-
+        * `D` - D
+        * `A` - A
+    CrearCuentaRequest:
+      type: object
+      properties:
+        codigo_cuenta:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[0-9]{1,24}$
+        nombre_cuenta:
+          type: string
+          minLength: 1
+          maxLength: 150
+        codigo_pcge:
+          type: string
+          minLength: 1
+          maxLength: 5
+          pattern: ^[0-9]{1,5}$
+        naturaleza:
+          $ref: '#/components/schemas/CrearCuentaNaturalezaEnum'
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        id_padre:
+          type: string
+          format: uuid
+          nullable: true
+        imputable:
+          type: boolean
+          default: true
+        requiere_centro:
+          type: boolean
+          default: false
+        presupuestable:
+          type: boolean
+          default: false
+      required:
+      - codigo_cuenta
+      - codigo_pcge
+      - fecha_inicio
+      - naturaleza
+      - nombre_cuenta
     CrearPresupuestoRequest:
       type: object
       properties:
@@ -2343,7 +2520,7 @@ components:
           nullable: true
         naturaleza:
           allOf:
-          - $ref: '#/components/schemas/NaturalezaEnum'
+          - $ref: '#/components/schemas/CuentaConsultaNaturalezaEnum'
           readOnly: true
         imputable:
           type: boolean
@@ -2384,6 +2561,14 @@ components:
       - nombre_cuenta
       - presupuestable
       - requiere_centro
+    CuentaConsultaNaturalezaEnum:
+      enum:
+      - D
+      - A
+      type: string
+      description: |-
+        * `D` - Deudora
+        * `A` - Acreedora
     DetalleError:
       type: object
       properties:
@@ -2506,14 +2691,27 @@ components:
           pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
       required:
       - importe
-    NaturalezaEnum:
-      enum:
-      - D
-      - A
-      type: string
-      description: |-
-        * `D` - Deudora
-        * `A` - Acreedora
+    NodoPcge:
+      type: object
+      properties:
+        codigo_pcge:
+          type: string
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+        codigo_padre:
+          type: string
+          readOnly: true
+          nullable: true
+        es_hoja:
+          type: boolean
+          readOnly: true
+      required:
+      - codigo_padre
+      - codigo_pcge
+      - descripcion
+      - es_hoja
     PaginaCuentas:
       type: object
       properties:

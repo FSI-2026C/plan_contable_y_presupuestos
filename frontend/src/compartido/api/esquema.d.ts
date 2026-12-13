@@ -223,7 +223,8 @@ export interface paths {
         /** @description Lista cuentas activas e inactivas del plan autorizado, incluidas las historicas. Buscar coincide parcialmente con codigo o nombre, sin distinguir mayusculas. Orden por codigo textual; pagina inicial 1, tamano 25, maximo 100. Un listado vacio tiene total 0 y una pagina vacia. Una pagina inexistente responde 400. */
         get: operations["listar_cuentas_plan"];
         put?: never;
-        post?: never;
+        /** @description Crea una cuenta contable activa en el plan autorizado usando los servicios de dominio de HU02.1. Requiere rol ADM y cabecera CSRF. */
+        post: operations["crear_cuenta_plan"];
         delete?: never;
         options?: never;
         head?: never;
@@ -361,6 +362,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pcge/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lista las referencias del catalogo PCGE disponibles. */
+        get: operations["listar_catalogo_pcge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -407,6 +425,30 @@ export interface components {
             codigo_centro_padre: string | null;
             estado_registro: components["schemas"]["EstadoRegistroEnum"];
         };
+        /**
+         * @description * `D` - D
+         *     * `A` - A
+         * @enum {string}
+         */
+        CrearCuentaNaturalezaEnum: "D" | "A";
+        CrearCuentaRequest: {
+            codigo_cuenta: string;
+            nombre_cuenta: string;
+            codigo_pcge: string;
+            naturaleza: components["schemas"]["CrearCuentaNaturalezaEnum"];
+            /** Format: date */
+            fecha_inicio: string;
+            /** Format: date */
+            fecha_fin?: string | null;
+            /** Format: uuid */
+            id_padre?: string | null;
+            /** @default true */
+            imputable: boolean;
+            /** @default false */
+            requiere_centro: boolean;
+            /** @default false */
+            presupuestable: boolean;
+        };
         CrearPresupuestoRequest: {
             codigo_presupuesto: string;
             /** @default  */
@@ -440,7 +482,7 @@ export interface components {
             /** Format: uuid */
             readonly id_cuenta_padre: string | null;
             readonly codigo_cuenta_padre: string | null;
-            readonly naturaleza: components["schemas"]["NaturalezaEnum"];
+            readonly naturaleza: components["schemas"]["CuentaConsultaNaturalezaEnum"];
             readonly imputable: boolean;
             readonly requiere_centro: boolean;
             readonly presupuestable: boolean;
@@ -450,6 +492,12 @@ export interface components {
             readonly fecha_fin: string | null;
             readonly estado_registro: string;
         };
+        /**
+         * @description * `D` - Deudora
+         *     * `A` - Acreedora
+         * @enum {string}
+         */
+        CuentaConsultaNaturalezaEnum: "D" | "A";
         DetalleError: {
             codigo: string;
             mensaje: string;
@@ -505,12 +553,12 @@ export interface components {
             /** Format: decimal */
             importe: string;
         };
-        /**
-         * @description * `D` - Deudora
-         *     * `A` - Acreedora
-         * @enum {string}
-         */
-        NaturalezaEnum: "D" | "A";
+        NodoPcge: {
+            readonly codigo_pcge: string;
+            readonly descripcion: string;
+            readonly codigo_padre: string | null;
+            readonly es_hoja: boolean;
+        };
         PaginaCuentas: {
             total: number;
             pagina: number;
@@ -1901,6 +1949,87 @@ export interface operations {
             };
         };
     };
+    crear_cuenta_plan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrearCuentaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CrearCuentaRequest"];
+                "multipart/form-data": components["schemas"]["CrearCuentaRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConsulta"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
     consultar_cuenta_plan: {
         parameters: {
             query?: never;
@@ -2674,6 +2803,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Estado"];
+                };
+            };
+        };
+    };
+    listar_catalogo_pcge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodoPcge"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
                 };
             };
         };

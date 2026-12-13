@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import {
   consultarCuentaPlan,
+  crearCuentaPlan,
+  listarCatalogoPcge,
   listarCuentasPlan,
+  type CrearCuentaInput,
   type CuentaConsulta,
   type FiltrosCuentas,
+  type NodoPcge,
 } from '../api/cuentas';
 import { DetalleCuenta } from '../componentes/DetalleCuenta';
+import { FormularioCuenta } from '../componentes/FormularioCuenta';
 
 type FiltroEstado = 'TODOS' | 'A' | 'I';
 type FiltroImputable = 'TODOS' | 'SI' | 'NO';
@@ -15,6 +20,7 @@ export interface CuentasContablesProps {
   razonSocial: string;
   idPlan: string;
   codigoPlan: string;
+  esAdministrador?: boolean;
   onSesionExpirada?: () => void;
 }
 
@@ -52,9 +58,12 @@ export function CuentasContables({
   razonSocial,
   idPlan,
   codigoPlan,
+  esAdministrador = false,
   onSesionExpirada,
 }: CuentasContablesProps) {
   const [cuentas, setCuentas] = useState<CuentaConsulta[]>([]);
+  const [nodosPcge, setNodosPcge] = useState<NodoPcge[]>([]);
+  const [cuentasPadre, setCuentasPadre] = useState<CuentaConsulta[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [pagina, setPagina] = useState<number>(1);
   const [totalPaginas, setTotalPaginas] = useState<number>(1);
@@ -64,10 +73,60 @@ export function CuentasContables({
   const [filtroImputable, setFiltroImputable] =
     useState<FiltroImputable>('TODOS');
   const [cargando, setCargando] = useState<boolean>(true);
+  const [enviando, setEnviando] = useState<boolean>(false);
+  const [recarga, setRecarga] = useState<number>(0);
+  const [mensaje, setMensaje] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cuentaSeleccionada, setCuentaSeleccionada] =
     useState<CuentaConsulta | null>(null);
   const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!esAdministrador) {
+      return;
+    }
+
+    const controlador = new AbortController();
+
+    async function cargarReferencias() {
+      try {
+        const [resPcge, resAgrupadoras] = await Promise.all([
+          listarCatalogoPcge(controlador.signal),
+          listarCuentasPlan(
+            codigoEmpresa,
+            idPlan,
+            {
+              estado_registro: 'A',
+              imputable: false,
+              pagina: 1,
+              tamano_pagina: 100,
+            },
+            controlador.signal,
+          ),
+        ]);
+
+        if (controlador.signal.aborted) {
+          return;
+        }
+
+        if (resPcge.exito) {
+          setNodosPcge(resPcge.nodos);
+        }
+
+        if (resAgrupadoras.exito) {
+          setCuentasPadre(resAgrupadoras.pagina.resultados);
+        }
+      } catch (err) {
+        if (!controlador.signal.aborted) {
+          console.error('Error al cargar referencias de alta:', err);
+        }
+      }
+    }
+
+    void cargarReferencias();
+
+    return () => controlador.abort();
+  }, [esAdministrador, codigoEmpresa, idPlan, recarga]);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -131,8 +190,41 @@ export function CuentasContables({
     filtroImputable,
     pagina,
     tamanoPagina,
+    recarga,
     onSesionExpirada,
   ]);
+
+  const manejarCreacion = async (datos: CrearCuentaInput): Promise<boolean> => {
+    setEnviando(true);
+    setError(null);
+    setMensaje(null);
+
+    try {
+      const resultado = await crearCuentaPlan(codigoEmpresa, idPlan, datos);
+
+      if (resultado.exito) {
+        setMensaje(
+          `Cuenta ${resultado.cuenta.codigo_cuenta} registrada correctamente.`,
+        );
+        setCuentaSeleccionada(resultado.cuenta);
+        setRecarga((actual) => actual + 1);
+
+        return true;
+      }
+
+      if (resultado.sesionExpirada && onSesionExpirada) {
+        onSesionExpirada();
+
+        return false;
+      }
+
+      setError(resultado.mensaje);
+
+      return false;
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   const seleccionarYConsultar = async (cuenta: CuentaConsulta) => {
     setCuentaSeleccionada(cuenta);
@@ -177,6 +269,15 @@ export function CuentasContables({
         </p>
       </div>
 
+      {mensaje && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"
+        >
+          {mensaje}
+        </div>
+      )}
+
       {error && (
         <div
           role="alert"
@@ -184,6 +285,15 @@ export function CuentasContables({
         >
           {error}
         </div>
+      )}
+
+      {esAdministrador && (
+        <FormularioCuenta
+          nodosPcge={nodosPcge}
+          cuentasPadre={cuentasPadre}
+          enviando={enviando}
+          onCrear={manejarCreacion}
+        />
       )}
 
       {cuentaSeleccionada && (
