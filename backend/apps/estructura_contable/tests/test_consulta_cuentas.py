@@ -1,6 +1,7 @@
 """Consulta de cuentas con sesiones reales, aislamiento y paginacion acotada."""
 
 from datetime import date
+from decimal import Decimal
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -12,10 +13,14 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from apps.estructura_contable.models import (
+    AsignacionMensual,
     CuentaContable,
     EventoAuditoria,
+    HabilitacionCuentaCentro,
     NodoPcge,
     PlanContable,
+    Presupuesto,
+    TechoPresupuesto,
 )
 from apps.portal_comun.models import (
     AsignacionEmpresa,
@@ -330,6 +335,12 @@ class ConsultaCuentasApiTests(TestCase):
         self.assertEqual(respuesta.status_code, 201)
         self.assertEqual(respuesta.json()["estado_registro"], "A")
         self.assertEqual(respuesta.json()["codigo_cuenta"], "6211099")
+        evento = EventoAuditoria.objects.get(
+            entidad="CUENTA",
+            identificador_registro=respuesta.json()["id_cuenta"],
+        )
+        self.assertEqual(evento.accion, "CREAR")
+        self.assertEqual(evento.codigo_usuario, "jefatura")
 
         duplicado = adm.post(
             self.lista,
@@ -508,3 +519,80 @@ class ConsultaCuentasApiTests(TestCase):
         respuesta = self.cliente.get(detalle_inactivo)
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta.json()["estado_registro"], "I")
+
+    def test_baja_logica_audita_inactiva_habilitaciones_y_conserva_consulta(self):
+        habilitacion = HabilitacionCuentaCentro.objects.create(
+            plan=self.plan,
+            cuenta=self.cuenta,
+            codigo_centro="ADM",
+        )
+        ruta_baja = reverse(
+            "plan-cuenta-baja", args=["EMP-01", self.plan.pk, self.cuenta.pk]
+        )
+        respuesta = self.cliente.post(
+            ruta_baja,
+            data={},
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=self.cliente.cookies["csrftoken"].value,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json()["estado_registro"], "I")
+        self.cuenta.refresh_from_db()
+        habilitacion.refresh_from_db()
+        self.assertEqual(self.cuenta.codigo_cuenta, "6211001")
+        self.assertEqual(habilitacion.estado_registro, "I")
+        evento = EventoAuditoria.objects.get(
+            entidad="CUENTA",
+            identificador_registro=self.cuenta.pk,
+            accion="BAJA_LOGICA",
+        )
+        self.assertEqual(evento.codigo_usuario, "analista")
+        self.assertEqual(evento.cambios["habilitaciones_centro_inactivadas"], ["ADM"])
+
+        detalle = self.cliente.get(self.detalle)
+        self.assertEqual(detalle.status_code, 200)
+        self.assertEqual(detalle.json()["estado_registro"], "I")
+        self.assertEqual(self.cliente.delete(self.detalle).status_code, 405)
+
+    def test_baja_rechaza_cuentas_padre_y_asignaciones_en_borrador(self):
+        ruta_padre = reverse(
+            "plan-cuenta-baja", args=["EMP-01", self.plan.pk, self.padre.pk]
+        )
+        ruta_cuenta = reverse(
+            "plan-cuenta-baja", args=["EMP-01", self.plan.pk, self.cuenta.pk]
+        )
+        cabeceras = {"HTTP_X_CSRFTOKEN": self.cliente.cookies["csrftoken"].value}
+
+        padre_con_hijas = self.cliente.post(
+            ruta_padre, data={}, content_type="application/json", **cabeceras
+        )
+        self.assertEqual(padre_con_hijas.status_code, 400)
+
+        presupuesto = Presupuesto.objects.create(
+            plan=self.plan,
+            codigo_presupuesto="PRE-PENDIENTE-BAJA",
+            anio=2026,
+        )
+        techo = TechoPresupuesto.objects.create(
+            presupuesto=presupuesto,
+            codigo_centro="ADM",
+            importe_anual=Decimal("100.00"),
+        )
+        AsignacionMensual.objects.create(
+            techo=techo,
+            cuenta=self.cuenta,
+            mes=1,
+            importe=Decimal("10.00"),
+        )
+        con_asignacion = self.cliente.post(
+            ruta_cuenta, data={}, content_type="application/json", **cabeceras
+        )
+        self.assertEqual(con_asignacion.status_code, 400)
+        self.cuenta.refresh_from_db()
+        self.assertEqual(self.cuenta.estado_registro, "A")
+        self.assertFalse(
+            EventoAuditoria.objects.filter(
+                entidad="CUENTA", accion="BAJA_LOGICA"
+            ).exists()
+        )
