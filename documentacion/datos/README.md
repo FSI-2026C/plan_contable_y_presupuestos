@@ -41,6 +41,31 @@ El complemento posterior al Excel agrega `fin_comun.usuario` y `fin_comun.usuari
 | `F1Z_EST_PRES` | `EprCod` → `codigo_estado_presupuesto`, `BOR`, `APR` o `ANU` | Estado del presupuesto. Los periodos contables corresponden al módulo II. |
 | `GZZ_MONEDA` (ERP, custodia propuesta a 03C) | `MonCod` → `codigo_moneda`, texto de tres caracteres | El consolidado propone fusionar `F3Z_MONEDA` en `GZZ_MONEDA` (A05) y referenciar allí `PEN` activo. El integrador debe confirmar custodia y tabla física. |
 
+### Cotejo entre el modelo local y el proyecto compartido
+
+El modelo local aprobado el 13/12/2026 está descrito en el
+[contrato interno de 01C](../integracion/contrato-interno-01c.md). Las claves y
+nombres del proyecto compartido provienen de la inspección de metadatos de
+Supabase del 04/12/2026. El cotejo diferencia las claves físicas compartidas de
+los UUID que expone el backend local.
+
+| Entidad | Base local de Django | Base compartida observada |
+| --- | --- | --- |
+| Plan y tipo de plan | `estructura_contable_plancontable`, UUID y unicidad empresa/código; tipo `01` para PCGE según Tabla 17. | `f1.f1m_plan_contable`, PK `(empcod, placod)`, con FK `tplcod` a `f1.f1z_tipo_plan`. |
+| Cuenta y PCGE | `F1M_CUENTA_CONT`, UUID y código único por plan; FK a `F1M_PCGE`; naturaleza `D/A` según el contrato local. | `f1.f1m_cuenta_cont`, PK `(empcod, placod, cuecod)`; referencia PCGE `pcgcod` y naturaleza `natcod`. Hay que validar la equivalencia de los códigos de naturaleza antes de intercambiarlos. |
+| Centro y habilitación | Centro por empresa/código; habilitación `F1M_CUENTA_CENTRO` con UUID local y unicidad cuenta/centro. | `f1.f1m_centro_costo`, PK `(empcod, ccocod)`; `f1.f1m_cuenta_centro`, PK `(empcod, placod, cuecod, ccocod)`. |
+| Presupuesto, techo y asignación | `estructura_contable_presupuesto`, `F1T_TECHO_PRES` y `F1T_PRESUPUESTO_DET` con UUID. La asignación es única por techo/cuenta/mes. | `f1.f1t_presupuesto`, `f1.f1t_techo_pres` y `f1.f1t_presupuesto_det` usan claves de negocio. La última se identifica por empresa, plan, presupuesto, centro, cuenta y mes. |
+| Moneda y empresa | El presupuesto guarda el código de moneda; las asignaciones del portal determinan la empresa autorizada. | Existe `erp_catalogos.gzz_moneda` con clave `moncod`. En el proyecto inspeccionado no se encontró el esquema `fin_comun` del portal. |
+
+**Evidencia.** El [PR #81](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/81)
+contiene la conciliación inicial. Los PR [#105](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/105)
+y [#108](https://github.com/FSI-2026C/plan_contable_y_presupuestos/pull/108)
+materializan cuentas y el incremento presupuestario, respectivamente. La base
+local permite avanzar con los UUID aprobados. El integrador aún debe confirmar
+las claves que se intercambiarán, el origen de empresa/usuario y la consulta
+efectiva de PEN. La inspección del esquema no acredita esos acuerdos ni el
+consumo de II/III.
+
 ### Dependencias funcionales
 
 - **1FN.** Cuenta, centro y mes tienen campos propios. Cada fila mensual guarda un importe exacto para su combinación de techo, cuenta y mes, con mes de 1 a 12.
