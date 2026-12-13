@@ -4,12 +4,15 @@ import {
   crearCuentaPlan,
   listarCatalogoPcge,
   listarCuentasPlan,
+  modificarCuentaPlan,
   type CrearCuentaInput,
   type CuentaConsulta,
+  type EditarCuentaInput,
   type FiltrosCuentas,
   type NodoPcge,
 } from '../api/cuentas';
 import { DetalleCuenta } from '../componentes/DetalleCuenta';
+import { FormularioEdicionCuenta } from '../componentes/FormularioEdicionCuenta';
 import { FormularioCuenta } from '../componentes/FormularioCuenta';
 
 type FiltroEstado = 'TODOS' | 'A' | 'I';
@@ -88,6 +91,9 @@ function ContenidoCuentas({
   const [error, setError] = useState<string | null>(null);
   const [cuentaSeleccionada, setCuentaSeleccionada] =
     useState<CuentaConsulta | null>(null);
+  const [cuentaEnEdicion, setCuentaEnEdicion] = useState<CuentaConsulta | null>(
+    null,
+  );
   const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
 
   useEffect(() => {
@@ -270,6 +276,48 @@ function ContenidoCuentas({
     }
   };
 
+  const manejarEdicion = async (datos: EditarCuentaInput): Promise<boolean> => {
+    if (!cuentaEnEdicion || enviando) {
+      return false;
+    }
+
+    setEnviando(true);
+    setError(null);
+    setMensaje(null);
+
+    try {
+      const resultado = await modificarCuentaPlan(
+        codigoEmpresa,
+        idPlan,
+        cuentaEnEdicion.id_cuenta,
+        datos,
+      );
+
+      if (resultado.exito) {
+        setMensaje(
+          `Cuenta ${resultado.cuenta.codigo_cuenta} actualizada correctamente.`,
+        );
+        setCuentaSeleccionada(resultado.cuenta);
+        setCuentaEnEdicion(null);
+        setRecarga((actual) => actual + 1);
+
+        return true;
+      }
+
+      if (resultado.sesionExpirada && onSesionExpirada) {
+        onSesionExpirada();
+
+        return false;
+      }
+
+      setError(resultado.mensaje);
+
+      return false;
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   const seleccionarYConsultar = async (cuenta: CuentaConsulta) => {
     setCuentaSeleccionada(cuenta);
     setCargandoDetalle(true);
@@ -340,6 +388,18 @@ function ContenidoCuentas({
         deshabilitado={!referenciasListas}
         onCrear={manejarCreacion}
       />
+
+      {cuentaEnEdicion && (
+        <FormularioEdicionCuenta
+          key={cuentaEnEdicion.id_cuenta}
+          cuenta={cuentaEnEdicion}
+          cuentasPadre={cuentasPadre}
+          referenciasListas={referenciasListas}
+          enviando={enviando}
+          onGuardar={manejarEdicion}
+          onCancelar={() => setCuentaEnEdicion(null)}
+        />
+      )}
 
       {cuentaSeleccionada && (
         <DetalleCuenta
@@ -477,6 +537,20 @@ function ContenidoCuentas({
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right">
+                        {cuenta.estado_registro === 'A' && (
+                          <button
+                            type="button"
+                            disabled={enviando}
+                            onClick={() => {
+                              setCuentaEnEdicion(cuenta);
+                              setError(null);
+                              setMensaje(null);
+                            }}
+                            className="mr-3 font-semibold text-slate-700 hover:underline disabled:opacity-50"
+                          >
+                            Editar
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => void seleccionarYConsultar(cuenta)}
