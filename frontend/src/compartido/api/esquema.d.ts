@@ -213,6 +213,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Lista cuentas activas e inactivas del plan autorizado, incluidas las historicas. Buscar coincide parcialmente con codigo o nombre, sin distinguir mayusculas. Orden por codigo textual; pagina inicial 1, tamano 25, maximo 100. Un listado vacio tiene total 0 y una pagina vacia. Una pagina inexistente responde 400. */
+        get: operations["listar_cuentas_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Consulta por UUID en el plan autorizado. Conserva acceso de lectura a cuentas y planes inactivos para su historial; esta lectura no autoriza nuevas imputaciones. */
+        get: operations["consultar_cuenta_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/": {
         parameters: {
             query?: never;
@@ -309,6 +343,30 @@ export interface components {
             nombre_usuario: string;
             contrasena: string;
         };
+        CuentaConsulta: {
+            /** Format: uuid */
+            readonly id_cuenta: string;
+            /** Format: uuid */
+            readonly id_plan: string;
+            readonly codigo_empresa: string;
+            readonly codigo_plan: string;
+            readonly codigo_cuenta: string;
+            readonly nombre_cuenta: string;
+            readonly codigo_pcge: string;
+            readonly descripcion_pcge: string;
+            /** Format: uuid */
+            readonly id_cuenta_padre: string | null;
+            readonly codigo_cuenta_padre: string | null;
+            readonly naturaleza: components["schemas"]["NaturalezaEnum"];
+            readonly imputable: boolean;
+            readonly requiere_centro: boolean;
+            readonly presupuestable: boolean;
+            /** Format: date */
+            readonly fecha_inicio: string;
+            /** Format: date */
+            readonly fecha_fin: string | null;
+            readonly estado_registro: string;
+        };
         DetalleError: {
             codigo: string;
             mensaje: string;
@@ -360,6 +418,19 @@ export interface components {
          * @enum {string}
          */
         EstadoRegistroEnum: "A" | "I";
+        /**
+         * @description * `D` - Deudora
+         *     * `A` - Acreedora
+         * @enum {string}
+         */
+        NaturalezaEnum: "D" | "A";
+        PaginaCuentas: {
+            total: number;
+            pagina: number;
+            tamano_pagina: number;
+            total_paginas: number;
+            resultados: components["schemas"]["CuentaConsulta"][];
+        };
         PatchedCentroCostoPatchRequest: {
             nombre_centro?: string;
             codigo_centro_padre?: string | null;
@@ -1606,6 +1677,149 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanContable"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    listar_cuentas_plan: {
+        parameters: {
+            query?: {
+                buscar?: string;
+                /**
+                 * @description * `A` - A
+                 *     * `I` - I
+                 */
+                estado_registro?: "A" | "I";
+                imputable?: boolean;
+                pagina?: number;
+                tamano_pagina?: number;
+            };
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaCuentas"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_cuenta_plan: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_cuenta: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConsulta"];
                 };
             };
             400: {

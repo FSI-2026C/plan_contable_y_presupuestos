@@ -1128,6 +1128,183 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/:
+    get:
+      operationId: listar_cuentas_plan
+      description: Lista cuentas activas e inactivas del plan autorizado, incluidas
+        las historicas. Buscar coincide parcialmente con codigo o nombre, sin distinguir
+        mayusculas. Orden por codigo textual; pagina inicial 1, tamano 25, maximo
+        100. Un listado vacio tiene total 0 y una pagina vacia. Una pagina inexistente
+        responde 400.
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: query
+        name: buscar
+        schema:
+          type: string
+          maxLength: 150
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: estado_registro
+        schema:
+          enum:
+          - A
+          - I
+          type: string
+          minLength: 1
+        description: |-
+          * `A` - A
+          * `I` - I
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: imputable
+        schema:
+          type: boolean
+      - in: query
+        name: pagina
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: tamano_pagina
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaCuentas'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/:
+    get:
+      operationId: consultar_cuenta_plan
+      description: Consulta por UUID en el plan autorizado. Conserva acceso de lectura
+        a cuentas y planes inactivos para su historial; esta lectura no autoriza nuevas
+        imputaciones.
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaConsulta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/:
     get:
       operationId: listar_presupuestos_plan
@@ -1521,6 +1698,87 @@ components:
       required:
       - contrasena
       - nombre_usuario
+    CuentaConsulta:
+      type: object
+      properties:
+        id_cuenta:
+          type: string
+          format: uuid
+          readOnly: true
+        id_plan:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_empresa:
+          type: string
+          readOnly: true
+        codigo_plan:
+          type: string
+          readOnly: true
+        codigo_cuenta:
+          type: string
+          readOnly: true
+        nombre_cuenta:
+          type: string
+          readOnly: true
+        codigo_pcge:
+          type: string
+          readOnly: true
+        descripcion_pcge:
+          type: string
+          readOnly: true
+        id_cuenta_padre:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        codigo_cuenta_padre:
+          type: string
+          readOnly: true
+          nullable: true
+        naturaleza:
+          allOf:
+          - $ref: '#/components/schemas/NaturalezaEnum'
+          readOnly: true
+        imputable:
+          type: boolean
+          readOnly: true
+        requiere_centro:
+          type: boolean
+          readOnly: true
+        presupuestable:
+          type: boolean
+          readOnly: true
+        fecha_inicio:
+          type: string
+          format: date
+          readOnly: true
+        fecha_fin:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        estado_registro:
+          type: string
+          readOnly: true
+      required:
+      - codigo_cuenta
+      - codigo_cuenta_padre
+      - codigo_empresa
+      - codigo_pcge
+      - codigo_plan
+      - descripcion_pcge
+      - estado_registro
+      - fecha_fin
+      - fecha_inicio
+      - id_cuenta
+      - id_cuenta_padre
+      - id_plan
+      - imputable
+      - naturaleza
+      - nombre_cuenta
+      - presupuestable
+      - requiere_centro
     DetalleError:
       type: object
       properties:
@@ -1634,6 +1892,40 @@ components:
       description: |-
         * `A` - A
         * `I` - I
+    NaturalezaEnum:
+      enum:
+      - D
+      - A
+      type: string
+      description: |-
+        * `D` - Deudora
+        * `A` - Acreedora
+    PaginaCuentas:
+      type: object
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        pagina:
+          type: integer
+          minimum: 1
+        tamano_pagina:
+          type: integer
+          maximum: 100
+          minimum: 1
+        total_paginas:
+          type: integer
+          minimum: 1
+        resultados:
+          type: array
+          items:
+            $ref: '#/components/schemas/CuentaConsulta'
+      required:
+      - pagina
+      - resultados
+      - tamano_pagina
+      - total
+      - total_paginas
     PatchedCentroCostoPatchRequest:
       type: object
       properties:
