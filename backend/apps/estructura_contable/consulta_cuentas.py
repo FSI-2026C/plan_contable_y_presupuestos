@@ -44,7 +44,8 @@ class FiltroCuentasSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 dict.fromkeys(sorted(desconocidos), "Parametro no permitido.")
             )
-        return super().to_internal_value(data)
+        # QueryDict aplica reglas HTML que convierten un booleano ausente en false.
+        return super().to_internal_value(dict(data.items()))
 
 
 class CuentaConsultaSerializer(serializers.ModelSerializer):
