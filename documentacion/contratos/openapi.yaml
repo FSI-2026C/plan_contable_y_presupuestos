@@ -1549,6 +1549,560 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/:
+    get:
+      operationId: listar_techos_presupuesto
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TechoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: crear_techo_presupuesto
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearTechoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearTechoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearTechoRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/:
+    get:
+      operationId: consultar_techo_presupuesto
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_techo
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    patch:
+      operationId: editar_techo_presupuesto
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_techo
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarTechoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarTechoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarTechoRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/asignaciones/:
+    get:
+      operationId: listar_asignaciones_techo
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_techo
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AsignacionSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  ? /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/asignaciones/{id_cuenta}/{mes}/
+  : put:
+      operationId: guardar_asignacion_mensual
+      description: Fija un importe absoluto por techo/cuenta/mes. Repetir el mismo
+        PUT conserva una sola asignacion y no suma el importe otra vez. Solo BOR;
+        importes en texto decimal. La vigencia se valida al primer dia del mes del
+        anio presupuestado.
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_techo
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: mes
+        schema:
+          type: integer
+          enum:
+          - 1
+          - 10
+          - 11
+          - 12
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuardarAsignacionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GuardarAsignacionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GuardarAsignacionRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsignacionSalida'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsignacionSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/estado/:
     get:
       operationId: consultar_estado
@@ -1614,6 +2168,43 @@ components:
       required:
       - codigo_empresa
       - codigo_usuario
+    AsignacionSalida:
+      type: object
+      properties:
+        id_asignacion:
+          type: string
+          format: uuid
+          readOnly: true
+        id_techo:
+          type: string
+          format: uuid
+          readOnly: true
+        id_cuenta:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_cuenta:
+          type: string
+          readOnly: true
+        nombre_cuenta:
+          type: string
+          readOnly: true
+        mes:
+          type: integer
+          readOnly: true
+        importe:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - codigo_cuenta
+      - id_asignacion
+      - id_cuenta
+      - id_techo
+      - importe
+      - mes
+      - nombre_cuenta
     CentroCostoRequest:
       type: object
       properties:
@@ -1683,6 +2274,20 @@ components:
       required:
       - anio
       - codigo_presupuesto
+    CrearTechoRequest:
+      type: object
+      properties:
+        codigo_centro:
+          type: string
+          minLength: 1
+          maxLength: 24
+        importe_anual:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - codigo_centro
+      - importe_anual
     CredencialesRequest:
       type: object
       properties:
@@ -1892,6 +2497,15 @@ components:
       description: |-
         * `A` - A
         * `I` - I
+    GuardarAsignacionRequest:
+      type: object
+      properties:
+        importe:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - importe
     NaturalezaEnum:
       enum:
       - D
@@ -1993,6 +2607,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/EstadoRegistroEnum'
           default: A
+    PatchedEditarTechoRequest:
+      type: object
+      properties:
+        importe_anual:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
     PlanContable:
       type: object
       properties:
@@ -2098,6 +2719,42 @@ components:
       required:
       - empresas
       - usuario
+    TechoSalida:
+      type: object
+      properties:
+        id_techo:
+          type: string
+          format: uuid
+          readOnly: true
+        id_presupuesto:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_centro:
+          type: string
+          readOnly: true
+        importe_anual:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          readOnly: true
+        total_asignado:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_disponible:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - codigo_centro
+      - id_presupuesto
+      - id_techo
+      - importe_anual
+      - saldo_disponible
+      - total_asignado
     Usuario:
       type: object
       properties:

@@ -1,6 +1,7 @@
 """Define the accounting records owned by module 01C."""
 
 import uuid
+from decimal import Decimal
 
 from django.core.validators import RegexValidator
 from django.db import models
@@ -201,3 +202,88 @@ class HabilitacionCuentaCentro(models.Model):
                 name="cuenta_centro_estado_valido",
             ),
         ]
+
+
+class TechoPresupuesto(models.Model):
+    """Limite anual de un centro dentro de una version de presupuesto."""
+
+    id_techo = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    presupuesto = models.ForeignKey(
+        Presupuesto,
+        on_delete=models.PROTECT,
+        related_name="techos",
+        db_column="id_presupuesto",
+        db_index=False,
+    )
+    codigo_centro = models.CharField(max_length=24)
+    importe_anual = models.DecimalField(max_digits=18, decimal_places=2)
+
+    class Meta:
+        db_table = "F1T_TECHO_PRES"
+        ordering = ["codigo_centro"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["presupuesto", "codigo_centro"],
+                name="techo_presupuesto_centro_unico",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    importe_anual__gte=0, importe_anual__lt=Decimal("10000000000000000")
+                ),
+                name="techo_importe_valido",
+            ),
+        ]
+
+
+class AsignacionMensual(models.Model):
+    """Importe absoluto por cuenta y mes del techo, nunca un incremento."""
+
+    id_asignacion = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    techo = models.ForeignKey(
+        TechoPresupuesto,
+        on_delete=models.PROTECT,
+        related_name="asignaciones",
+        db_column="id_techo",
+        db_index=False,
+    )
+    cuenta = models.ForeignKey(
+        CuentaContable, on_delete=models.PROTECT, db_column="id_cuenta"
+    )
+    mes = models.PositiveSmallIntegerField()
+    importe = models.DecimalField(max_digits=18, decimal_places=2)
+
+    class Meta:
+        db_table = "F1T_PRESUPUESTO_DET"
+        ordering = ["cuenta__codigo_cuenta", "mes"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["techo", "cuenta", "mes"],
+                name="asignacion_techo_cuenta_mes_unica",
+            ),
+            models.CheckConstraint(
+                condition=Q(mes__gte=1, mes__lte=12), name="asignacion_mes_valido"
+            ),
+            models.CheckConstraint(
+                condition=Q(importe__gte=0, importe__lt=Decimal("10000000000000000")),
+                name="asignacion_importe_valido",
+            ),
+        ]
+
+
+class EventoAuditoria(models.Model):
+    """Registro local de cambios sin credenciales ni FK al maestro externo."""
+
+    id_evento = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    entidad = models.CharField(max_length=48)
+    identificador_registro = models.UUIDField()
+    accion = models.CharField(max_length=24)
+    codigo_usuario = models.CharField(max_length=64)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    motivo = models.TextField(blank=True, default="")
+    cambios = models.JSONField(default=dict)
+
+    class Meta:
+        db_table = "F1T_AUDITORIA"
+        ordering = ["creado_en", "id_evento"]

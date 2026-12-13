@@ -1,6 +1,9 @@
 # Integración entre módulos
 
-Los acuerdos descritos en la arquitectura son propuestas de integración hasta su confirmación conjunta. La definición de este complemento se limita a los módulos I (01C), II (02C) y III (03C) de la tribu contable, que utilizarán una base PostgreSQL compartida.
+**Decision vigente de 01C (13/12/2026):** Sandra aprueba el [contrato y modelo local](contrato-interno-01c.md). Este documento fija identificadores, reglas, tablas reales, auditoria y contratos internos; la adopcion externa y el mapeo consolidado siguen pendientes en las tareas indicadas. Las propuestas historicas de esta guia se interpretan con esa decision.
+
+
+Los acuerdos externos descritos en la arquitectura conservan su estado de propuesta hasta confirmar la adopcion; las decisiones internas de 01C estan fijadas en el contrato local. La definición de este complemento se limita a los módulos I (01C), II (02C) y III (03C) de la tribu contable, que utilizarán una base PostgreSQL compartida.
 
 ## Guía de integración mínima
 
@@ -29,7 +32,7 @@ Por decisión de Sandra, los alias y nombres físicos de este complemento se def
 
 La versión 3.2.0 incorpora `UsuRol` A(3), alias `rol_usuario`, con valores `ADM` y `USR` y valor inicial `USR`. ADM administra empresas, usuarios, roles y asignaciones; ambos roles utilizan las funciones contables de las empresas asignadas, según las reglas de cada módulo. El rol es general: no se crean roles por módulo o empresa.
 
-El backend común permite iniciar sesión, administrar estas estructuras y consultar el acceso a la empresa que el usuario selecciona en el portal. Cada backend de módulo debe validar la sesión con el componente común y filtrar los datos de la empresa autorizada. La redirección del portal no sustituye esa validación. La validación de este recorrido con los backends de II/III y el frontend del portal sigue pendiente.
+El backend común permite iniciar sesión, administrar estas estructuras y consultar el acceso a la empresa que el usuario selecciona en el portal. Cada backend de módulo debe validar la sesión con el componente común y filtrar los datos de la empresa autorizada. La redirección del portal no sustituye esa validación. El frontend de 01C ya consume el portal; la validacion del recorrido con los backends de II/III sigue pendiente.
 
 **Asignación aprobada por Sandra el 13/11/2026:** Tania implementa el backend del portal (HU01.1) y la API de centros de costo de 01C (HU05.1); Max implementa el frontend del portal (HU01.2) y la pantalla de centros (HU05.2). El portal enlaza este mantenimiento, sin duplicarlo. Se mantiene el alcance compartido exclusivamente entre 01C, 02C y 03C. La asignación no acredita implementación. Tania coordina el contrato con Max, Fabiana y II/III y publica OpenAPI; Max mantiene sus PR en Draft hasta integrar la API real. El flujo acordado es `rama de trabajo → develop → main`.
 
@@ -60,11 +63,13 @@ El contrato local del portal incluye altas, edición e inactivación de empresas
 | Administración del portal (ADM)         | Implementado (local) | Altas, edición e inactivación de empresas, usuarios y asignaciones con sesión ADM y CSRF                     | `/api/comun/v1/empresas/`, `/api/comun/v1/usuarios/`, `/api/comun/v1/asignaciones/`; PR #89 (ratificar tablas físicas con integrador)                     |
 | Planes contables de 01C                 | Implementado (local) | Consulta de planes activos y vigentes por empresa autorizada; como máximo un plan activo por empresa         | `GET /api/v1/empresas/{codigo_empresa}/planes/` y `/{id_plan}/`; PR #89                                                                                   |
 | Centros de costo por empresa            | Implementado (local) | CRUD e inactivación lógica en 01C sobre `F1M_CENTRO_COSTO`; 02C y 03C consumen el mismo maestro              | `/api/v1/empresas/{codigo_empresa}/centros-costo/` y `/{codigo_centro}/`; PR #88 (confirmar esquema físico y uso con II/III)                              |
-| Cuentas y habilitación de dimensiones   | Propuesta en curso   | 01C mantiene cuentas y dimensiones; 02C consulta identidad (UUID + código 24 chars), estado y vigencia       | [TT02.3](tt02-3-cuentas-dimensiones.md) (PR #84) y propuesta física TT03.2 (PR #94); faltan endpoints y cierre técnico conjunto con II                    |
+| Cuentas y habilitacion de dimensiones | Implementacion parcial | Cuentas reales, consulta paginada/detalle e identidad UUID/codigo; servicio local de habilitacion | #105/#106; la consulta HTTP de dimensiones sigue en #35 y la adopcion de II en #26. |
+| Presupuestos BOR | Implementado local | Cabecera, plan, anio, version y PEN simulado | #95: `/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/`. |
+| Techos y asignaciones | Implementado local | Techo anual, PUT mensual, totales exactos y auditoria | #40: rutas `techos/` y `asignaciones/` del contrato generado; no incluye aprobacion. |
 | Monedas                                 | Confirmación parcial | PEN fue comunicado por 03C; faltan las referencias físicas y el contrato de consulta en la base compartida   | Coordinación TT02.2 (#56) con 03C                                                                                                                         |
 | Operaciones y ejecución mensual         | Pendiente            | 03C origina operaciones, 02C registra asientos y 01C consulta ejecución neta mensual                         | Pendiente del acuerdo TT02.4 (#58) y del recorrido real III → II → I                                                                                      |
 
-Las rutas implementadas cuentan con contrato OpenAPI generado desde DRF en [documentacion/contratos/openapi.yaml](../contratos/openapi.yaml) y tipos TypeScript en `frontend/src/compartido/api/esquema.d.ts`. Los contratos de cuentas, habilitaciones y presupuestos todavía no tienen endpoints implementados en `develop`.
+Las rutas implementadas cuentan con contrato OpenAPI generado desde DRF en [documentacion/contratos/openapi.yaml](../contratos/openapi.yaml) y tipos TypeScript en `frontend/src/compartido/api/esquema.d.ts`. Las consultas de cuentas, cabeceras de presupuesto y operaciones de techos/asignaciones estan publicadas. La consulta HTTP de dimensiones de #35 y las transiciones de #44 siguen pendientes; los endpoints disponibles no acreditan adopcion externa.
 
 ### Topología mínima
 
@@ -79,7 +84,7 @@ El recorrido funcional esperado es III → II → I: 03C informa la operación, 
 
 Una respuesta simulada solo sirve durante el desarrollo. No acredita integración ni aceptación conjunta. Cada acuerdo debe conservar su evidencia, su consumidor identificado y su estado: implementado, confirmado, propuesto o pendiente.
 
-El primer CRUD de cuentas y presupuestos exige confirmar el modelo físico propuesto en [TT03.2](../datos/README.md#propuesta-física-inicial-para-tt032): el Excel heredado conserva claves compuestas y nombres de una propuesta anterior, mientras la arquitectura propone UUID técnico, código de cuenta y convenciones del dominio en español. Se mantiene el Excel como antecedente; no se lo presenta como esquema ORM ya aprobado.
+El desarrollo local de cuentas y presupuestos utiliza el modelo aprobado; se conserva como antecedente el modelo fisico propuesto en [TT03.2](../datos/README.md#propuesta-física-inicial-para-tt032): el Excel heredado conserva claves compuestas y nombres de una propuesta anterior, mientras la arquitectura propone UUID técnico, código de cuenta y convenciones del dominio en español. Se mantiene el Excel como antecedente; no se lo presenta como esquema ORM ya aprobado.
 
 La demostración final conserva el recorrido III → II → I: operación en PEN, asiento con cuentas y centro válidos, y comparación mensual de presupuesto con ejecución. Debe probarse con los servicios reales. Una respuesta simulada solo sirve para desarrollo.
 

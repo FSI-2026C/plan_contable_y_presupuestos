@@ -11,7 +11,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 | HU07.1   | Sandra    | Alta · 5    |
 | HU07.2   | Max       | Alta · 5    |
 | HU07.3   | Alejandra | Media · 3   |
-| HU08.1   | Tania     | Alta · 5    |
+| HU08.1   | Sandra     | Alta · 5    |
 | HU08.2   | Joselin   | Alta · 5    |
 | HU08.3   | Max       | Alta · 5    |
 | HU08.4   | Joaquín   | Alta · 5    |
@@ -42,7 +42,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 
 **Subtareas:**
 
-- [ ] HU08.1 Implementar techo anual por centro y asignaciones mensuales con NUMERIC(18,2), unicidad por techo/cuenta/mes y servicios transaccionales.
+- [x] HU08.1 Implementar techo anual por centro y asignaciones mensuales con NUMERIC(18,2), unicidad por techo/cuenta/mes y servicios transaccionales.
 - [ ] HU08.2 Validar cuenta imputable, centro habilitado, meses 1–12, importes no negativos y bases esenciales 6211, 6352 y 6361 con sus detalles empresariales.
 - [ ] HU08.3 Construir edición mensual y totales calculados por el backend; manejar decimales del contrato sin utilizar cálculos financieros críticos con `number`.
 - [ ] HU08.4 Probar sumas exactas, límite del techo, dos ediciones simultáneas, asociaciones ajenas y protección frente a edición fuera de BOR.
@@ -95,3 +95,8 @@ Esta tabla prepara la lógica de la historia. Debe confirmarse con el contrato f
 La regla de si un BOR vacío puede anularse aún no está expresada en esta tarea; confirmarla antes de agregar esa transición al contrato.
 
 **Aceptación:** un aprobado queda protegido; un usuario sin acceso activo a la empresa no aprueba ni anula; dos aprobaciones concurrentes no producen dos presupuestos APR para el mismo ámbito. La corrección conserva el presupuesto anterior y su motivo de anulación.
+
+
+## Entrega de HU08.1
+
+Sandra asume e implementa #40: techo anual y asignaciones mensuales persistidos, operaciones de creacion/edicion, totales exactos, reemplazo idempotente y control transaccional del limite. Reutiliza las reglas de Sharon de HU08.2 y las conecta al contexto real. Las rutas, auditoria y errores se documentan en [datos](../datos/README.md#techos-y-asignaciones-mensuales-hu081). La interfaz (#42), verificacion independiente (#43), aprobacion/anulacion (#44) y adopcion externa conservan sus alcances; no se cierra HU08 completa.

@@ -2,6 +2,12 @@
 
 from django.urls import path
 
+from .asignaciones_views import (
+    AsignacionesTechoView,
+    AsignacionMesView,
+    TechoPresupuestoView,
+    TechosPresupuestoView,
+)
 from .centros_views import CentroEmpresaView, CentrosEmpresaListView
 from .consulta_cuentas import CuentaPlanView, CuentasPlanView
 from .planes import PlanesView, PlanView
@@ -39,6 +45,26 @@ urlpatterns = [
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/",
         PresupuestoPlanView.as_view(),
         name="plan-presupuesto",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/techos/",
+        TechosPresupuestoView.as_view(),
+        name="presupuesto-techos",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/techos/<uuid:id_techo>/",
+        TechoPresupuestoView.as_view(),
+        name="presupuesto-techo",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/techos/<uuid:id_techo>/asignaciones/",
+        AsignacionesTechoView.as_view(),
+        name="techo-asignaciones",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/techos/<uuid:id_techo>/asignaciones/<uuid:id_cuenta>/<int:mes>/",
+        AsignacionMesView.as_view(),
+        name="techo-asignacion-mes",
     ),
     path(
         "empresas/<str:codigo_empresa>/centros-costo/",

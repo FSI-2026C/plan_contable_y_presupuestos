@@ -46,11 +46,12 @@ def _listar_centros_bloqueados(codigo_empresa):
         return [_referencia(fila) for fila in cursor.fetchall()]
 
 
-def obtener_centro(codigo_empresa, codigo_centro):
+def obtener_centro(codigo_empresa, codigo_centro, *, bloquear=False):
+    bloqueo = " FOR UPDATE" if bloquear and connection.vendor == "postgresql" else ""
     with connection.cursor() as cursor:
         cursor.execute(
             f"SELECT {CAMPOS_CENTRO} FROM {TABLA_CENTROS} "
-            'WHERE "EmpCod" = %s AND "CcoCod" = %s',
+            'WHERE "EmpCod" = %s AND "CcoCod" = %s' + bloqueo,
             [codigo_empresa, codigo_centro],
         )
         fila = cursor.fetchone()

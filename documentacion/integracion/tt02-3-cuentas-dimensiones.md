@@ -4,7 +4,7 @@
 **Módulo proveedor:** I — Plan Contable y Presupuestos  
 **Módulo consumidor:** II — Motor Contable Transaccional  
 **Responsable de la subtarea:** Fabiana Rojas Condori  
-**Estado:** aceptación técnica de II registrada con ajustes; validación de reglas de negocio por I y aceptación conjunta pendientes  
+**Estado:** decisiones internas de I aprobadas por Sandra el 13/12/2026; respuestas previas de II registradas, adopcion y aceptacion conjunta pendientes. La [decision vigente de 01C](contrato-interno-01c.md) prevalece sobre los pendientes internos de esta propuesta historica.  
 **Fecha de la propuesta inicial:** 17/11/2026
 
 ## Objetivo y alcance
