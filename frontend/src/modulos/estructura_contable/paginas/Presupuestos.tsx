@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  anularPresupuestoPlan,
+  aprobarPresupuestoPlan,
   consultarPresupuestoPlan,
   crearPresupuestoPlan,
   listarPresupuestosPlan,
@@ -13,6 +15,12 @@ import { EdicionMensualPresupuesto } from '../componentes/EdicionMensualPresupue
 import { FormularioPresupuesto } from '../componentes/FormularioPresupuesto';
 
 type FiltroEstado = 'TODOS' | EstadoPresupuesto;
+
+const etiquetasTablaEstado: Record<string, string> = {
+  BOR: 'BOR · Editable',
+  APR: 'APR · Solo lectura',
+  ANU: 'ANU · Histórico',
+};
 
 export interface PresupuestosProps {
   codigoEmpresa: string;
@@ -57,6 +65,8 @@ export function Presupuestos({
   const [error, setError] = useState<string | null>(null);
   const [seleccionado, setSeleccionado] = useState<Presupuesto | null>(null);
   const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
+  const [procesandoTransicion, setProcesandoTransicion] =
+    useState<boolean>(false);
   const [mostrarEdicionMensual, setMostrarEdicionMensual] =
     useState<boolean>(false);
 
@@ -158,6 +168,7 @@ export function Presupuestos({
     setMostrarEdicionMensual(false);
     setCargandoDetalle(true);
     setError(null);
+    setMensaje(null);
 
     try {
       const resultado = await consultarPresupuestoPlan(
@@ -181,6 +192,104 @@ export function Presupuestos({
       setCargandoDetalle(false);
     }
   };
+
+  const manejarAprobacion = async (): Promise<boolean> => {
+    if (!seleccionado) {
+      return false;
+    }
+
+    setProcesandoTransicion(true);
+    setError(null);
+    setMensaje(null);
+
+    try {
+      const resultado = await aprobarPresupuestoPlan(
+        codigoEmpresa,
+        idPlan,
+        seleccionado.id_presupuesto,
+      );
+
+      if (resultado.exito) {
+        setSeleccionado(resultado.presupuesto);
+        setPresupuestos((actuales) =>
+          actuales.map((item) =>
+            item.id_presupuesto === resultado.presupuesto.id_presupuesto
+              ? resultado.presupuesto
+              : item,
+          ),
+        );
+        setMensaje(
+          `Presupuesto ${resultado.presupuesto.codigo_presupuesto} aprobado (APR). Quedó en solo lectura.`,
+        );
+        setRecarga((actual) => actual + 1);
+
+        return true;
+      }
+
+      if (resultado.sesionExpirada && onSesionExpirada) {
+        onSesionExpirada();
+
+        return false;
+      }
+
+      setError(resultado.mensaje);
+
+      return false;
+    } finally {
+      setProcesandoTransicion(false);
+    }
+  };
+
+  const manejarAnulacion = async (motivo: string): Promise<boolean> => {
+    if (!seleccionado) {
+      return false;
+    }
+
+    setProcesandoTransicion(true);
+    setError(null);
+    setMensaje(null);
+
+    try {
+      const resultado = await anularPresupuestoPlan(
+        codigoEmpresa,
+        idPlan,
+        seleccionado.id_presupuesto,
+        motivo,
+      );
+
+      if (resultado.exito) {
+        setSeleccionado(resultado.presupuesto);
+        setPresupuestos((actuales) =>
+          actuales.map((item) =>
+            item.id_presupuesto === resultado.presupuesto.id_presupuesto
+              ? resultado.presupuesto
+              : item,
+          ),
+        );
+        setMensaje(
+          `Presupuesto ${resultado.presupuesto.codigo_presupuesto} anulado (ANU). Se conserva como registro histórico en solo lectura.`,
+        );
+        setRecarga((actual) => actual + 1);
+
+        return true;
+      }
+
+      if (resultado.sesionExpirada && onSesionExpirada) {
+        onSesionExpirada();
+
+        return false;
+      }
+
+      setError(resultado.mensaje);
+
+      return false;
+    } finally {
+      setProcesandoTransicion(false);
+    }
+  };
+
+  const seleccionadoEsBorrador =
+    (seleccionado?.estado_presupuesto ?? 'BOR') === 'BOR';
 
   return (
     <section className="space-y-6">
@@ -222,10 +331,13 @@ export function Presupuestos({
           <DetallePresupuesto
             presupuesto={seleccionado}
             cargando={cargandoDetalle}
+            procesandoTransicion={procesandoTransicion}
             onCerrar={() => {
               setSeleccionado(null);
               setMostrarEdicionMensual(false);
             }}
+            onAprobar={manejarAprobacion}
+            onAnular={manejarAnulacion}
           />
           <div className="flex justify-end">
             <button
@@ -235,7 +347,9 @@ export function Presupuestos({
             >
               {mostrarEdicionMensual
                 ? 'Ocultar techos y distribución mensual'
-                : 'Gestionar techos y distribución mensual'}
+                : seleccionadoEsBorrador
+                  ? 'Gestionar techos y distribución mensual'
+                  : 'Ver techos y distribución mensual (solo lectura)'}
             </button>
           </div>
           {mostrarEdicionMensual && (
@@ -351,7 +465,7 @@ export function Presupuestos({
                                 : 'bg-amber-50 text-amber-800'
                           }`}
                         >
-                          {estado}
+                          {etiquetasTablaEstado[estado] ?? estado}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-right">

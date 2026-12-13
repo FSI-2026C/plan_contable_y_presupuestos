@@ -5,6 +5,8 @@ import { obtenerCookie, prepararCsrf } from '../../portal_comun/api/sesion';
 export type Presupuesto = components['schemas']['Presupuesto'];
 export type CrearPresupuestoInput =
   components['schemas']['CrearPresupuestoRequest'];
+export type MotivoAnulacionInput =
+  components['schemas']['MotivoAnulacionRequest'];
 export type EstadoPresupuesto = 'BOR' | 'APR' | 'ANU';
 
 export interface FiltrosPresupuestos {
@@ -257,6 +259,141 @@ export async function crearPresupuestoPlan(
     return {
       exito: false,
       mensaje: 'Error de conexión al registrar el presupuesto.',
+    };
+  }
+}
+
+/**
+ * Aprueba un presupuesto en estado BOR. No envía cuerpo en la solicitud.
+ */
+export async function aprobarPresupuestoPlan(
+  codigoEmpresa: string,
+  idPlan: string,
+  idPresupuesto: string,
+  signal?: AbortSignal,
+): Promise<ResultadoPresupuesto> {
+  try {
+    const tokenCsrf = await obtenerTokenCsrf(signal);
+    const { data, response, error } = await cliente.POST(
+      '/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/aprobar/',
+      {
+        signal,
+        params: {
+          path: {
+            codigo_empresa: codigoEmpresa,
+            id_plan: idPlan,
+            id_presupuesto: idPresupuesto,
+          },
+          header: {
+            'X-Empresa-ID': codigoEmpresa,
+            'X-CSRFToken': tokenCsrf,
+          },
+          cookie: {
+            sessionid: '',
+          },
+        },
+      },
+    );
+
+    if (response.status === 401) {
+      return {
+        exito: false,
+        sesionExpirada: true,
+        mensaje: 'Su sesión ha expirado. Inicie sesión nuevamente.',
+      };
+    }
+
+    if (response.ok && data) {
+      return { exito: true, presupuesto: data };
+    }
+
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(error, 'No se pudo aprobar el presupuesto.'),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al aprobar presupuesto:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al aprobar el presupuesto.',
+    };
+  }
+}
+
+/**
+ * Anula un presupuesto aprobado (APR) con un motivo obligatorio.
+ */
+export async function anularPresupuestoPlan(
+  codigoEmpresa: string,
+  idPlan: string,
+  idPresupuesto: string,
+  motivo: string,
+  signal?: AbortSignal,
+): Promise<ResultadoPresupuesto> {
+  const motivoLimpio = motivo.trim();
+
+  if (!motivoLimpio) {
+    return {
+      exito: false,
+      mensaje: 'El motivo de anulación es obligatorio.',
+    };
+  }
+
+  try {
+    const tokenCsrf = await obtenerTokenCsrf(signal);
+    const { data, response, error } = await cliente.POST(
+      '/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/anular/',
+      {
+        signal,
+        params: {
+          path: {
+            codigo_empresa: codigoEmpresa,
+            id_plan: idPlan,
+            id_presupuesto: idPresupuesto,
+          },
+          header: {
+            'X-Empresa-ID': codigoEmpresa,
+            'X-CSRFToken': tokenCsrf,
+          },
+          cookie: {
+            sessionid: '',
+          },
+        },
+        body: { motivo: motivoLimpio },
+      },
+    );
+
+    if (response.status === 401) {
+      return {
+        exito: false,
+        sesionExpirada: true,
+        mensaje: 'Su sesión ha expirado. Inicie sesión nuevamente.',
+      };
+    }
+
+    if (response.ok && data) {
+      return { exito: true, presupuesto: data };
+    }
+
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(error, 'No se pudo anular el presupuesto.'),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al anular presupuesto:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al anular el presupuesto.',
     };
   }
 }
