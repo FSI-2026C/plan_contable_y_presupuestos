@@ -102,9 +102,9 @@ La [matriz de aceptación](../matriz-aceptacion.md) reúne los casos por histori
 - [ ] TT04.4 Comprobar contratos, nulos, paginación, decimales, timeouts y servicios externos indisponibles; validar el formato común de errores de negocio y los códigos 400/401/403/404/409/503 acordados, conservando el contrato propio del endpoint de estado. Confirmar que los simuladores no acrediten integración final.
 - [ ] TT04.5 Medir consultas del listado para detectar lecturas repetidas por fila, revisar auditoría y comprobar que cada defecto corregido tenga una verificación de regresión pertinente.
 
-### TT04.3 · Preparación inicial de escenarios concurrentes
+### TT04.3 · Escenarios concurrentes
 
-Estos son escenarios de diseño, no pruebas ejecutadas. Requieren modelos, restricciones y servicios implementados por HU02, HU04, HU08 y HU09; la verificación final debe correr con PostgreSQL real y transacciones concurrentes independientes.
+La verificación usa PostgreSQL real, transacciones independientes y comprueba los invariantes persistidos. Los escenarios de concurrencia de centros (códigos duplicados y jerarquías cíclicas cruzadas) están en las pruebas de API de centros. Esta entrega añade carreras de alta cuenta–centro duplicada y de aprobación de dos presupuestos del mismo plan y año.
 
 | Operación concurrente                                           | Invariante a comprobar                                                         |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
