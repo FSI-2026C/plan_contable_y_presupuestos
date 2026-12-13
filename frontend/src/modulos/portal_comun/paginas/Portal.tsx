@@ -20,10 +20,12 @@ function ContenidoPortal() {
 
   if (cargando && !usuario) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm font-medium text-slate-600">
-          Cargando sesión del portal…
-        </p>
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f5f7] px-4">
+        <div className="rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-white px-6 py-4 shadow-xs">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+            Cargando sesión del portal…
+          </p>
+        </div>
       </div>
     );
   }
@@ -37,17 +39,19 @@ function ContenidoPortal() {
 
   if (dentroModuloContable) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-[#f4f5f7]">
         <BarraSuperior />
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-          <button
-            type="button"
-            onClick={() => establecerDentroModuloContable(false)}
-            className="inline-flex items-center space-x-1.5 text-xs font-medium text-[#7d0b14] hover:underline"
-          >
-            <span>←</span>
-            <span>Volver al portal principal</span>
-          </button>
+        <div className="border-b border-slate-200 bg-white">
+          <div className="mx-auto flex max-w-7xl items-center px-4 py-2.5 sm:px-6">
+            <button
+              type="button"
+              onClick={() => establecerDentroModuloContable(false)}
+              className="inline-flex items-center gap-2 rounded-none border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#7d0b14] hover:border-[#7d0b14] hover:bg-[#7d0b14]/[0.04]"
+            >
+              <span>←</span>
+              <span>Volver al portal principal</span>
+            </button>
+          </div>
         </div>
         <ModuloContableInicio />
       </div>
@@ -55,21 +59,21 @@ function ContenidoPortal() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#f4f5f7]">
       <BarraSuperior />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {/* Pestañas de navegación */}
-        {esAdministrador && (
-          <div className="mb-6 border-b border-slate-200">
-            <nav className="-mb-px flex space-x-6">
+      {/* Pestañas de navegación */}
+      {esAdministrador && (
+        <div className="border-b border-slate-200 bg-white">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <nav className="-mb-px flex flex-wrap gap-x-6 gap-y-1">
               <button
                 type="button"
                 onClick={() => establecerPestana('modulos')}
-                className={`pb-3 text-xs font-semibold ${
+                className={`border-b-2 py-3.5 text-[11px] font-bold uppercase tracking-wider ${
                   pestana === 'modulos'
-                    ? 'border-b-2 border-[#7d0b14] text-[#7d0b14]'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'border-[#7d0b14] text-[#7d0b14]'
+                    : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
                 }`}
               >
                 Módulos ERP
@@ -77,10 +81,10 @@ function ContenidoPortal() {
               <button
                 type="button"
                 onClick={() => establecerPestana('empresas')}
-                className={`pb-3 text-xs font-semibold ${
+                className={`border-b-2 py-3.5 text-[11px] font-bold uppercase tracking-wider ${
                   pestana === 'empresas'
-                    ? 'border-b-2 border-[#7d0b14] text-[#7d0b14]'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'border-[#7d0b14] text-[#7d0b14]'
+                    : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
                 }`}
               >
                 Empresas (ADM)
@@ -88,10 +92,10 @@ function ContenidoPortal() {
               <button
                 type="button"
                 onClick={() => establecerPestana('usuarios')}
-                className={`pb-3 text-xs font-semibold ${
+                className={`border-b-2 py-3.5 text-[11px] font-bold uppercase tracking-wider ${
                   pestana === 'usuarios'
-                    ? 'border-b-2 border-[#7d0b14] text-[#7d0b14]'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'border-[#7d0b14] text-[#7d0b14]'
+                    : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
                 }`}
               >
                 Usuarios (ADM)
@@ -99,18 +103,20 @@ function ContenidoPortal() {
               <button
                 type="button"
                 onClick={() => establecerPestana('asignaciones')}
-                className={`pb-3 text-xs font-semibold ${
+                className={`border-b-2 py-3.5 text-[11px] font-bold uppercase tracking-wider ${
                   pestana === 'asignaciones'
-                    ? 'border-b-2 border-[#7d0b14] text-[#7d0b14]'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'border-[#7d0b14] text-[#7d0b14]'
+                    : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
                 }`}
               >
                 Asignaciones (ADM)
               </button>
             </nav>
           </div>
-        )}
+        </div>
+      )}
 
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {/* Contenido según pestaña */}
         {pestanaVisible === 'modulos' && (
           <>

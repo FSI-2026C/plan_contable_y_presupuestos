@@ -57,10 +57,10 @@ export function FormularioCentroCosto({
   return (
     <form
       onSubmit={(e) => void manejarEnvio(e)}
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+      className="space-y-4 rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
     >
-      <div className="flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-slate-800">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h4 className="text-xs font-bold uppercase tracking-[0.08em] text-slate-800">
           {modo === 'crear'
             ? 'Registrar nuevo centro de costo'
             : `Editar centro ${centroInicial?.codigo_centro ?? ''}`}
@@ -69,7 +69,7 @@ export function FormularioCentroCosto({
           <button
             type="button"
             onClick={onCancelar}
-            className="text-xs font-medium text-slate-500 hover:text-slate-700"
+            className="rounded-none border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50"
           >
             Cancelar
           </button>
@@ -80,7 +80,7 @@ export function FormularioCentroCosto({
         <div>
           <label
             htmlFor={`codigo-centro-${modo}`}
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Código de centro
           </label>
@@ -93,14 +93,14 @@ export function FormularioCentroCosto({
             placeholder="ADM"
             value={codigoCentro}
             onChange={(e) => setCodigoCentro(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 font-mono text-xs tabular-nums text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </div>
 
         <div>
           <label
             htmlFor={`nombre-centro-${modo}`}
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Nombre del centro
           </label>
@@ -112,14 +112,14 @@ export function FormularioCentroCosto({
             placeholder="Administración General"
             value={nombreCentro}
             onChange={(e) => setNombreCentro(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </div>
 
         <div>
           <label
             htmlFor={`padre-centro-${modo}`}
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Centro padre (opcional)
           </label>
@@ -128,7 +128,7 @@ export function FormularioCentroCosto({
             disabled={enviando}
             value={codigoPadre}
             onChange={(e) => setCodigoPadre(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           >
             <option value="">Sin centro padre</option>
             {opcionesPadre.map((centro) => (
@@ -140,13 +140,13 @@ export function FormularioCentroCosto({
         </div>
       </div>
 
-      <div className="flex justify-end space-x-2">
+      <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
         {onCancelar && (
           <button
             type="button"
             disabled={enviando}
             onClick={onCancelar}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-none border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 hover:bg-slate-50 disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -154,7 +154,7 @@ export function FormularioCentroCosto({
         <button
           type="submit"
           disabled={enviando}
-          className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#650910] disabled:opacity-50"
+          className="rounded-none bg-[#7d0b14] px-4 py-2 text-xs font-semibold tracking-wide text-white hover:bg-[#5e080f] disabled:opacity-50"
         >
           {enviando
             ? 'Guardando…'
