@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth.hashers import make_password
 from django.db import IntegrityError, connection, transaction
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.timezone import localdate
 
@@ -232,6 +233,57 @@ class PresupuestoApiTests(TestCase):
         detalle = usuario.get(ruta_detalle)
         self.assertEqual(detalle.status_code, 200)
         self.assertEqual(detalle.json()["codigo_presupuesto"], "PRE-2026-01")
+
+    def test_listado_carga_plan_en_una_consulta_para_varios_presupuestos(self):
+        usuario = self.iniciar_sesion("analista")
+        ruta_lista = reverse(
+            "plan-presupuestos", args=["EMP-01", self.plan_emp1.id_plan]
+        )
+
+        Presupuesto.objects.create(
+            plan=self.plan_emp1,
+            codigo_presupuesto="PRE-CONSULTA-1",
+            anio=2026,
+            version=1,
+            codigo_moneda="PEN",
+        )
+
+        with CaptureQueriesContext(connection) as consultas_uno:
+            respuesta_uno = usuario.get(ruta_lista)
+
+        for version in range(2, 5):
+            Presupuesto.objects.create(
+                plan=self.plan_emp1,
+                codigo_presupuesto=f"PRE-CONSULTA-{version}",
+                anio=2026,
+                version=version,
+                codigo_moneda="PEN",
+            )
+
+        with CaptureQueriesContext(connection) as consultas_varios:
+            respuesta_varios = usuario.get(ruta_lista)
+
+        self.assertEqual(respuesta_uno.status_code, 200)
+        self.assertEqual(respuesta_varios.status_code, 200)
+        self.assertEqual(len(respuesta_varios.json()), 4)
+        tablas_listado = (
+            Presupuesto._meta.db_table,
+            PlanContable._meta.db_table,
+        )
+        consultas_listado_uno = [
+            consulta
+            for consulta in consultas_uno.captured_queries
+            if consulta["sql"].lstrip().upper().startswith("SELECT")
+            and any(tabla in consulta["sql"] for tabla in tablas_listado)
+        ]
+        consultas_listado_varios = [
+            consulta
+            for consulta in consultas_varios.captured_queries
+            if consulta["sql"].lstrip().upper().startswith("SELECT")
+            and any(tabla in consulta["sql"] for tabla in tablas_listado)
+        ]
+        self.assertEqual(len(consultas_listado_uno), 2)
+        self.assertEqual(len(consultas_listado_varios), 2)
 
     def test_rechaza_duplicados_campos_reservados_moneda_invalida_y_plan_inactivo(self):
         usuario = self.iniciar_sesion("jefatura")

@@ -9,6 +9,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils.timezone import localdate
 
@@ -258,6 +259,59 @@ class AdministracionPortalTests(TestCase):
         respuesta = usuario.get(listado)
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta.json(), [])
+
+    def test_listado_de_planes_no_consulta_por_cada_registro(self):
+        hoy = localdate()
+        plan = PlanContable.objects.create(
+            codigo_empresa="EMP-01",
+            codigo_plan="GENERAL",
+            codigo_tipo_plan="01",
+            nombre_plan="Plan vigente",
+            fecha_inicio=hoy,
+        )
+        usuario = self.iniciar_sesion("analista")
+        ruta_lista = reverse("empresa-planes", args=["EMP-01"])
+
+        with CaptureQueriesContext(connection) as consultas_uno:
+            respuesta_uno = usuario.get(ruta_lista)
+
+        for indice in range(1, 4):
+            PlanContable.objects.create(
+                codigo_empresa="EMP-01",
+                codigo_plan=f"HISTORICO-{indice}",
+                codigo_tipo_plan="01",
+                nombre_plan=f"Plan histórico {indice}",
+                fecha_inicio=hoy - timedelta(days=indice + 1),
+                fecha_fin=hoy - timedelta(days=1),
+                estado_registro="I",
+            )
+
+        with CaptureQueriesContext(connection) as consultas_varios:
+            respuesta_varios = usuario.get(ruta_lista)
+
+        consultas_plan_uno = [
+            consulta
+            for consulta in consultas_uno.captured_queries
+            if consulta["sql"].lstrip().upper().startswith("SELECT")
+            and PlanContable._meta.db_table in consulta["sql"]
+        ]
+        consultas_plan_varios = [
+            consulta
+            for consulta in consultas_varios.captured_queries
+            if consulta["sql"].lstrip().upper().startswith("SELECT")
+            and PlanContable._meta.db_table in consulta["sql"]
+        ]
+
+        self.assertEqual(respuesta_uno.status_code, 200)
+        self.assertEqual(respuesta_varios.status_code, 200)
+        self.assertEqual(
+            [fila["id_plan"] for fila in respuesta_uno.json()], [str(plan.pk)]
+        )
+        self.assertEqual(
+            [fila["id_plan"] for fila in respuesta_varios.json()], [str(plan.pk)]
+        )
+        self.assertEqual(len(consultas_plan_uno), 1)
+        self.assertEqual(len(consultas_plan_varios), 1)
 
     def test_plan_demo_se_prepara_una_vez_para_empresa_de_prueba(self):
         for _ in range(2):
