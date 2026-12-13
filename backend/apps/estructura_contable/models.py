@@ -92,3 +92,33 @@ class Presupuesto(models.Model):
                 name="presupuesto_version_valida",
             ),
         ]
+
+
+class HabilitacionCuentaCentro(models.Model):
+    id_habilitacion = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False
+    )
+    plan = models.ForeignKey(
+        PlanContable,
+        on_delete=models.PROTECT,
+        related_name="habilitaciones_centro",
+        db_column="id_plan",
+        db_constraint=False,
+    )
+    id_cuenta = models.UUIDField()
+    codigo_centro = models.CharField(max_length=24)
+    estado_registro = models.CharField(max_length=1, default="A")
+
+    class Meta:
+        ordering = ["id_cuenta", "codigo_centro"]
+        db_table = '"F1M_CUENTA_CENTRO"'
+        constraints = [
+            models.UniqueConstraint(
+                fields=["id_cuenta", "codigo_centro"],
+                name="cuenta_centro_unica",
+            ),
+            models.CheckConstraint(
+                condition=Q(estado_registro__in=["A", "I"]),
+                name="cuenta_centro_estado_valido",
+            ),
+        ]

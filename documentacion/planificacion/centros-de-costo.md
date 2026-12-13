@@ -41,13 +41,13 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 
 **Subtareas:**
 
-- [ ] HU06.1 Implementar la relación cuenta–centro y sus restricciones de pertenencia, vigencia y unicidad.
+- [x] HU06.1 Implementar la relación cuenta–centro y sus restricciones de pertenencia, vigencia y unicidad.
 - [ ] HU06.2 Implementar la interfaz de habilitación y el endpoint acordado de consulta de dimensiones para el módulo II, incluida la fecha de operación, utilizando las reglas de HU06.1.
-- [ ] HU06.3 Probar asociaciones duplicadas, centros de otra empresa, referencias inactivas y exigencia de centro para gastos presupuestables.
+- [x] HU06.3 Probar asociaciones duplicadas, centros de otra empresa, referencias inactivas y exigencia de centro para gastos presupuestables.
 
-### HU06.3 · Preparación inicial de casos de prueba
+### HU06.3 · Validación de cuenta y centro de costo
 
-Esta matriz prepara los escenarios; no acredita pruebas ejecutadas. Antes de automatizarlos, se necesitan las entidades y reglas implementadas por HU03, HU05 y HU06.1. El centro se valida por empresa, estado y habilitación. La vigencia de la cuenta sigue su modelo; no se presupone una fecha de vencimiento del centro.
+El servicio de dimensiones comprueba estado, imputabilidad y vigencia de la cuenta; deriva la empresa autorizada desde su plan contable y valida que el centro pertenezca a esa empresa, esté activo y habilitado para la cuenta. No se presupone una fecha de vencimiento del centro.
 
 | Caso                            | Preparación y acción                                                                       | Resultado esperado                                                           |
 | ------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
@@ -58,6 +58,6 @@ Esta matriz prepara los escenarios; no acredita pruebas ejecutadas. Antes de aut
 | Cuenta que no exige centro      | Registrar una cuenta que no exige dimensión sin enviar centro y luego enviar uno inválido. | Permitir omitirlo; validar empresa, estado y habilitación si se proporciona. |
 | Presupuesto sin centro          | Intentar asignar presupuesto sin centro habilitado.                                        | Rechazar la asignación, pues el presupuesto siempre requiere centro.         |
 
-Al convertir los casos en pruebas, usar la fecha de operación cuando corresponda a la cuenta o habilitación y comprobar también el estado de la base después del rechazo. El diccionario actual no define fechas de vigencia para el maestro de centros; cualquier ampliación debe acordarse antes de añadir ese caso.
+La suite automatizada en PostgreSQL cubre alta, duplicados, centros ajenos e inactivos, vigencia e imputabilidad de la cuenta, dimensión opcional, exigencia para gasto presupuestable y presupuesto, y dos altas simultáneas de la misma relación.
 
 **Aceptación:** los gastos presupuestables exigen un centro habilitado; las demás cuentas validan el centro si se envía. El presupuesto siempre exige centro. La contrapartida bancaria de la demostración puede utilizarse sin centro; el auxiliar permanece vacío.

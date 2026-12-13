@@ -47,9 +47,9 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 - [ ] HU08.3 Construir edición mensual y totales calculados por el backend; manejar decimales del contrato sin utilizar cálculos financieros críticos con `number`.
 - [ ] HU08.4 Probar sumas exactas, límite del techo, dos ediciones simultáneas, asociaciones ajenas y protección frente a edición fuera de BOR.
 
-### HU08.2 · Borrador de reglas de validación
+### HU08.2 · Reglas de validación de asignaciones
 
-Esta matriz organiza las reglas que ya constan en la historia; no representa validaciones implementadas ni ejecutadas. La vigencia de la cuenta sigue HU02 y su contrato. El centro se comprueba por empresa, estado y habilitación; no se presupone una fecha de vencimiento del centro.
+La validación de una asignación usa la vigencia e imputabilidad de la cuenta y comprueba el centro habilitado para el presupuesto. También limita el mes a un entero entre 1 y 12, el importe a un decimal exacto no negativo `NUMERIC(18,2)` y exige detalle empresarial para las bases de gasto 6211, 6352 y 6361.
 
 | Dato o condición       | Aceptar cuando…                                                          | Rechazar cuando…                                                              |
 | ---------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
@@ -61,6 +61,8 @@ Esta matriz organiza las reglas que ya constan en la historia; no representa val
 | Estado del presupuesto | Está en BOR y la escritura respeta el techo anual por centro.            | Está aprobado/anulado o la asignación supera el techo disponible.             |
 
 Los casos ejecutables deben cubrir valores frontera (meses 1 y 12, importe cero, límite del techo), cuenta/centro ajenos y detalle empresarial ausente. Las restricciones de techo y estado complementan HU08.1/HU08.4.
+
+La función `validar_asignacion_mensual` implementa estas reglas de entrada y las pruebas PostgreSQL verifican meses inválidos, importes negativos o fuera de precisión, bases fuera del alcance y falta de detalle empresarial, además de una asignación válida.
 
 **Aceptación:** la suma de asignaciones de un centro no supera su techo anual; las restricciones se mantienen también bajo concurrencia. El detalle empresarial está parametrizado antes de imputar y todas las escrituras respetan un orden de bloqueo consistente.
 
