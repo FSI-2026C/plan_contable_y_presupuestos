@@ -79,6 +79,28 @@ def habilitar_centro(cuenta, codigo_centro, fecha_operacion):
         ) from error
 
 
+def obtener_dimensiones_cuenta(cuenta, fecha_operacion):
+    """Return active centers enabled for an account on an operational date."""
+    cuenta = obtener_cuenta_persistida(cuenta)
+    validar_vigencia_cuenta(cuenta, fecha_operacion)
+    plan = _obtener_plan_vigente(cuenta.plan_id, fecha_operacion)
+    codigos_habilitados = set(
+        HabilitacionCuentaCentro.objects.filter(
+            cuenta_id=cuenta.id_cuenta,
+            plan_id=cuenta.plan_id,
+            estado_registro="A",
+        ).values_list("codigo_centro", flat=True)
+    )
+    centros = repositorio_centros.listar_centros(plan.codigo_empresa)
+    codigos_validos = [
+        centro.codigo_centro
+        for centro in centros
+        if centro.estado_registro == "A" and centro.codigo_centro in codigos_habilitados
+    ]
+
+    return cuenta, codigos_validos
+
+
 def validar_centro_para_operacion(
     *,
     cuenta,

@@ -10,6 +10,7 @@ from .asignaciones_views import (
 )
 from .centros_views import CentroEmpresaView, CentrosEmpresaListView
 from .consulta_cuentas import CuentaPlanView, CuentasPlanView, PcgeListView
+from .dimensiones_views import HabilitacionesCuentaCentroView
 from .planes import PlanesView, PlanView
 from .presupuestos import PresupuestoPlanView, PresupuestosPlanView
 from .views import EstadoView
@@ -36,6 +37,11 @@ urlpatterns = [
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/cuentas/<uuid:id_cuenta>/",
         CuentaPlanView.as_view(),
         name="plan-cuenta",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/cuentas/<uuid:id_cuenta>/dimensiones/",
+        HabilitacionesCuentaCentroView.as_view(),
+        name="cuenta-dimensiones",
     ),
     path(
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/",

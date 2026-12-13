@@ -1484,6 +1484,173 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/dimensiones/:
+    get:
+      operationId: consultar_dimensiones_cuenta
+      description: Devuelve las dimensiones habilitadas y activas para la cuenta en
+        la fecha de operación indicada. Contrato local de 01C; su adopción por otros
+        módulos es independiente.
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: fecha_operacion
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: path
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DimensionesCuenta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: habilitar_centro_cuenta
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HabilitarCentroRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HabilitarCentroRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HabilitarCentroRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DimensionesCuenta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/:
     get:
       operationId: listar_presupuestos_plan
@@ -2673,6 +2840,48 @@ components:
       - campos
       - codigo
       - mensaje
+    DimensionesCuenta:
+      type: object
+      properties:
+        cuenta_id:
+          type: string
+          format: uuid
+        codigo_cuenta:
+          type: string
+        nombre:
+          type: string
+        estado:
+          type: string
+          pattern: ^[AI]$
+        imputable:
+          type: boolean
+        requiere_centro:
+          type: boolean
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        fecha_operacion:
+          type: string
+          format: date
+        centros_habilitados:
+          type: array
+          items:
+            type: string
+      required:
+      - centros_habilitados
+      - codigo_cuenta
+      - cuenta_id
+      - estado
+      - fecha_fin
+      - fecha_inicio
+      - fecha_operacion
+      - imputable
+      - nombre
+      - requiere_centro
     Empresa:
       type: object
       properties:
@@ -2781,6 +2990,19 @@ components:
           pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
       required:
       - importe
+    HabilitarCentroRequest:
+      type: object
+      properties:
+        codigo_centro:
+          type: string
+          minLength: 1
+          maxLength: 24
+        fecha_operacion:
+          type: string
+          format: date
+      required:
+      - codigo_centro
+      - fecha_operacion
     NodoPcge:
       type: object
       properties:
