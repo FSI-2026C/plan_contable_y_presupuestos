@@ -3,6 +3,7 @@
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from decimal import Decimal
 from threading import Barrier
 from unittest.mock import patch
 
@@ -19,6 +20,9 @@ from apps.estructura_contable.dimensiones import (
 from apps.estructura_contable.models import (
     HabilitacionCuentaCentro,
     PlanContable,
+)
+from apps.estructura_contable.validaciones_presupuesto import (
+    validar_asignacion_mensual,
 )
 
 DDL_CENTROS = (
@@ -185,6 +189,51 @@ class HabilitacionesCuentaCentroTests(TestCase):
                     codigo_centro=codigo_centro,
                     fecha_operacion=date(2026, 6, 1),
                 )
+
+    def test_valida_asignacion_mensual_y_devuelve_el_centro_habilitado(self):
+        cuenta = self.crear_cuenta(presupuestable=True)
+        habilitar_centro(cuenta, "ADM", date(2026, 6, 1))
+
+        centro = validar_asignacion_mensual(
+            cuenta=cuenta,
+            codigo_centro="ADM",
+            fecha_operacion=date(2026, 6, 1),
+            mes=12,
+            importe=Decimal("12000.00"),
+            codigo_base_pcge="6361",
+            tiene_detalle_empresarial=True,
+        )
+
+        self.assertEqual(centro.codigo_centro, "ADM")
+
+    def test_rechaza_mes_importe_base_o_detalle_invalido(self):
+        cuenta = self.crear_cuenta(presupuestable=True)
+        habilitar_centro(cuenta, "ADM", date(2026, 6, 1))
+        entrada = {
+            "cuenta": cuenta,
+            "codigo_centro": "ADM",
+            "fecha_operacion": date(2026, 6, 1),
+            "mes": 1,
+            "importe": Decimal("0.00"),
+            "codigo_base_pcge": "6211",
+            "tiene_detalle_empresarial": True,
+        }
+
+        invalidos = (
+            {"mes": 0},
+            {"mes": 13},
+            {"mes": True},
+            {"importe": Decimal("-0.01")},
+            {"importe": Decimal("1.001")},
+            {"importe": Decimal("10000000000000000.00")},
+            {"importe": 1.0},
+            {"codigo_base_pcge": "1041"},
+            {"tiene_detalle_empresarial": False},
+        )
+
+        for cambio in invalidos:
+            with self.subTest(cambio=cambio), self.assertRaises(ValidationError):
+                validar_asignacion_mensual(**(entrada | cambio))
 
 
 class HabilitacionesCuentaCentroConcurrenciaTests(TransactionTestCase):
