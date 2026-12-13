@@ -170,3 +170,7 @@ Cada tema tiene un documento principal, indicado en la guía del inicio. Si un c
 Escribe instrucciones en pasos, explica las siglas la primera vez que aparezcan y acompaña las convenciones con ejemplos. Distingue siempre una propuesta, una configuración preparada y una comprobación ejecutada. Si una duda recurrente no tiene respuesta, añade la explicación al documento del tema y una entrada a la guía.
 
 Repositorio: [FSI-2026C/plan_contable_y_presupuestos](https://github.com/FSI-2026C/plan_contable_y_presupuestos). Seguimiento: [GitHub Projects](https://github.com/orgs/FSI-2026C/projects/2).
+
+## Cuentas y datos de demostracion
+
+La base de HU02.1 incluye modelos persistidos, migraciones y el servicio `crear_cuenta`. Consultar [campos, uso del servicio y carga demo](documentacion/datos/README.md#cuentas-persistidas-y-carga-controlada) antes de implementar la API/formulario (#21), auditoria (#23) o consulta de dimensiones (#35). `make cargar-demo` requiere una empresa de prueba activa y los maestros compartidos ya aprovisionados; carga trece nodos PCGE y cuatro cuentas reales sin duplicarlos.

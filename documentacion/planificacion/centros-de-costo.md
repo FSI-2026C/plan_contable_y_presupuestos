@@ -47,7 +47,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 
 ### HU06.3 · Validación de cuenta y centro de costo
 
-El servicio de dimensiones comprueba estado, imputabilidad y vigencia de la cuenta; deriva la empresa autorizada desde su plan contable y valida que el centro pertenezca a esa empresa, esté activo y habilitado para la cuenta. No se presupone una fecha de vencimiento del centro.
+La relacion usa una FK a CuentaContable y el servicio recarga la cuenta persistida; comprueba estado, imputabilidad y vigencia de la cuenta; deriva la empresa autorizada desde su plan contable y valida que el centro pertenezca a esa empresa, esté activo y habilitado para la cuenta. No se presupone una fecha de vencimiento del centro.
 
 | Caso                            | Preparación y acción                                                                       | Resultado esperado                                                           |
 | ------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
@@ -61,3 +61,4 @@ El servicio de dimensiones comprueba estado, imputabilidad y vigencia de la cuen
 La suite automatizada en PostgreSQL cubre alta, duplicados, centros ajenos e inactivos, vigencia e imputabilidad de la cuenta, dimensión opcional, exigencia para gasto presupuestable y presupuesto, y dos altas simultáneas de la misma relación.
 
 **Aceptación:** los gastos presupuestables exigen un centro habilitado; las demás cuentas validan el centro si se envía. El presupuesto siempre exige centro. La contrapartida bancaria de la demostración puede utilizarse sin centro; el auxiliar permanece vacío.
+

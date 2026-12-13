@@ -11,7 +11,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 | HU01.1   | Tania     | Alta · 5    |
 | HU01.2   | Max       | Alta · 5    |
 | HU01.3   | Joaquín   | Media · 3   |
-| HU02.1   | Tania     | Alta · 5    |
+| HU02.1   | Sandra     | Alta · 5    |
 | HU02.2   | Max       | Alta · 5    |
 | HU02.3   | Joaquín   | Media · 3   |
 | HU02.4   | Joselin   | Media · 3   |
@@ -47,7 +47,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 
 **Subtareas:**
 
-- [ ] HU02.1 Implementar el modelo, migración y servicio de alta con UUID, código de texto numérico, referencia PCGE y restricción de unicidad por plan.
+- [x] HU02.1 Implementar el modelo, migración y servicio de alta con UUID, código de texto numérico, referencia PCGE y restricción de unicidad por plan.
 - [ ] HU02.2 Implementar la API de creación y el formulario con selección de referencia y padre, usando los servicios de HU02.1 y el manejador común de HU01.1; permitir solo campos explícitos del cuerpo y resolver empresa, plan y estado reservado en el servidor.
 - [ ] HU02.3 Verificar longitud máxima de 24 dígitos, prefijo compatible, padres válidos, naturaleza, vigencia, cuenta agrupadora frente a imputable y dos altas simultáneas del mismo código.
 - [ ] HU02.4 Registrar actor, instante y acción mediante el mecanismo de auditoría definido en TT03 y documentar la respuesta y sus errores en OpenAPI.
@@ -82,3 +82,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 - [ ] HU04.4 Probar ciclos, padre de otro plan, cambios simultáneos, uso histórico y fallo de II; registrar auditoría.
 
 **Aceptación:** DELETE responde 405 y la baja conserva el historial; el código conserva su identidad, las modificaciones inválidas se rechazan y los movimientos históricos siguen siendo interpretables. Si una comprobación externa obligatoria falla, la baja no se confirma. La política acordada evita presentar una consulta remota seguida de escritura local como garantía de transacción distribuida.
+
+## Entrega de HU02.1
+
+Sandra asume e implementa modelo, migraciones y servicio de alta de cuentas por indicacion de la responsable del proyecto. La entrega conserva la autoria de los cambios de Tania en el portal y de Sharon en dimensiones. Los campos y el servicio se documentan en [datos](../datos/README.md). HU02.2 conserva API/formulario para Max; HU02.3 conserva la verificacion independiente de Joaquin y HU02.4 la auditoria de Sharon. La historia HU02 completa sigue pendiente de esas partes.

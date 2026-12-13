@@ -5,20 +5,19 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from decimal import Decimal
 from threading import Barrier
-from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.db import connection, connections
 from django.test import TestCase, TransactionTestCase
 
-from apps.estructura_contable import dimensiones
 from apps.estructura_contable.dimensiones import (
-    CuentaReferencia,
     habilitar_centro,
     validar_centro_para_operacion,
 )
 from apps.estructura_contable.models import (
+    CuentaContable,
     HabilitacionCuentaCentro,
+    NodoPcge,
     PlanContable,
 )
 from apps.estructura_contable.validaciones_presupuesto import (
@@ -84,15 +83,25 @@ class HabilitacionesCuentaCentroTests(TestCase):
             "presupuestable": False,
         }
         valores.update(cambios)
-        return CuentaReferencia(**valores)
+        valores["plan_id"] = valores.pop("id_plan")
+        nodo, _ = NodoPcge.objects.get_or_create(
+            codigo_pcge="6211", defaults={"descripcion": "Sueldos"}
+        )
+        return CuentaContable.objects.create(
+            **valores,
+            codigo_cuenta=f"6211{CuentaContable.objects.count() + 1:03d}",
+            nombre_cuenta="Cuenta de prueba",
+            naturaleza="D",
+            nodo_pcge=nodo,
+        )
 
     def test_habilita_una_cuenta_con_un_centro_activo_de_su_empresa(self):
         cuenta = self.crear_cuenta()
 
         habilitacion = habilitar_centro(cuenta, "ADM", date(2026, 6, 1))
 
-        self.assertEqual(habilitacion.id_cuenta, cuenta.id_cuenta)
-        self.assertEqual(habilitacion.plan_id, cuenta.id_plan)
+        self.assertEqual(habilitacion.cuenta_id, cuenta.id_cuenta)
+        self.assertEqual(habilitacion.plan_id, cuenta.plan_id)
         self.assertEqual(habilitacion.codigo_centro, "ADM")
         self.assertEqual(habilitacion.estado_registro, "A")
 
@@ -139,6 +148,17 @@ class HabilitacionesCuentaCentroTests(TestCase):
                 fecha_operacion=date(2026, 6, 1),
             )
         )
+
+    def test_rechaza_cuenta_no_persistida_y_recarga_estado_real(self):
+        falsa = CuentaContable(id_cuenta=uuid.uuid4())
+        with self.assertRaises(ValidationError):
+            habilitar_centro(falsa, "ADM", date(2026, 6, 1))
+        cuenta = self.crear_cuenta()
+        CuentaContable.objects.filter(pk=cuenta.pk).update(estado_registro="I")
+        cuenta.estado_registro = "A"
+        with self.assertRaises(ValidationError):
+            habilitar_centro(cuenta, "ADM", date(2026, 6, 1))
+        self.assertEqual(HabilitacionCuentaCentro.objects.count(), 0)
 
     def test_gasto_presupuestable_y_presupuesto_exigen_habilitacion(self):
         gasto = self.crear_cuenta(presupuestable=True)
@@ -200,7 +220,7 @@ class HabilitacionesCuentaCentroTests(TestCase):
             fecha_operacion=date(2026, 6, 1),
             mes=12,
             importe=Decimal("12000.00"),
-            codigo_base_pcge="6361",
+            codigo_base_pcge="6211",
             tiene_detalle_empresarial=True,
         )
 
@@ -265,38 +285,30 @@ class HabilitacionesCuentaCentroConcurrenciaTests(TransactionTestCase):
                 ["EMP-CONCURRENTE", "ADM", "Administración", "A"],
             )
 
-        cuenta = CuentaReferencia(
-            id_cuenta=uuid.uuid4(),
-            id_plan=plan.pk,
+        nodo = NodoPcge.objects.create(codigo_pcge="6211", descripcion="Sueldos")
+        cuenta = CuentaContable.objects.create(
+            codigo_cuenta="6211001",
+            nombre_cuenta="Sueldos",
+            naturaleza="D",
+            nodo_pcge=nodo,
+            plan=plan,
             estado_registro="A",
             fecha_inicio=date(2026, 1, 1),
         )
         barrera = Barrier(2)
-        buscar_original = dimensiones._buscar_habilitacion
-
-        def buscar_sincronizado(id_cuenta, codigo_centro):
-            existente = buscar_original(id_cuenta, codigo_centro)
-            barrera.wait(timeout=10)
-            return existente
 
         def habilitar():
             connections.close_all()
             try:
-                dimensiones.habilitar_centro(cuenta, "ADM", date(2026, 6, 1))
+                barrera.wait(timeout=10)
+                habilitar_centro(cuenta, "ADM", date(2026, 6, 1))
                 return "habilitado"
             except ValidationError:
                 return "duplicado"
             finally:
                 connections.close_all()
 
-        with (
-            patch.object(
-                dimensiones,
-                "_buscar_habilitacion",
-                side_effect=buscar_sincronizado,
-            ),
-            ThreadPoolExecutor(max_workers=2) as ejecutor,
-        ):
+        with ThreadPoolExecutor(max_workers=2) as ejecutor:
             resultados = list(ejecutor.map(lambda _: habilitar(), range(2)))
 
         self.assertCountEqual(resultados, ["habilitado", "duplicado"])

@@ -82,3 +82,7 @@ Una respuesta simulada solo sirve durante el desarrollo. No acredita integració
 El primer CRUD de cuentas y presupuestos exige confirmar el modelo físico propuesto en [TT03.2](../datos/README.md#propuesta-física-inicial-para-tt032): el Excel heredado conserva claves compuestas y nombres de una propuesta anterior, mientras la arquitectura propone UUID técnico, código de cuenta y convenciones del dominio en español. Se mantiene el Excel como antecedente; no se lo presenta como esquema ORM ya aprobado.
 
 La demostración final conserva el recorrido III → II → I: operación en PEN, asiento con cuentas y centro válidos, y comparación mensual de presupuesto con ejecución. Debe probarse con los servicios reales. Una respuesta simulada solo sirve para desarrollo.
+
+## Incremento local de cuentas y dimensiones
+
+Se incorporan el modelo y servicio de alta de cuentas de HU02.1, asumidos por Sandra, y se conectan las reglas de Sharon a cuentas persistidas con FK. Las tablas locales y sus campos estan en [datos](../datos/README.md). El cargador demo guarda ancestros PCGE y cuatro cuentas operativas reales. No cambia el contrato de identidad, empresa, moneda o centros compartidos. La API de cuentas (#21), la consulta de dimensiones para II (#35), la conciliacion fisica consolidada y la adopcion efectiva por II/III siguen pendientes; este incremento no acredita esos acuerdos.

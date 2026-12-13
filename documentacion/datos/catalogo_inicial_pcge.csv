@@ -1,4 +1,13 @@
-﻿codigo_pcge,descripcion_resumida,uso_propuesto,preparacion_para_imputar,presupuesto_esencial
+codigo_pcge,descripcion_resumida,uso_propuesto,preparacion_para_imputar,presupuesto_esencial
+1,ACTIVO DISPONIBLE Y EXIGIBLE,Agrupacion,Ancestro no imputable,N
+6,GASTOS POR NATURALEZA,Agrupacion,Ancestro no imputable,N
+10,EFECTIVO Y EQUIVALENTES DE EFECTIVO,Agrupacion,Ancestro no imputable,N
+62,GASTOS DE PERSONAL Y DIRECTORES,Agrupacion,Ancestro no imputable,N
+63,GASTOS DE SERVICIOS PRESTADOS POR TERCEROS,Agrupacion,Ancestro no imputable,N
+104,Cuentas corrientes en instituciones financieras,Agrupacion,Ancestro no imputable,N
+621,Remuneraciones,Agrupacion,Ancestro no imputable,N
+635,Alquileres,Agrupacion,Ancestro no imputable,N
+636,Servicios basicos,Agrupacion,Ancestro no imputable,N
 101,Caja,Operación,Base; definir detalle propio,N
 1041,Banca operativa,Operación,Base; definir detalle propio,N
 1212,Cobros documentados,Operación,Base; definir detalle propio,N

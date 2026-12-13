@@ -1,12 +1,12 @@
 # Diccionario y catálogo
 
 - [grupo_01C.xlsx](grupo_01C.xlsx): diccionario lógico heredado, conservado para revisión. Descargarlo y abrirlo en una hoja de cálculo para revisar entidades, atributos y relaciones.
-- [catalogo_inicial_pcge.csv](catalogo_inicial_pcge.csv): selección inicial de 23 ramas del Plan Contable General Empresarial (PCGE); las bases 6211, 6352 y 6361 están marcadas para el presupuesto esencial.
+- [catalogo_inicial_pcge.csv](catalogo_inicial_pcge.csv): selección inicial de 23 ramas y los nueve ancestros necesarios para la demostracion del Plan Contable General Empresarial (PCGE); las bases 6211, 6352 y 6361 están marcadas para el presupuesto esencial.
 - [grupos_cuentas.csv](grupos_cuentas.csv): explica 12, 60 y 61; distingue la rama 90 como configuración empresarial del elemento 9.
 
 Los CSV son tablas de texto que se pueden revisar directamente en GitHub o abrir en una hoja de cálculo. La columna `presupuesto_esencial` utiliza `S` para las bases seleccionadas y `N` para las demás. `preparacion_para_imputar` indica si la rama necesita un detalle empresarial antes de registrar movimientos.
 
-La arquitectura desarrolla cuentas agrupadoras y cuentas empresariales imputables. Los CSV todavía no son fixtures ni un comando de carga: requieren ancestros, plan y empresa válidos.
+La arquitectura desarrolla cuentas agrupadoras y cuentas empresariales imputables. El comando `cargar_datos_demo` carga el subconjunto esencial con sus ancestros, sobre una empresa de prueba activa y un plan valido.
 
 ## Conciliación del diccionario (TT03.1)
 
@@ -112,9 +112,27 @@ Registrar como mínimo cambios de cuentas, centros y transiciones de presupuesto
 
 Hasta obtener esas confirmaciones, estos elementos son propuestas de diseño. Las entidades se incorporarán al diccionario físico revisado y sus migraciones se implementararán con las historias correspondientes.
 
-### Referencias externas y carga controlada de demostración (TT03.3 / TT03.4)
+### Cuentas persistidas y carga controlada
 
-Para ejecutar el recorrido de demostración controlado e idempotente sobre una empresa de prueba activa (`empresa_prueba = 'S'`, `estado_registro = 'A'`):
+HU02.1 fue asumida por Sandra por indicacion de la responsable del proyecto. `NodoPcge` usa codigo textual como PK y referencia padre; `CuentaContable` conserva UUID, plan, codigo de 1 a 24 digitos, nombre, referencia PCGE, padre del mismo plan, naturaleza `D` (deudora) o `A` (acreedora), imputabilidad, exigencia de centro, presupuesto, vigencia y estado A/I. Se usan las tablas locales `F1M_PCGE` y `F1M_CUENTA_CONT`; la conciliacion del esquema consolidado con el integrador sigue pendiente.
+
+`crear_cuenta` recibe `codigo_empresa`, `id_plan`, `codigo_cuenta`, `nombre_cuenta`, `codigo_pcge`, `naturaleza` y `fecha_inicio`; opcionalmente `fecha_fin`, `id_padre`, `imputable`, `requiere_centro` y `presupuestable`. El llamador debe autorizar sesion, empresa y rol antes de invocarlo. El servicio valida pertenencia y vigencia, mantiene el prefijo PCGE, reserva el estado A, serializa altas por plan y conserva la unicidad en PostgreSQL. Devuelve una cuenta persistida o `ValidationError` por campo; la futura API de #21 debe adaptarlo al formato comun de errores. No se ha publicado un endpoint de cuentas en esta entrega ni se ha implementado auditoria (#23).
+
+Las habilitaciones apuntan mediante FK a una cuenta real. Las funciones de dimensiones recargan sus datos desde la base; no confian en un objeto que afirme tener un plan, vigencia o estado distintos. Las validaciones mensuales cotejan la base PCGE y el detalle contra esa misma cuenta. El servicio consumidor conserva la responsabilidad de autorizar la empresa/plan de la peticion. La consulta HTTP para II y la interfaz corresponden a #35.
+
+Para cargar datos de demostracion sobre una empresa ya registrada como prueba activa (`empresa_prueba='S'`, `estado_registro='A'`):
 
 ```bash
+make migrar
 cd backend && uv run python manage.py cargar_datos_demo --codigo-empresa EMP-01
+```
+
+El comando valida en el CSV las cuatro bases y sus nueve ancestros antes de escribir. Persiste trece nodos PCGE y las cuentas 6211001, 6352001, 6361001 y 1041001, ademas del plan GENERAL y centros ADM/VEN/LOG. Conserva los registros existentes y no modifica datos ajenos; una jerarquia PCGE incompatible produce error y revierte la transaccion. La naturaleza inicial de las cuatro cuentas demo es deudora. Los nodos agrupadores no son cuentas empresariales imputables.
+
+La imagen de Compose incluye el CSV en `/app/datos/catalogo_inicial_pcge.csv`; fuera de Docker se usa la ruta versionada en documentacion. Despues de crear una empresa de prueba y aplicar migraciones, puede ejecutarse:
+
+```bash
+docker compose run --rm backend .venv/bin/python manage.py cargar_datos_demo --codigo-empresa EMP-01
+```
+
+La empresa, usuarios y maestro compartido de centros conservan el aprovisionamiento acordado con el integrador; este comando no crea otra estructura de identidad ni acredita integracion con II/III. La carga PCGE es un subconjunto de demostracion, no una importacion del catalogo nacional completo.

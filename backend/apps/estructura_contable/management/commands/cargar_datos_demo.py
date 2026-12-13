@@ -3,13 +3,13 @@
 import csv
 from pathlib import Path
 
-from django.apps import apps
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from apps.estructura_contable.models import PlanContable
+from apps.estructura_contable.cuentas import crear_cuenta
+from apps.estructura_contable.models import CuentaContable, NodoPcge, PlanContable
 from apps.portal_comun.models import EmpresaComun
 
 NODOS_PCGE_DEMO = (
@@ -92,6 +92,9 @@ CUENTAS_DEMO = (
 
 def obtener_ruta_catalogo_pcge() -> Path:
     """Devuelve la ruta oficial del catálogo PCGE semilla."""
+    ruta_empaquetada = Path(settings.BASE_DIR) / "datos" / "catalogo_inicial_pcge.csv"
+    if ruta_empaquetada.exists():
+        return ruta_empaquetada
     return (
         Path(settings.BASE_DIR).parent
         / "documentacion"
@@ -114,7 +117,8 @@ def validar_subconjunto_catalogo_pcge(ruta_csv: Path | None = None) -> dict[str,
         }
 
     codigos_base = {cuenta["base_pcge"] for cuenta in CUENTAS_DEMO}
-    faltantes = sorted(codigos_base - set(filas))
+    codigos_requeridos = {nodo["codigo"] for nodo in NODOS_PCGE_DEMO}
+    faltantes = sorted(codigos_requeridos - set(filas))
     if faltantes:
         codigos = ", ".join(faltantes)
         raise CommandError(
@@ -122,14 +126,6 @@ def validar_subconjunto_catalogo_pcge(ruta_csv: Path | None = None) -> dict[str,
         )
 
     return {codigo: filas[codigo] for codigo in sorted(codigos_base)}
-
-
-def _obtener_modelo_opcional(nombre_modelo: str):
-    """Obtiene un modelo de estructura_contable si ya fue incorporado al esquema."""
-    try:
-        return apps.get_model("estructura_contable", nombre_modelo)
-    except LookupError:
-        return None
 
 
 class Command(BaseCommand):
@@ -163,7 +159,7 @@ class Command(BaseCommand):
                 "Indique una empresa de prueba activa (empresa_prueba='S')."
             )
 
-        catalogo_base = validar_subconjunto_catalogo_pcge()
+        validar_subconjunto_catalogo_pcge()
 
         # 1. Plan contable vigente (Tabla 17 SUNAT = '01')
         call_command(
@@ -183,87 +179,44 @@ class Command(BaseCommand):
             stdout=self.stdout,
         )
 
-        # 3. Ancestros PCGE (niveles 1 a 4) si el modelo físico ya está disponible
-        modelo_nodo = _obtener_modelo_opcional("NodoPcge") or _obtener_modelo_opcional(
-            "CatalogoPcge"
-        )
         nodos_guardados = {}
-        if modelo_nodo is not None:
-            campos_nodo = {campo.name for campo in modelo_nodo._meta.fields}
-            campo_codigo = "codigo_pcge" if "codigo_pcge" in campos_nodo else "codigo"
-            campo_nombre = (
-                "descripcion"
-                if "descripcion" in campos_nodo
-                else ("nombre" if "nombre" in campos_nodo else None)
+        for nodo in NODOS_PCGE_DEMO:
+            padre = nodos_guardados.get(nodo["padre"])
+            instancia, _ = NodoPcge.objects.get_or_create(
+                codigo_pcge=nodo["codigo"],
+                defaults={"descripcion": nodo["nombre"], "padre": padre},
             )
-            for nodo in NODOS_PCGE_DEMO:
-                defaults = {}
-                if campo_nombre:
-                    defaults[campo_nombre] = nodo["nombre"]
-                if "nivel" in campos_nodo:
-                    defaults["nivel"] = nodo["nivel"]
-                if "padre" in campos_nodo and nodo["padre"]:
-                    defaults["padre"] = nodos_guardados.get(nodo["padre"])
-                instancia, _ = modelo_nodo.objects.get_or_create(
-                    **{campo_codigo: nodo["codigo"]},
-                    defaults=defaults,
+            if instancia.padre_id != nodo["padre"]:
+                raise CommandError(
+                    "La jerarquia PCGE existente no coincide con la semilla."
                 )
-                nodos_guardados[nodo["codigo"]] = instancia
-            self.stdout.write(
-                f"PCGE: {len(NODOS_PCGE_DEMO)} nodos jerárquicos verificados."
-            )
-        else:
-            codigos_pcge = ", ".join(sorted(catalogo_base))
-            self.stdout.write(
-                f"PCGE: jerarquía de {len(NODOS_PCGE_DEMO)} nodos validada "
-                f"contra catálogo ({codigos_pcge})."
-            )
+            nodos_guardados[nodo["codigo"]] = instancia
+        self.stdout.write(
+            f"PCGE: {len(nodos_guardados)} nodos persistidos o conservados."
+        )
 
-        # 4. Cuentas operativas del plan si el modelo físico ya está disponible
-        modelo_cuenta = _obtener_modelo_opcional("CuentaContable")
-        if modelo_cuenta is not None:
-            campos_cuenta = {campo.name for campo in modelo_cuenta._meta.fields}
-            campo_codigo = (
-                "codigo_cuenta" if "codigo_cuenta" in campos_cuenta else "codigo"
+        creadas = 0
+        conservadas = 0
+        for cuenta in CUENTAS_DEMO:
+            if CuentaContable.objects.filter(
+                plan=plan, codigo_cuenta=cuenta["codigo"]
+            ).exists():
+                conservadas += 1
+                continue
+            crear_cuenta(
+                codigo_empresa=empresa.codigo_empresa,
+                id_plan=plan.pk,
+                codigo_cuenta=cuenta["codigo"],
+                nombre_cuenta=cuenta["nombre"],
+                codigo_pcge=cuenta["base_pcge"],
+                naturaleza="D",
+                fecha_inicio=plan.fecha_inicio,
+                presupuestable=cuenta["presupuestable"],
+                requiere_centro=cuenta["presupuestable"],
             )
-            campo_nombre = (
-                "nombre_cuenta"
-                if "nombre_cuenta" in campos_cuenta
-                else ("nombre" if "nombre" in campos_cuenta else None)
-            )
-            creadas = 0
-            conservadas = 0
-            for cuenta in CUENTAS_DEMO:
-                defaults = {}
-                if campo_nombre:
-                    defaults[campo_nombre] = cuenta["nombre"]
-                if "estado_registro" in campos_cuenta:
-                    defaults["estado_registro"] = "A"
-                if "imputable" in campos_cuenta:
-                    defaults["imputable"] = True
-                if "presupuestable" in campos_cuenta:
-                    defaults["presupuestable"] = cuenta["presupuestable"]
-                base = cuenta["base_pcge"]
-                if "nodo_pcge" in campos_cuenta and base in nodos_guardados:
-                    defaults["nodo_pcge"] = nodos_guardados[base]
-
-                _, creada = modelo_cuenta.objects.get_or_create(
-                    plan=plan,
-                    **{campo_codigo: cuenta["codigo"]},
-                    defaults=defaults,
-                )
-                if creada:
-                    creadas += 1
-                else:
-                    conservadas += 1
-            self.stdout.write(
-                f"Cuentas demo: {creadas} creadas, {conservadas} conservadas."
-            )
-        else:
-            self.stdout.write(
-                f"Cuentas demo: {len(CUENTAS_DEMO)} definiciones operativas listas "
-                "(6211001, 6352001, 6361001, 1041001)."
-            )
-
-        mensaje = f"Preparación demo completada para empresa {empresa.codigo_empresa}."
+            creadas += 1
+        self.stdout.write(
+            f"Cuentas demo: {creadas} creadas, {conservadas} conservadas."
+        )
+        mensaje = f"Preparacion demo completada para empresa {empresa.codigo_empresa}."
         self.stdout.write(self.style.SUCCESS(mensaje))

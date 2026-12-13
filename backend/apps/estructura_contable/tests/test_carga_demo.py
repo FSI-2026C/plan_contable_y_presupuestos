@@ -2,6 +2,8 @@
 
 from datetime import date
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from django.conf import settings
 from django.core.management import call_command
@@ -16,7 +18,7 @@ from apps.estructura_contable.management.commands.cargar_datos_demo import (
     NODOS_PCGE_DEMO,
     validar_subconjunto_catalogo_pcge,
 )
-from apps.estructura_contable.models import PlanContable
+from apps.estructura_contable.models import CuentaContable, NodoPcge, PlanContable
 from apps.portal_comun.models import EmpresaComun
 
 DDL_CENTROS = (
@@ -79,6 +81,13 @@ class CargarDatosDemoTests(TestCase):
         for cuenta in CUENTAS_DEMO:
             self.assertIn(cuenta["base_pcge"], codigos_nodos)
 
+    def test_rechaza_csv_con_bases_pero_sin_ancestros(self):
+        with TemporaryDirectory() as directorio:
+            ruta = Path(directorio) / "incompleto.csv"
+            ruta.write_text("codigo_pcge\n1041\n6211\n6352\n6361\n", encoding="utf-8")
+            with self.assertRaisesMessage(CommandError, "Faltan"):
+                validar_subconjunto_catalogo_pcge(ruta)
+
     def test_ejecucion_repetida_no_duplica_ni_altera_datos_ajenos(self):
         # Registros ajenos a la demostración que deben permanecer intactos
         plan_ajeno = PlanContable.objects.create(
@@ -133,6 +142,15 @@ class CargarDatosDemoTests(TestCase):
         centros_prod = repositorio_centros.listar_centros("EMP-PROD")
         self.assertEqual(len(centros_prod), 1)
         self.assertEqual(centros_prod[0].nombre_centro, "Administración productiva")
+        self.assertEqual(NodoPcge.objects.count(), len(NODOS_PCGE_DEMO))
+        cuentas = CuentaContable.objects.filter(plan__codigo_empresa="EMP-01")
+        self.assertEqual(
+            set(cuentas.values_list("codigo_cuenta", flat=True)),
+            {cuenta["codigo"] for cuenta in CUENTAS_DEMO},
+        )
+        ids_antes = set(cuentas.values_list("pk", flat=True))
+        call_command("cargar_datos_demo", codigo_empresa="EMP-01", stdout=StringIO())
+        self.assertEqual(set(cuentas.values_list("pk", flat=True)), ids_antes)
 
     def test_rechaza_empresa_inexistente_inactiva_o_no_autorizada_como_prueba(self):
         for codigo_invalido in ("NO-EXISTE", "EMP-PROD", "EMP-INACT"):
