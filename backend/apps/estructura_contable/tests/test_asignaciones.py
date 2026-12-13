@@ -264,6 +264,29 @@ class AsignacionServicioTests(TestCase):
         with self.assertRaises(ValidationError):
             self.guardar("1.00", mes=3)
 
+    def test_rechaza_base_sin_detalle_empresarial(self):
+        cuenta_base = CuentaContable.objects.create(
+            plan=self.plan,
+            codigo_cuenta="6211",
+            nombre_cuenta="Base sin detalle",
+            nodo_pcge=self.cuentas[0].nodo_pcge,
+            naturaleza="D",
+            presupuestable=True,
+            requiere_centro=True,
+            fecha_inicio=date(2026, 1, 1),
+        )
+        HabilitacionCuentaCentro.objects.create(
+            plan=self.plan,
+            cuenta=cuenta_base,
+            codigo_centro="ADM",
+        )
+
+        with self.assertRaises(ValidationError):
+            self.guardar("1.00", cuenta=cuenta_base)
+
+        self.assertEqual(AsignacionMensual.objects.count(), 0)
+        self.assertEqual(EventoAuditoria.objects.count(), 0)
+
     def test_rechaza_centro_ajeno_y_cuenta_sin_habilitacion(self):
         cuenta_sin_habilitacion = self.cuentas[1]
         HabilitacionCuentaCentro.objects.filter(
