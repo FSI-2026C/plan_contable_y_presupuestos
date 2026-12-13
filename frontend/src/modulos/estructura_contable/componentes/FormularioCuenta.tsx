@@ -87,17 +87,19 @@ export function FormularioCuenta({
   return (
     <form
       onSubmit={(e) => void manejarEnvio(e)}
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+      className="space-y-4 rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
     >
-      <h3 className="text-sm font-semibold text-slate-800">
-        Registrar nueva cuenta contable
-      </h3>
+      <div className="border-b border-slate-200 pb-3">
+        <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-slate-800">
+          Registrar nueva cuenta contable
+        </h3>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label
             htmlFor="referencia-pcge-cuenta"
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Referencia PCGE
           </label>
@@ -107,7 +109,7 @@ export function FormularioCuenta({
             disabled={enviando || deshabilitado}
             value={codigoPcge}
             onChange={(e) => manejarCambioPcge(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           >
             <option value="">Seleccione referencia PCGE</option>
             {nodosPcge.map((nodo) => (
@@ -122,7 +124,7 @@ export function FormularioCuenta({
         <div>
           <label
             htmlFor="padre-cuenta"
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Cuenta padre (opcional)
           </label>
@@ -131,7 +133,7 @@ export function FormularioCuenta({
             disabled={enviando || deshabilitado}
             value={idPadre}
             onChange={(e) => setIdPadre(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           >
             <option value="">Sin cuenta padre</option>
             {opcionesPadre.map((cuenta) => (
@@ -145,7 +147,7 @@ export function FormularioCuenta({
         <div>
           <label
             htmlFor="codigo-cuenta-nueva"
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Código de cuenta
           </label>
@@ -159,14 +161,14 @@ export function FormularioCuenta({
             placeholder="6211001"
             value={codigoCuenta}
             onChange={(e) => setCodigoCuenta(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 font-mono text-xs tabular-nums text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </div>
 
         <div>
           <label
             htmlFor="nombre-cuenta-nueva"
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Nombre de cuenta
           </label>
@@ -179,14 +181,14 @@ export function FormularioCuenta({
             placeholder="Sueldos administrativos"
             value={nombreCuenta}
             onChange={(e) => setNombreCuenta(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </div>
 
         <div>
           <label
             htmlFor="naturaleza-cuenta-nueva"
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Naturaleza
           </label>
@@ -195,7 +197,7 @@ export function FormularioCuenta({
             disabled={enviando || deshabilitado}
             value={naturaleza}
             onChange={(e) => setNaturaleza(e.target.value as 'D' | 'A')}
-            className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           >
             <option value="D">D - Deudora</option>
             <option value="A">A - Acreedora</option>
@@ -206,7 +208,7 @@ export function FormularioCuenta({
           <div>
             <label
               htmlFor="fecha-inicio-cuenta"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
             >
               Inicio
             </label>
@@ -217,13 +219,13 @@ export function FormularioCuenta({
               disabled={enviando || deshabilitado}
               value={fechaInicio}
               onChange={(e) => setFechaInicio(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+              className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs tabular-nums text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
             />
           </div>
           <div>
             <label
               htmlFor="fecha-fin-cuenta"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
             >
               Fin (opcional)
             </label>
@@ -233,19 +235,20 @@ export function FormularioCuenta({
               disabled={enviando || deshabilitado}
               value={fechaFin}
               onChange={(e) => setFechaFin(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+              className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs tabular-nums text-slate-900 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
             />
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-6 text-xs text-slate-700">
+      <div className="flex flex-wrap items-center gap-6 border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs font-medium text-slate-700">
         <label className="inline-flex items-center gap-2">
           <input
             type="checkbox"
             checked={imputable}
             disabled={enviando || deshabilitado}
             onChange={(e) => manejarCambioImputable(e.target.checked)}
+            className="rounded-none accent-[#7d0b14]"
           />
           <span>Cuenta imputable</span>
         </label>
@@ -255,6 +258,7 @@ export function FormularioCuenta({
             checked={requiereCentro}
             disabled={enviando || deshabilitado || !imputable}
             onChange={(e) => setRequiereCentro(e.target.checked)}
+            className="rounded-none accent-[#7d0b14]"
           />
           <span>Requiere centro de costo</span>
         </label>
@@ -264,16 +268,17 @@ export function FormularioCuenta({
             checked={presupuestable}
             disabled={enviando || deshabilitado || !imputable}
             onChange={(e) => setPresupuestable(e.target.checked)}
+            className="rounded-none accent-[#7d0b14]"
           />
           <span>Presupuestable</span>
         </label>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end border-t border-slate-200 pt-4">
         <button
           type="submit"
           disabled={enviando || deshabilitado}
-          className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#650910] disabled:opacity-50"
+          className="rounded-none bg-[#7d0b14] px-4 py-2 text-xs font-semibold tracking-wide text-white hover:bg-[#5e080f] disabled:opacity-50"
         >
           {enviando ? 'Registrando…' : 'Registrar cuenta'}
         </button>

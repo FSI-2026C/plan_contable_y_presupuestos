@@ -36,13 +36,13 @@ export function FormularioPresupuesto({
   return (
     <form
       onSubmit={(e) => void manejarEnvio(e)}
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+      className="rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <h3 className="text-sm font-bold tracking-tight text-slate-900">
           Crear cabecera de presupuesto (BOR)
         </h3>
-        <span className="rounded bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+        <span className="rounded-none border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-800">
           Estado inicial: BOR · Moneda esencial: PEN
         </span>
       </div>
@@ -51,7 +51,7 @@ export function FormularioPresupuesto({
         <div>
           <label
             htmlFor="codigo-presupuesto"
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Código de presupuesto
           </label>
@@ -64,14 +64,14 @@ export function FormularioPresupuesto({
             placeholder="PRES-2026-V1"
             value={codigoPresupuesto}
             onChange={(e) => setCodigoPresupuesto(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 font-mono tabular-nums text-xs text-slate-900 transition-colors placeholder:text-slate-400 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </div>
 
         <div className="lg:col-span-2">
           <label
             htmlFor="nombre-presupuesto"
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Nombre del presupuesto
           </label>
@@ -83,14 +83,14 @@ export function FormularioPresupuesto({
             placeholder="Presupuesto Operativo Anual"
             value={nombrePresupuesto}
             onChange={(e) => setNombrePresupuesto(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 transition-colors placeholder:text-slate-400 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </div>
 
         <div>
           <label
             htmlFor="anio-presupuesto"
-            className="block text-xs font-medium text-slate-700"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
           >
             Año
           </label>
@@ -103,7 +103,7 @@ export function FormularioPresupuesto({
             disabled={enviando}
             value={anio}
             onChange={(e) => setAnio(Number(e.target.value))}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+            className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 font-mono tabular-nums text-xs text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </div>
 
@@ -111,7 +111,7 @@ export function FormularioPresupuesto({
           <div>
             <label
               htmlFor="version-presupuesto"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
             >
               Versión
             </label>
@@ -124,13 +124,13 @@ export function FormularioPresupuesto({
               disabled={enviando}
               value={version}
               onChange={(e) => setVersion(Number(e.target.value))}
-              className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+              className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-2.5 py-2 font-mono tabular-nums text-xs text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
             />
           </div>
           <div>
             <label
               htmlFor="moneda-presupuesto"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
             >
               Moneda
             </label>
@@ -142,17 +142,17 @@ export function FormularioPresupuesto({
               disabled={enviando}
               value={codigoMoneda}
               onChange={(e) => setCodigoMoneda(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 font-mono text-xs uppercase text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
+              className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-2.5 py-2 font-mono tabular-nums text-xs uppercase text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
             />
           </div>
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end border-t border-slate-100 pt-3">
         <button
           type="submit"
           disabled={enviando}
-          className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#650910] disabled:opacity-50"
+          className="rounded-none bg-[#7d0b14] px-5 py-2 text-xs font-semibold tracking-wide text-white transition-colors hover:bg-[#650910] disabled:opacity-50"
         >
           {enviando ? 'Guardando…' : 'Crear borrador'}
         </button>
