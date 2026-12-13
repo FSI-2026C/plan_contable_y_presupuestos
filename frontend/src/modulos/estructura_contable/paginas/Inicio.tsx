@@ -3,6 +3,7 @@ import { ContextoSesion } from '../../portal_comun/contexto/contextoDefinicion';
 import { consultarEstado } from '../api/estado';
 import { CentrosCosto } from './CentrosCosto';
 import { CuentasContables } from './CuentasContables';
+import { Presupuestos } from './Presupuestos';
 
 type EstadoPantalla = 'cargando' | 'disponible' | 'no_disponible';
 
@@ -17,7 +18,7 @@ export function Inicio() {
   const sesion = useContext(ContextoSesion);
   const [estado, establecerEstado] = useState<EstadoPantalla>('cargando');
   const [seccion, establecerSeccion] = useState<
-    'centros' | 'cuentas' | 'estado'
+    'centros' | 'cuentas' | 'presupuestos' | 'estado'
   >('centros');
 
   useEffect(() => {
@@ -104,6 +105,17 @@ export function Inicio() {
           </button>
           <button
             type="button"
+            onClick={() => establecerSeccion('presupuestos')}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              seccion === 'presupuestos'
+                ? 'bg-[#7d0b14] text-white'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            Presupuestos
+          </button>
+          <button
+            type="button"
             onClick={() => establecerSeccion('estado')}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               seccion === 'estado'
@@ -132,6 +144,23 @@ export function Inicio() {
             idPlan={planActivo.id_plan}
             codigoPlan={planActivo.codigo_plan}
             esAdministrador={esAdministrador}
+            onSesionExpirada={() => {
+              void sesion?.refrescarSesion();
+            }}
+          />
+        ) : (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+            No hay un plan contable activo seleccionado para esta empresa.
+          </p>
+        ))}
+
+      {seccion === 'presupuestos' &&
+        (planActivo ? (
+          <Presupuestos
+            codigoEmpresa={empresa.codigo_empresa}
+            razonSocial={empresa.razon_social}
+            idPlan={planActivo.id_plan}
+            codigoPlan={planActivo.codigo_plan}
             onSesionExpirada={() => {
               void sesion?.refrescarSesion();
             }}
