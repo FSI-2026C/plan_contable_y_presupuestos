@@ -270,9 +270,11 @@ class AsignacionServicioTests(TestCase):
             TechoPresupuesto.objects.filter(presupuesto=self.presupuesto).count(), 1
         )
         self.assertEqual(
-            AsignacionMensual.objects.filter(
-                techo__presupuesto=self.presupuesto
-            ).values_list("pk", "importe"),
+            list(
+                AsignacionMensual.objects.filter(
+                    techo__presupuesto=self.presupuesto
+                ).values_list("pk", "importe")
+            ),
             [(asignacion.pk, Decimal("25.50"))],
         )
         self.assertEqual(nueva_version.estado_presupuesto, "BOR")

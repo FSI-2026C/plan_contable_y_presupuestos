@@ -12,6 +12,8 @@ from django.utils.timezone import localdate
 
 from apps.estructura_contable.models import (
     AsignacionMensual,
+    CuentaContable,
+    NodoPcge,
     PlanContable,
     Presupuesto,
     TechoPresupuesto,
@@ -333,9 +335,20 @@ class PresupuestoCabeceraHU07Tests(TestCase):
             codigo_centro="ADM",
             importe_anual="100.00",
         )
+        nodo = NodoPcge.objects.create(codigo_pcge="6211", descripcion="Sueldos")
+        cuenta = CuentaContable.objects.create(
+            plan=self.plan_emp1,
+            codigo_cuenta="6211001",
+            nombre_cuenta="Sueldos",
+            nodo_pcge=nodo,
+            naturaleza="D",
+            presupuestable=True,
+            requiere_centro=True,
+            fecha_inicio=localdate(),
+        )
         asignacion = AsignacionMensual.objects.create(
             techo=techo,
-            codigo_cuenta="6211001",
+            cuenta=cuenta,
             mes=1,
             importe="25.50",
         )
