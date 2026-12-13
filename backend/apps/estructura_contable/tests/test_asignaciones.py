@@ -245,6 +245,45 @@ class AsignacionServicioTests(TestCase):
                 self.assertEqual(error.exception.codigo, "PRESUPUESTO_NO_EDITABLE")
         self.assertEqual(EventoAuditoria.objects.count(), 0)
 
+    def test_nueva_version_no_copia_techos_ni_asignaciones_y_conserva_anulada(self):
+        asignacion, creada = self.guardar("25.50", mes=3)
+        self.assertTrue(creada)
+
+        Presupuesto.objects.filter(pk=self.presupuesto.pk).update(
+            estado_presupuesto="APR"
+        )
+        Presupuesto.objects.filter(pk=self.presupuesto.pk).update(
+            estado_presupuesto="ANU"
+        )
+        nueva_version = Presupuesto.objects.create(
+            plan=self.plan,
+            codigo_presupuesto="PRE-2026-V2",
+            anio=self.presupuesto.anio,
+            version=2,
+            codigo_moneda=self.presupuesto.codigo_moneda,
+            estado_presupuesto="BOR",
+        )
+
+        self.presupuesto.refresh_from_db()
+        self.assertEqual(self.presupuesto.estado_presupuesto, "ANU")
+        self.assertEqual(
+            TechoPresupuesto.objects.filter(presupuesto=self.presupuesto).count(), 1
+        )
+        self.assertEqual(
+            AsignacionMensual.objects.filter(
+                techo__presupuesto=self.presupuesto
+            ).values_list("pk", "importe"),
+            [(asignacion.pk, Decimal("25.50"))],
+        )
+        self.assertEqual(nueva_version.estado_presupuesto, "BOR")
+        self.assertEqual(
+            TechoPresupuesto.objects.filter(presupuesto=nueva_version).count(), 0
+        )
+        self.assertEqual(
+            AsignacionMensual.objects.filter(techo__presupuesto=nueva_version).count(),
+            0,
+        )
+
     def test_cuenta_habilitacion_y_vigencia_se_leen_de_la_base(self):
         HabilitacionCuentaCentro.objects.filter(cuenta=self.cuentas[0]).update(
             estado_registro="I"

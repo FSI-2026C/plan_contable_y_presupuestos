@@ -10,7 +10,12 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils.timezone import localdate
 
-from apps.estructura_contable.models import PlanContable, Presupuesto
+from apps.estructura_contable.models import (
+    AsignacionMensual,
+    PlanContable,
+    Presupuesto,
+    TechoPresupuesto,
+)
 from apps.estructura_contable.monedas import ErrorConsultaMoneda, MonedaReferencia
 from apps.portal_comun.models import (
     AsignacionEmpresa,
@@ -308,3 +313,61 @@ class PresupuestoCabeceraHU07Tests(TestCase):
         consulta = cliente.get(ruta_detalle)
         self.assertEqual(consulta.status_code, 200)
         self.assertEqual(consulta.json()["creado_en"], datos["creado_en"])
+
+    def test_nuevo_borrador_tras_anulacion_conserva_version_previa_sin_copiar(self):
+        cliente = self.iniciar_sesion("responsable")
+        ruta_lista = reverse(
+            "plan-presupuestos", args=["EMP-01", self.plan_emp1.id_plan]
+        )
+        anterior = Presupuesto.objects.create(
+            plan=self.plan_emp1,
+            codigo_presupuesto="PRE-2026-V1",
+            nombre_presupuesto="Versión aprobada",
+            anio=2026,
+            version=1,
+            codigo_moneda="PEN",
+            estado_presupuesto="APR",
+        )
+        techo = TechoPresupuesto.objects.create(
+            presupuesto=anterior,
+            codigo_centro="ADM",
+            importe_anual="100.00",
+        )
+        asignacion = AsignacionMensual.objects.create(
+            techo=techo,
+            codigo_cuenta="6211001",
+            mes=1,
+            importe="25.50",
+        )
+        Presupuesto.objects.filter(pk=anterior.pk).update(estado_presupuesto="ANU")
+
+        respuesta = self.enviar_json(
+            cliente,
+            "post",
+            ruta_lista,
+            {
+                "codigo_presupuesto": "PRE-2026-V2",
+                "nombre_presupuesto": "Corrección 2026",
+                "anio": 2026,
+                "version": 2,
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 201)
+        nuevo = Presupuesto.objects.get(
+            id_presupuesto=respuesta.json()["id_presupuesto"]
+        )
+        anterior.refresh_from_db()
+        self.assertEqual((nuevo.estado_presupuesto, nuevo.version), ("BOR", 2))
+        self.assertEqual(anterior.estado_presupuesto, "ANU")
+        self.assertEqual(anterior.nombre_presupuesto, "Versión aprobada")
+        self.assertEqual(
+            list(TechoPresupuesto.objects.filter(presupuesto=anterior)), [techo]
+        )
+        self.assertEqual(
+            list(AsignacionMensual.objects.filter(techo=techo)), [asignacion]
+        )
+        self.assertFalse(TechoPresupuesto.objects.filter(presupuesto=nuevo).exists())
+        self.assertFalse(
+            AsignacionMensual.objects.filter(techo__presupuesto=nuevo).exists()
+        )
