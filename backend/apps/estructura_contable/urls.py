@@ -9,9 +9,20 @@ from .asignaciones_views import (
     TechosPresupuestoView,
 )
 from .centros_views import CentroEmpresaView, CentrosEmpresaListView
-from .consulta_cuentas import CuentaPlanView, CuentasPlanView, PcgeListView
+from .consulta_cuentas import (
+    BajaCuentaView,
+    CuentaPlanView,
+    CuentasPlanView,
+    PcgeListView,
+)
+from .dimensiones_views import HabilitacionesCuentaCentroView
 from .planes import PlanesView, PlanView
-from .presupuestos import PresupuestoPlanView, PresupuestosPlanView
+from .presupuestos import (
+    AnularPresupuestoView,
+    AprobarPresupuestoView,
+    PresupuestoPlanView,
+    PresupuestosPlanView,
+)
 from .views import EstadoView
 
 urlpatterns = [
@@ -38,6 +49,16 @@ urlpatterns = [
         name="plan-cuenta",
     ),
     path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/cuentas/<uuid:id_cuenta>/baja/",
+        BajaCuentaView.as_view(),
+        name="plan-cuenta-baja",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/cuentas/<uuid:id_cuenta>/dimensiones/",
+        HabilitacionesCuentaCentroView.as_view(),
+        name="cuenta-dimensiones",
+    ),
+    path(
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/",
         PresupuestosPlanView.as_view(),
         name="plan-presupuestos",
@@ -46,6 +67,16 @@ urlpatterns = [
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/",
         PresupuestoPlanView.as_view(),
         name="plan-presupuesto",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/aprobar/",
+        AprobarPresupuestoView.as_view(),
+        name="presupuesto-aprobar",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/anular/",
+        AnularPresupuestoView.as_view(),
+        name="presupuesto-anular",
     ),
     path(
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/<uuid:id_presupuesto>/techos/",

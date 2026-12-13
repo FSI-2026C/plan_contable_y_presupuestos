@@ -249,6 +249,40 @@ export interface paths {
         patch: operations["modificar_cuenta_plan"];
         trace?: never;
     };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/baja/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Desactiva una cuenta dentro del plan autorizado sin borrar su identidad ni su historial. Rechaza cuentas con descendientes activos o asignaciones en presupuestos BOR, inactiva sus habilitaciones y registra el actor en la auditoría local. */
+        post: operations["desactivar_cuenta_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/dimensiones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Devuelve las dimensiones habilitadas y activas para la cuenta en la fecha de operación indicada. Contrato local de 01C; su adopción por otros módulos es independiente. */
+        get: operations["consultar_dimensiones_cuenta"];
+        put?: never;
+        post: operations["habilitar_centro_cuenta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/": {
         parameters: {
             query?: never;
@@ -275,6 +309,40 @@ export interface paths {
         get: operations["consultar_presupuesto_plan"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/anular/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Anula un APR con motivo obligatorio y conserva actor, instante y motivo en auditoría. */
+        post: operations["anular_presupuesto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/aprobar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Aprueba un BOR después de revalidar techos y asignaciones bajo bloqueo transaccional. */
+        post: operations["aprobar_presupuesto"];
         delete?: never;
         options?: never;
         head?: never;
@@ -506,6 +574,22 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        DimensionesCuenta: {
+            /** Format: uuid */
+            cuenta_id: string;
+            codigo_cuenta: string;
+            nombre: string;
+            estado: string;
+            imputable: boolean;
+            requiere_centro: boolean;
+            /** Format: date */
+            fecha_inicio: string;
+            /** Format: date */
+            fecha_fin: string | null;
+            /** Format: date */
+            fecha_operacion: string;
+            centros_habilitados: string[];
+        };
         Empresa: {
             codigo_empresa: string;
             razon_social: string;
@@ -553,6 +637,14 @@ export interface components {
         GuardarAsignacionRequest: {
             /** Format: decimal */
             importe: string;
+        };
+        HabilitarCentroRequest: {
+            codigo_centro: string;
+            /** Format: date */
+            fecha_operacion: string;
+        };
+        MotivoAnulacionRequest: {
+            motivo: string;
         };
         NodoPcge: {
             readonly codigo_pcge: string;
@@ -2181,6 +2273,225 @@ export interface operations {
             };
         };
     };
+    desactivar_cuenta_plan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_cuenta: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConsulta"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_dimensiones_cuenta: {
+        parameters: {
+            query: {
+                fecha_operacion: string;
+            };
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_cuenta: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionesCuenta"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    habilitar_centro_cuenta: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_cuenta: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabilitarCentroRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HabilitarCentroRequest"];
+                "multipart/form-data": components["schemas"]["HabilitarCentroRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionesCuenta"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
     listar_presupuestos_plan: {
         parameters: {
             query?: {
@@ -2386,6 +2697,164 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    anular_presupuesto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotivoAnulacionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MotivoAnulacionRequest"];
+                "multipart/form-data": components["schemas"]["MotivoAnulacionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presupuesto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    aprobar_presupuesto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Presupuesto"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

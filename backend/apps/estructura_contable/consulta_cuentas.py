@@ -270,6 +270,7 @@ class CuentasPlanView(ConsultaCuentasBaseView):
         cuenta = cuentas.crear_cuenta(
             codigo_empresa=codigo_empresa,
             id_plan=id_plan,
+            codigo_usuario=usuario.codigo_usuario,
             **entrada.validated_data,
         )
         return Response(CuentaConsultaSerializer(cuenta).data, status=201)
@@ -347,4 +348,41 @@ class CuentaPlanView(ConsultaCuentasBaseView):
         except DjangoValidationError as error:
             raise serializers.ValidationError(error.message_dict) from error
 
+        return Response(CuentaConsultaSerializer(cuenta).data)
+
+
+class BajaCuentaView(ConsultaCuentasBaseView):
+    serializer_class = CuentaConsultaSerializer
+
+    @extend_schema(
+        operation_id="desactivar_cuenta_plan",
+        tags=["estructura_contable"],
+        description=(
+            "Desactiva una cuenta dentro del plan autorizado sin borrar su "
+            "identidad ni su historial. Rechaza cuentas con descendientes activos "
+            "o asignaciones en presupuestos BOR, inactiva sus habilitaciones y "
+            "registra el actor en la auditoría local."
+        ),
+        parameters=[*PARAMETROS_CUENTA, CABECERA_CSRF],
+        responses={200: CuentaConsultaSerializer, **ERRORES_ESCRITURA_CUENTA},
+    )
+    def post(self, request, codigo_empresa, id_plan, id_cuenta):
+        usuario = self._usuario_autorizado(request, codigo_empresa)
+        SessionAuthentication().enforce_csrf(request)
+
+        try:
+            cuenta = cuentas.desactivar_cuenta(
+                codigo_empresa=codigo_empresa,
+                id_plan=id_plan,
+                id_cuenta=id_cuenta,
+                codigo_usuario=usuario.codigo_usuario,
+            )
+        except CuentaContable.DoesNotExist as error:
+            raise Http404 from error
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.message_dict) from error
+
+        cuenta = CuentaContable.objects.select_related(
+            "plan", "nodo_pcge", "padre"
+        ).get(pk=cuenta.pk)
         return Response(CuentaConsultaSerializer(cuenta).data)

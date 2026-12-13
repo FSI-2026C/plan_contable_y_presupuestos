@@ -6,7 +6,13 @@ from django.db.models import Q
 from django.utils.timezone import localdate
 
 from . import auditoria
-from .models import CuentaContable, NodoPcge, PlanContable
+from .models import (
+    AsignacionMensual,
+    CuentaContable,
+    HabilitacionCuentaCentro,
+    NodoPcge,
+    PlanContable,
+)
 
 
 @transaction.atomic
@@ -14,6 +20,7 @@ def crear_cuenta(
     *,
     codigo_empresa,
     id_plan,
+    codigo_usuario,
     codigo_cuenta,
     nombre_cuenta,
     codigo_pcge,
@@ -98,6 +105,27 @@ def crear_cuenta(
                 {"codigo_cuenta": "El codigo ya existe en este plan."}
             ) from error
         raise
+
+    auditoria.registrar_evento(
+        entidad="CUENTA",
+        identificador=cuenta.pk,
+        accion="CREAR",
+        codigo_usuario=codigo_usuario,
+        cambios={
+            "id_plan": str(plan.pk),
+            "codigo_cuenta": cuenta.codigo_cuenta,
+            "nombre_cuenta": cuenta.nombre_cuenta,
+            "codigo_pcge": cuenta.nodo_pcge_id,
+            "id_cuenta_padre": str(cuenta.padre_id) if cuenta.padre_id else None,
+            "naturaleza": cuenta.naturaleza,
+            "imputable": cuenta.imputable,
+            "requiere_centro": cuenta.requiere_centro,
+            "presupuestable": cuenta.presupuestable,
+            "fecha_inicio": cuenta.fecha_inicio.isoformat(),
+            "fecha_fin": cuenta.fecha_fin.isoformat() if cuenta.fecha_fin else None,
+            "estado_registro": cuenta.estado_registro,
+        },
+    )
 
     return cuenta
 
@@ -221,6 +249,48 @@ def modificar_cuenta(*, codigo_empresa, id_plan, id_cuenta, codigo_usuario, camb
         accion="ACTUALIZAR",
         codigo_usuario=codigo_usuario,
         cambios=diferencias,
+    )
+    return cuenta
+
+
+@transaction.atomic
+def desactivar_cuenta(*, codigo_empresa, id_plan, id_cuenta, codigo_usuario):
+    """Inactivate an account and its center links without deleting history."""
+    plan = _bloquear_plan(codigo_empresa, id_plan)
+    cuenta = CuentaContable.objects.select_for_update().get(plan=plan, pk=id_cuenta)
+
+    if cuenta.estado_registro != "A":
+        raise ValidationError({"id_cuenta": "La cuenta ya está inactiva."})
+
+    if CuentaContable.objects.filter(padre=cuenta, estado_registro="A").exists():
+        raise ValidationError(
+            {"id_cuenta": "Desactive primero las cuentas hijas activas."}
+        )
+
+    if AsignacionMensual.objects.filter(
+        cuenta=cuenta, techo__presupuesto__estado_presupuesto="BOR"
+    ).exists():
+        raise ValidationError(
+            {"id_cuenta": "La cuenta tiene asignaciones en presupuestos BOR."}
+        )
+
+    relaciones = HabilitacionCuentaCentro.objects.select_for_update().filter(
+        cuenta=cuenta, estado_registro="A"
+    )
+    centros_inactivados = list(relaciones.values_list("codigo_centro", flat=True))
+    relaciones.update(estado_registro="I")
+    cuenta.estado_registro = "I"
+    cuenta.save(update_fields=["estado_registro"])
+    auditoria.registrar_evento(
+        entidad="CUENTA",
+        identificador=cuenta.pk,
+        accion="BAJA_LOGICA",
+        codigo_usuario=codigo_usuario,
+        cambios={
+            "estado_anterior": "A",
+            "estado_registro": "I",
+            "habilitaciones_centro_inactivadas": centros_inactivados,
+        },
     )
     return cuenta
 
