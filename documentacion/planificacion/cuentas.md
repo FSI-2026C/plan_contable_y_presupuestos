@@ -62,7 +62,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 
 **Subtareas:**
 
-- [ ] HU03.1 Implementar listado paginado, búsqueda por código/nombre, filtros de estado y consulta individual, con lecturas e índices pertinentes.
+- [x] HU03.1 Implementar listado paginado, búsqueda por código/nombre, filtros de estado y consulta individual, con lecturas e índices pertinentes.
 - [ ] HU03.2 Construir listado y detalle con cliente tipado, estados de carga, vacío y error, y navegación entre páginas.
 - [ ] HU03.3 Comprobar aislamiento por empresa/plan, campos publicados y contrato de consulta con el consumidor de II.
 
@@ -86,3 +86,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 ## Entrega de HU02.1
 
 Sandra asume e implementa modelo, migraciones y servicio de alta de cuentas por indicacion de la responsable del proyecto. La entrega conserva la autoria de los cambios de Tania en el portal y de Sharon en dimensiones. Los campos y el servicio se documentan en [datos](../datos/README.md). HU02.2 conserva API/formulario para Max; HU02.3 conserva la verificacion independiente de Joaquin y HU02.4 la auditoria de Sharon. La historia HU02 completa sigue pendiente de esas partes.
+
+## Entrega de HU03.1
+
+Sandra implementa listado paginado, busqueda por codigo/nombre, filtros de estado/imputabilidad y detalle por UUID, con sesion y aislamiento de empresa/plan. La consulta incluye cuentas/planes historicos y reutiliza el indice unico y joins para evitar lecturas por fila. El contrato generado documenta la respuesta paginada y sus errores; [datos](../datos/README.md#consulta-de-cuentas-hu031) explica parametros y alcance. La interfaz de Max (#25) y la validacion de contrato con II (#26) conservan sus tareas; esta entrega no cierra HU03 completa.

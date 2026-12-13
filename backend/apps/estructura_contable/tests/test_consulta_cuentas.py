@@ -1,0 +1,302 @@
+"""Consulta de cuentas con sesiones reales, aislamiento y paginacion acotada."""
+
+from datetime import date
+from unittest.mock import patch
+from uuid import uuid4
+
+from django.conf import settings
+from django.contrib.auth.hashers import make_password
+from django.db import DatabaseError, connection
+from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+
+from apps.estructura_contable.models import CuentaContable, NodoPcge, PlanContable
+from apps.portal_comun.models import (
+    AsignacionEmpresa,
+    EmpresaComun,
+    UsuarioAdministrado,
+)
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class ConsultaCuentasApiTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        archivo = (
+            settings.BASE_DIR.parent
+            / "documentacion/integracion/empresa/empresa_usuarios.sql"
+        )
+        sql = archivo.read_text().strip().removeprefix("BEGIN;").removesuffix("COMMIT;")
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+
+        cls.contrasena = "Consulta-Cuentas-45"
+        for codigo, rol in (
+            ("jefatura", "ADM"),
+            ("analista", "USR"),
+            ("externo", "USR"),
+        ):
+            UsuarioAdministrado.objects.create(
+                codigo_usuario=codigo,
+                nombre_usuario=codigo,
+                nombre_completo=codigo,
+                rol_usuario=rol,
+                hash_contrasena=make_password(cls.contrasena),
+            )
+        for codigo in ("EMP-01", "EMP-02"):
+            EmpresaComun.objects.create(
+                codigo_empresa=codigo,
+                razon_social=codigo,
+                ruc="20100000001" if codigo == "EMP-01" else "20100000002",
+                empresa_prueba="S",
+            )
+            AsignacionEmpresa.objects.create(
+                codigo_usuario="jefatura", codigo_empresa=codigo
+            )
+        AsignacionEmpresa.objects.create(
+            codigo_usuario="analista", codigo_empresa="EMP-01"
+        )
+
+        cls.plan = cls.crear_plan("EMP-01", "GENERAL")
+        cls.otro_plan = cls.crear_plan("EMP-02", "GENERAL")
+        cls.historico = cls.crear_plan("EMP-01", "HISTORICO", estado="I")
+        cls.nodo = NodoPcge.objects.create(
+            codigo_pcge="6211", descripcion="Sueldos y salarios"
+        )
+        cls.padre = cls.crear_cuenta(cls.plan, "6211", "Agrupadora", imputable=False)
+        cls.cuenta = cls.crear_cuenta(
+            cls.plan, "6211001", "Sueldos de ventas", padre=cls.padre
+        )
+        cls.inactiva = cls.crear_cuenta(
+            cls.plan,
+            "6211002",
+            "Sueldos de administracion",
+            padre=cls.padre,
+            estado_registro="I",
+        )
+        cls.crear_cuenta(cls.plan, "6211003", "Bonificaciones", padre=cls.padre)
+        cls.crear_cuenta(cls.plan, "6211004", "Vacaciones", padre=cls.padre)
+        cls.ajena = cls.crear_cuenta(cls.otro_plan, "6211001", "DATOS AJENOS")
+        cls.antigua = cls.crear_cuenta(
+            cls.historico, "6211001", "Cuenta historica", estado_registro="I"
+        )
+
+    @classmethod
+    def crear_plan(cls, empresa, codigo, estado="A"):
+        return PlanContable.objects.create(
+            codigo_empresa=empresa,
+            codigo_plan=codigo,
+            nombre_plan=codigo,
+            codigo_tipo_plan="01",
+            fecha_inicio=date(2026, 1, 1),
+            estado_registro=estado,
+        )
+
+    @classmethod
+    def crear_cuenta(cls, plan, codigo, nombre, **cambios):
+        return CuentaContable.objects.create(
+            plan=plan,
+            codigo_cuenta=codigo,
+            nombre_cuenta=nombre,
+            nodo_pcge=cls.nodo,
+            naturaleza="D",
+            fecha_inicio=date(2026, 1, 1),
+            **cambios,
+        )
+
+    def setUp(self):
+        self.cliente = self.iniciar_sesion("analista")
+        self.lista = reverse("plan-cuentas", args=["EMP-01", self.plan.pk])
+        self.detalle = reverse(
+            "plan-cuenta", args=["EMP-01", self.plan.pk, self.cuenta.pk]
+        )
+
+    def iniciar_sesion(self, usuario):
+        cliente = Client(enforce_csrf_checks=True)
+        cliente.get(reverse("portal-csrf"))
+        respuesta = cliente.post(
+            reverse("portal-sesion"),
+            {"nombre_usuario": usuario, "contrasena": self.contrasena},
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=cliente.cookies[settings.CSRF_COOKIE_NAME].value,
+        )
+        self.assertEqual(respuesta.status_code, 204)
+        return cliente
+
+    def test_sin_sesion_responde_401_en_lista_y_detalle(self):
+        for ruta in (self.lista, self.detalle):
+            respuesta = Client().get(ruta)
+            self.assertEqual(respuesta.status_code, 401)
+            self.assertEqual(respuesta.json()["error"]["codigo"], "SESION_REQUERIDA")
+
+    def test_adm_y_usr_consultan_solo_las_cuentas_del_plan(self):
+        for usuario in ("jefatura", "analista"):
+            respuesta = self.iniciar_sesion(usuario).get(self.lista)
+            self.assertEqual(respuesta.status_code, 200)
+            datos = respuesta.json()
+            self.assertEqual(datos["total"], 5)
+            self.assertEqual(datos["tamano_pagina"], 25)
+            self.assertEqual(
+                [c["codigo_cuenta"] for c in datos["resultados"]],
+                ["6211", "6211001", "6211002", "6211003", "6211004"],
+            )
+            self.assertNotIn("DATOS AJENOS", respuesta.content.decode())
+
+    def test_detalle_distingue_uuid_codigo_base_y_padre(self):
+        respuesta = self.cliente.get(self.detalle)
+        self.assertEqual(respuesta.status_code, 200)
+        datos = respuesta.json()
+        self.assertEqual(datos["id_cuenta"], str(self.cuenta.pk))
+        self.assertEqual(datos["codigo_cuenta"], "6211001")
+        self.assertEqual(datos["codigo_pcge"], "6211")
+        self.assertEqual(datos["id_cuenta_padre"], str(self.padre.pk))
+        self.assertEqual(datos["codigo_cuenta_padre"], "6211")
+        self.assertEqual(datos["codigo_empresa"], "EMP-01")
+        self.assertEqual(datos["id_plan"], str(self.plan.pk))
+
+    def test_paginacion_estable_sin_duplicados_y_ultima_pagina_parcial(self):
+        ids = []
+        for numero, cantidad in ((1, 2), (2, 2), (3, 1)):
+            respuesta = self.cliente.get(
+                self.lista, {"pagina": numero, "tamano_pagina": 2}
+            )
+            self.assertEqual(respuesta.status_code, 200)
+            datos = respuesta.json()
+            self.assertEqual(datos["pagina"], numero)
+            self.assertEqual(datos["total"], 5)
+            self.assertEqual(datos["total_paginas"], 3)
+            self.assertEqual(len(datos["resultados"]), cantidad)
+            ids.extend(c["id_cuenta"] for c in datos["resultados"])
+        self.assertEqual(len(set(ids)), 5)
+
+    def test_busqueda_por_codigo_nombre_y_filtros_combinados(self):
+        casos = (
+            ({"buscar": "sUeLdOs"}, ["6211001", "6211002"]),
+            ({"buscar": "6211003"}, ["6211003"]),
+            ({"estado_registro": "I"}, ["6211002"]),
+            ({"imputable": "false"}, ["6211"]),
+            (
+                {"buscar": "sueldos", "estado_registro": "A", "imputable": "true"},
+                ["6211001"],
+            ),
+        )
+        for filtros, codigos in casos:
+            with self.subTest(filtros=filtros):
+                respuesta = self.cliente.get(self.lista, filtros)
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertEqual(
+                    [c["codigo_cuenta"] for c in respuesta.json()["resultados"]],
+                    codigos,
+                )
+
+    def test_resultado_vacio_y_padre_nulo_tienen_formato_estable(self):
+        respuesta = self.cliente.get(self.lista, {"buscar": "NO EXISTE"})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta.json(),
+            {
+                "total": 0,
+                "pagina": 1,
+                "tamano_pagina": 25,
+                "total_paginas": 1,
+                "resultados": [],
+            },
+        )
+        ruta = reverse("plan-cuenta", args=["EMP-01", self.plan.pk, self.padre.pk])
+        datos = self.cliente.get(ruta).json()
+        self.assertIsNone(datos["id_cuenta_padre"])
+        self.assertIsNone(datos["codigo_cuenta_padre"])
+
+    def test_paginacion_y_filtros_invalidos_tienen_error_comun(self):
+        casos = (
+            {"pagina": 0},
+            {"pagina": "X"},
+            {"pagina": 99},
+            {"tamano_pagina": 0},
+            {"tamano_pagina": 101},
+            {"estado_registro": "X"},
+            {"imputable": "X"},
+            {"buscar": "X" * 151},
+            {"empresa": "EMP-02"},
+        )
+        for filtros in casos:
+            with self.subTest(filtros=filtros):
+                respuesta = self.cliente.get(self.lista, filtros)
+                self.assertEqual(respuesta.status_code, 400)
+                self.assertEqual(
+                    respuesta.json()["error"]["codigo"], "SOLICITUD_INVALIDA"
+                )
+                self.assertTrue(respuesta.json()["error"]["campos"])
+
+    def test_empresa_ajena_revocacion_y_cabecera_contradictoria(self):
+        ruta = reverse("plan-cuentas", args=["EMP-02", self.otro_plan.pk])
+        self.assertEqual(self.cliente.get(ruta).status_code, 403)
+        self.assertEqual(
+            self.cliente.get(self.lista, HTTP_X_EMPRESA_ID="EMP-02").status_code, 400
+        )
+        AsignacionEmpresa.objects.filter(
+            codigo_usuario="analista", codigo_empresa="EMP-01"
+        ).update(estado_registro="I")
+        self.assertEqual(self.cliente.get(self.lista).status_code, 403)
+        self.assertEqual(self.cliente.get(self.detalle).status_code, 403)
+
+    def test_plan_y_cuenta_cruzados_o_inexistentes_no_se_exponen(self):
+        cliente = self.iniciar_sesion("jefatura")
+        rutas = (
+            reverse("plan-cuentas", args=["EMP-01", self.otro_plan.pk]),
+            reverse("plan-cuenta", args=["EMP-01", self.plan.pk, self.ajena.pk]),
+            reverse("plan-cuenta", args=["EMP-01", self.plan.pk, self.antigua.pk]),
+            reverse("plan-cuenta", args=["EMP-01", self.plan.pk, uuid4()]),
+        )
+        for ruta in rutas:
+            respuesta = cliente.get(ruta)
+            self.assertEqual(respuesta.status_code, 404)
+            self.assertEqual(
+                respuesta.json()["error"]["codigo"], "REGISTRO_NO_ENCONTRADO"
+            )
+
+    def test_cuentas_y_planes_inactivos_conservan_consulta_historica(self):
+        lista = reverse("plan-cuentas", args=["EMP-01", self.historico.pk])
+        detalle = reverse(
+            "plan-cuenta", args=["EMP-01", self.historico.pk, self.antigua.pk]
+        )
+        self.assertEqual(self.cliente.get(lista).json()["total"], 1)
+        respuesta = self.cliente.get(detalle)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json()["estado_registro"], "I")
+
+    def test_consultas_de_listado_no_crecen_por_fila_y_tienen_limite(self):
+        def medir():
+            with CaptureQueriesContext(connection) as contexto:
+                respuesta = self.cliente.get(self.lista, {"tamano_pagina": 3})
+            consultas = [
+                c["sql"]
+                for c in contexto.captured_queries
+                if '"F1M_CUENTA_CONT"' in c["sql"]
+            ]
+            return respuesta, consultas
+
+        _, consultas_antes = medir()
+        for numero in range(5, 15):
+            self.crear_cuenta(
+                self.plan, f"6211{numero:03d}", f"Cuenta {numero}", padre=self.padre
+            )
+        respuesta, consultas_despues = medir()
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(len(respuesta.json()["resultados"]), 3)
+        self.assertEqual(len(consultas_antes), 2)
+        self.assertEqual(len(consultas_despues), 2)
+        self.assertTrue(any("LIMIT 3" in sql.upper() for sql in consultas_despues))
+
+    def test_fallo_db_devuelve_503_sin_detalles_internos(self):
+        with (
+            self.assertLogs("apps.portal_comun.views", level="ERROR"),
+            patch(
+                "apps.estructura_contable.consulta_cuentas.CuentaContable.objects.filter",
+                side_effect=DatabaseError("detalle interno no publicable"),
+            ),
+        ):
+            respuesta = self.cliente.get(self.lista)
+        self.assertEqual(respuesta.status_code, 503)
+        self.assertNotIn("detalle interno", respuesta.content.decode())

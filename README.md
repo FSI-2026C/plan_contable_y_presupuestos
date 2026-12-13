@@ -174,3 +174,5 @@ Repositorio: [FSI-2026C/plan_contable_y_presupuestos](https://github.com/FSI-202
 ## Cuentas y datos de demostracion
 
 La base de HU02.1 incluye modelos persistidos, migraciones y el servicio `crear_cuenta`. Consultar [campos, uso del servicio y carga demo](documentacion/datos/README.md#cuentas-persistidas-y-carga-controlada) antes de implementar la API/formulario (#21), auditoria (#23) o consulta de dimensiones (#35). `make cargar-demo` requiere una empresa de prueba activa y los maestros compartidos ya aprovisionados; carga trece nodos PCGE y cuatro cuentas reales sin duplicarlos.
+
+La [consulta de cuentas de HU03.1](documentacion/datos/README.md#consulta-de-cuentas-hu031) ya dispone de listado paginado, busqueda, filtros y detalle con contrato y tipos generados. La interfaz de listado/detalle corresponde a #25.
