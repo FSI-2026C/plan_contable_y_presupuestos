@@ -46,5 +46,11 @@ class EdicionCuentaConcurrenciaTests(TransactionTestCase):
         self.assertEqual(cuenta.nombre_cuenta, "Nómina")
         self.assertEqual(cuenta.fecha_fin, limite)
         self.assertEqual(
-            EventoAuditoria.objects.filter(identificador_registro=cuenta.pk).count(), 2
+            EventoAuditoria.objects.filter(identificador_registro=cuenta.pk).count(), 3
+        )
+        self.assertEqual(
+            EventoAuditoria.objects.filter(
+                identificador_registro=cuenta.pk, accion="ACTUALIZAR"
+            ).count(),
+            2,
         )

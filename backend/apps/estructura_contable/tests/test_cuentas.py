@@ -10,7 +10,12 @@ from django.test import TestCase, TransactionTestCase
 from django.utils.timezone import localdate
 
 from apps.estructura_contable.cuentas import crear_cuenta
-from apps.estructura_contable.models import CuentaContable, NodoPcge, PlanContable
+from apps.estructura_contable.models import (
+    CuentaContable,
+    EventoAuditoria,
+    NodoPcge,
+    PlanContable,
+)
 
 
 def preparar_plan(codigo_empresa="EMP-CUENTA"):
@@ -27,6 +32,7 @@ def datos_cuenta(plan, **cambios):
     datos = {
         "codigo_empresa": plan.codigo_empresa,
         "id_plan": plan.pk,
+        "codigo_usuario": "usuario-prueba",
         "codigo_cuenta": "6211001",
         "nombre_cuenta": "Sueldos",
         "codigo_pcge": "6211",
@@ -50,6 +56,26 @@ class AltaCuentaTests(TestCase):
         self.assertEqual(cuenta.nodo_pcge, self.nodo)
         self.assertEqual(cuenta.plan, self.plan)
         self.assertIsNotNone(cuenta.pk)
+
+    def test_alta_registra_actor_instante_y_campos_de_negocio_en_auditoria(self):
+        cuenta = crear_cuenta(**datos_cuenta(self.plan))
+
+        evento = EventoAuditoria.objects.get(
+            entidad="CUENTA", identificador_registro=cuenta.pk
+        )
+
+        self.assertEqual(evento.accion, "CREAR")
+        self.assertEqual(evento.codigo_usuario, "usuario-prueba")
+        self.assertIsNotNone(evento.creado_en)
+        self.assertEqual(evento.cambios["codigo_cuenta"], cuenta.codigo_cuenta)
+        self.assertNotIn("contrasena", evento.cambios)
+
+    def test_alta_sin_actor_no_persiste_cuenta_ni_evento(self):
+        with self.assertRaises(ValidationError):
+            crear_cuenta(**datos_cuenta(self.plan, codigo_usuario=" "))
+
+        self.assertFalse(CuentaContable.objects.exists())
+        self.assertFalse(EventoAuditoria.objects.exists())
 
     def test_duplicado_produce_error_util_sin_alta_parcial(self):
         crear_cuenta(**datos_cuenta(self.plan))

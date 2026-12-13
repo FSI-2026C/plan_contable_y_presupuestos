@@ -1484,6 +1484,92 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/baja/:
+    post:
+      operationId: desactivar_cuenta_plan
+      description: Desactiva una cuenta dentro del plan autorizado sin borrar su identidad
+        ni su historial. Rechaza cuentas con descendientes activos o asignaciones
+        en presupuestos BOR, inactiva sus habilitaciones y registra el actor en la
+        auditoría local.
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaConsulta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/:
     get:
       operationId: listar_presupuestos_plan
@@ -1723,6 +1809,186 @@ paths:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
         '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/anular/:
+    post:
+      operationId: anular_presupuesto
+      description: Anula un APR con motivo obligatorio y conserva actor, instante
+        y motivo en auditoría.
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MotivoAnulacionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MotivoAnulacionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MotivoAnulacionRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presupuesto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/aprobar/:
+    post:
+      operationId: aprobar_presupuesto
+      description: Aprueba un BOR después de revalidar techos y asignaciones bajo
+        bloqueo transaccional.
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presupuesto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -2781,6 +3047,15 @@ components:
           pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
       required:
       - importe
+    MotivoAnulacionRequest:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - motivo
     NodoPcge:
       type: object
       properties:

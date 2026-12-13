@@ -74,14 +74,14 @@ La función `validar_asignacion_mensual` implementa estas reglas de entrada y la
 
 **Subtareas:**
 
-- [ ] HU09.1 Implementar BOR → APR y anulación a ANU con motivo; validar al menos un techo y una asignación válidos y como máximo un APR por empresa/plan/año.
+- [x] HU09.1 Implementar BOR → APR y anulación a ANU con motivo; validar al menos un techo y una asignación válidos y como máximo un APR por empresa/plan/año.
 - [ ] HU09.2 Implementar confirmaciones y representación del estado; proteger todas las rutas de escritura de un aprobado o anulado.
 - [ ] HU09.3 Permitir crear un nuevo BOR tras anular el aprobado, conservando su versión anterior y sin copia automática.
 - [ ] HU09.4 Probar aprobaciones simultáneas, intentos de edición por API, permisos y trazabilidad de las transiciones.
 
-### HU09.1 · Borrador de transiciones y rechazos
+### HU09.1 · Transiciones y rechazos implementados
 
-Esta tabla prepara la lógica de la historia. Debe confirmarse con el contrato físico de TT03.2 antes de implementar las transiciones. Los roles generales son ADM y USR; ambos utilizan las funciones contables de sus empresas asignadas. La administración de empresas, usuarios y accesos sigue reservada a ADM.
+Los endpoints de aprobación y anulación aplican las reglas de dominio sobre las entidades persistidas. Ambos requieren sesión, CSRF y acceso a la empresa; las escrituras bloquean primero el plan y luego el presupuesto, en el mismo orden que techos y asignaciones. La aprobación revalida centros, cuentas, vigencia, importes y límites en la transacción; el índice único de PostgreSQL y el bloqueo del plan impiden dos aprobados concurrentes para el mismo plan y año. La anulación solo acepta APR y guarda el motivo junto con actor, instante y transición en auditoría. Los roles generales ADM y USR usan las funciones contables de las empresas a las que están asignados.
 
 | Transición o intento                | Condiciones                                                                                                                                      | Resultado esperado                                                                    |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -92,7 +92,7 @@ Esta tabla prepara la lógica de la historia. Debe confirmarse con el contrato f
 | APR o ANU → edición de importes     | Se intenta modificar el contenido de un estado protegido.                                                                                        | Rechazar la escritura y conservar el historial.                                       |
 | ANU → nuevo BOR                     | Se crea otra versión para corregir el presupuesto anulado.                                                                                       | Crear un BOR nuevo sin copiar asignaciones automáticamente; conservar la versión ANU. |
 
-La regla de si un BOR vacío puede anularse aún no está expresada en esta tarea; confirmarla antes de agregar esa transición al contrato.
+La API expone `POST .../presupuestos/{id_presupuesto}/aprobar/` sin campos editables y `POST .../presupuestos/{id_presupuesto}/anular/` con motivo obligatorio. Un BOR vacío se conserva en BOR cuando no cumple las condiciones de aprobación; solo APR puede pasar a ANU.
 
 **Aceptación:** un aprobado queda protegido; un usuario sin acceso activo a la empresa no aprueba ni anula; dos aprobaciones concurrentes no producen dos presupuestos APR para el mismo ámbito. La corrección conserva el presupuesto anterior y su motivo de anulación.
 

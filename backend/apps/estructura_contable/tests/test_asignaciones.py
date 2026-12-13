@@ -25,7 +25,7 @@ from django.test import (
 )
 from django.urls import reverse
 
-from apps.estructura_contable import asignaciones, auditoria
+from apps.estructura_contable import asignaciones, auditoria, transiciones_presupuesto
 from apps.estructura_contable.asignaciones_views import GuardarAsignacionSerializer
 from apps.estructura_contable.models import (
     AsignacionMensual,
@@ -153,6 +153,44 @@ class AsignacionServicioTests(TestCase):
             mes=mes,
             importe=Decimal(importe),
         )
+
+    def test_aprobar_revalida_contenido_y_anular_audita_motivo(self):
+        self.guardar("25.00")
+        aprobada = transiciones_presupuesto.aprobar_presupuesto(
+            **contexto(self.plan, self.presupuesto)
+        )
+        self.assertEqual(aprobada.estado_presupuesto, "APR")
+        evento_aprobacion = EventoAuditoria.objects.get(
+            entidad="PRESUPUESTO", accion="APROBAR"
+        )
+        self.assertEqual(evento_aprobacion.codigo_usuario, "analista")
+        self.assertIsNotNone(evento_aprobacion.creado_en)
+
+        anulada = transiciones_presupuesto.anular_presupuesto(
+            **contexto(self.plan, self.presupuesto), motivo="Ajuste de planificación"
+        )
+        self.assertEqual(anulada.estado_presupuesto, "ANU")
+        evento_anulacion = EventoAuditoria.objects.get(
+            entidad="PRESUPUESTO", accion="ANULAR"
+        )
+        self.assertEqual(evento_anulacion.motivo, "Ajuste de planificación")
+        self.assertEqual(evento_anulacion.codigo_usuario, "analista")
+
+    def test_aprobar_rechaza_borrador_sin_asignaciones_y_no_lo_modifica(self):
+        with self.assertRaises(ValidationError):
+            transiciones_presupuesto.aprobar_presupuesto(
+                **contexto(self.plan, self.presupuesto)
+            )
+        self.presupuesto.refresh_from_db()
+        self.assertEqual(self.presupuesto.estado_presupuesto, "BOR")
+        self.assertFalse(EventoAuditoria.objects.exists())
+
+    def test_no_anula_borrador_sin_motivo_ni_crea_evento(self):
+        with self.assertRaises(ValidationError):
+            transiciones_presupuesto.anular_presupuesto(
+                **contexto(self.plan, self.presupuesto), motivo="  "
+            )
+        self.assertFalse(EventoAuditoria.objects.exists())
 
     def test_suma_exacta_reemplazo_y_reintento_sin_duplicados(self):
         primera, creada = self.guardar("0.10")
@@ -567,6 +605,42 @@ class AsignacionApiTests(TestCase):
                 )
         self.assertEqual(EventoAuditoria.objects.count(), 0)
 
+    def test_api_aprueba_revalida_y_anula_con_motivo(self):
+        aprobar = reverse("presupuesto-aprobar", args=self.argumentos)
+        anular = reverse("presupuesto-anular", args=self.argumentos)
+        vacio = self.enviar("post", aprobar, {})
+        self.assertEqual(vacio.status_code, 400)
+        self.presupuesto.refresh_from_db()
+        self.assertEqual(self.presupuesto.estado_presupuesto, "BOR")
+
+        asignacion = self.enviar("put", self.mensual, {"importe": "25.00"})
+        self.assertEqual(asignacion.status_code, 201)
+        aprobada = self.enviar("post", aprobar, {})
+        self.assertEqual(aprobada.status_code, 200)
+        self.assertEqual(aprobada.json()["estado_presupuesto"], "APR")
+        conflicto = self.enviar("post", aprobar, {})
+        self.assertEqual(conflicto.status_code, 409)
+
+        sin_motivo = self.enviar("post", anular, {"motivo": "   "})
+        self.assertEqual(sin_motivo.status_code, 400)
+        anulada = self.enviar("post", anular, {"motivo": "Corrección anual"})
+        self.assertEqual(anulada.status_code, 200)
+        self.assertEqual(anulada.json()["estado_presupuesto"], "ANU")
+        evento = EventoAuditoria.objects.get(entidad="PRESUPUESTO", accion="ANULAR")
+        self.assertEqual(evento.motivo, "Corrección anual")
+
+    def test_transiciones_exigen_empresa_autorizada_y_csrf(self):
+        aprobar = reverse("presupuesto-aprobar", args=self.argumentos)
+        self.assertEqual(
+            self.cliente.post(
+                aprobar, data={}, content_type="application/json"
+            ).status_code,
+            403,
+        )
+        externo = self.iniciar_sesion("externo")
+        respuesta = self.enviar("post", aprobar, {}, cliente=externo)
+        self.assertEqual(respuesta.status_code, 403)
+
     def test_codigo_de_centro_se_trata_como_dato_y_no_como_sql(self):
         respuesta = self.enviar(
             "post",
@@ -614,6 +688,25 @@ class AsignacionConcurrenciaTests(TransactionTestCase):
             importe=Decimal(importe),
         )
         return str(fila.pk)
+
+    def aprobar(self):
+        return transiciones_presupuesto.aprobar_presupuesto(
+            **contexto(self.plan, self.presupuesto)
+        ).estado_presupuesto
+
+    def test_dos_aprobaciones_simultaneas_solo_transicionan_una_vez(self):
+        self.guardar(1, importe="20.00")
+        resultados = self.carrera([self.aprobar, self.aprobar])
+        self.assertEqual(resultados.count("APR"), 1)
+        self.assertEqual(resultados.count("TRANSICION_NO_PERMITIDA"), 1)
+        self.presupuesto.refresh_from_db()
+        self.assertEqual(self.presupuesto.estado_presupuesto, "APR")
+        self.assertEqual(
+            EventoAuditoria.objects.filter(
+                identificador_registro=self.presupuesto.pk, accion="APROBAR"
+            ).count(),
+            1,
+        )
 
     def test_dos_meses_no_superan_el_techo_bajo_concurrencia(self):
         resultados = self.carrera([lambda: self.guardar(1), lambda: self.guardar(2)])
