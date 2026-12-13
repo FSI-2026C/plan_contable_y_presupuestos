@@ -206,6 +206,7 @@ class Command(BaseCommand):
             crear_cuenta(
                 codigo_empresa=empresa.codigo_empresa,
                 id_plan=plan.pk,
+                codigo_usuario="carga-demo",
                 codigo_cuenta=cuenta["codigo"],
                 nombre_cuenta=cuenta["nombre"],
                 codigo_pcge=cuenta["base_pcge"],

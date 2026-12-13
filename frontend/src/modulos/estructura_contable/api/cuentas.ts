@@ -5,6 +5,8 @@ import { obtenerCookie, prepararCsrf } from '../../portal_comun/api/sesion';
 export type CuentaConsulta = components['schemas']['CuentaConsulta'];
 export type PaginaCuentas = components['schemas']['PaginaCuentas'];
 export type CrearCuentaInput = components['schemas']['CrearCuentaRequest'];
+export type EditarCuentaInput =
+  components['schemas']['PatchedEditarCuentaRequest'];
 export type NodoPcge = components['schemas']['NodoPcge'];
 
 export interface FiltrosCuentas {
@@ -310,6 +312,77 @@ export async function crearCuentaPlan(
     return {
       exito: false,
       mensaje: 'Error de conexión al registrar la cuenta.',
+    };
+  }
+}
+
+/**
+ * Modifica los campos permitidos de una cuenta del plan autorizado.
+ */
+export async function modificarCuentaPlan(
+  codigoEmpresa: string,
+  idPlan: string,
+  idCuenta: string,
+  datos: EditarCuentaInput,
+  signal?: AbortSignal,
+): Promise<ResultadoDetalleCuenta> {
+  if (datos.nombre_cuenta !== undefined && !datos.nombre_cuenta.trim()) {
+    return {
+      exito: false,
+      mensaje: 'El nombre de la cuenta es requerido.',
+    };
+  }
+
+  try {
+    const tokenCsrf = await obtenerTokenCsrf(signal);
+    const { data, response, error } = await cliente.PATCH(
+      '/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/',
+      {
+        signal,
+        params: {
+          path: {
+            codigo_empresa: codigoEmpresa,
+            id_plan: idPlan,
+            id_cuenta: idCuenta,
+          },
+          header: {
+            'X-Empresa-ID': codigoEmpresa,
+            'X-CSRFToken': tokenCsrf,
+          },
+          cookie: {
+            sessionid: '',
+          },
+        },
+        body: datos,
+      },
+    );
+
+    if (response.status === 401) {
+      return {
+        exito: false,
+        sesionExpirada: true,
+        mensaje: 'Su sesión ha expirado. Inicie sesión nuevamente.',
+      };
+    }
+
+    if (response.ok && data) {
+      return { exito: true, cuenta: data };
+    }
+
+    return {
+      exito: false,
+      mensaje: extraerMensajeError(error, 'No se pudo modificar la cuenta.'),
+    };
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
+
+    console.error('Error al modificar cuenta contable:', err);
+
+    return {
+      exito: false,
+      mensaje: 'Error de conexión al modificar la cuenta.',
     };
   }
 }

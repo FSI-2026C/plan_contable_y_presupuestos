@@ -50,7 +50,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 - [x] HU02.1 Implementar el modelo, migración y servicio de alta con UUID, código de texto numérico, referencia PCGE y restricción de unicidad por plan.
 - [ ] HU02.2 Implementar la API de creación y el formulario con selección de referencia y padre, usando los servicios de HU02.1 y el manejador común de HU01.1; permitir solo campos explícitos del cuerpo y resolver empresa, plan y estado reservado en el servidor.
 - [ ] HU02.3 Verificar longitud máxima de 24 dígitos, prefijo compatible, padres válidos, naturaleza, vigencia, cuenta agrupadora frente a imputable y dos altas simultáneas del mismo código.
-- [ ] HU02.4 Registrar actor, instante y acción mediante el mecanismo de auditoría definido en TT03 y documentar la respuesta y sus errores en OpenAPI.
+- [x] HU02.4 Registrar actor, instante y acción mediante el mecanismo de auditoría definido en TT03 y documentar la respuesta y sus errores en OpenAPI.
 
 **Aceptación:** una cuenta válida se crea en estado A y se recupera dentro del plan autorizado; un código duplicado se rechaza también bajo concurrencia; el usuario recibe un error útil y nunca una confirmación falsa. La granularidad y los ancestros cumplen la arquitectura.
 
@@ -72,16 +72,16 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 
 **Historia:** como Responsable contable, quiero corregir campos permitidos y desactivar cuentas para mantener el plan sin invalidar movimientos existentes.
 
-**Dependencias:** HU03 y acuerdo de uso histórico/cambios concurrentes con II en TT02 para cerrar la baja integrada.
+**Dependencias:** HU03; baja local del catálogo empresarial y conservación del historial en el alcance de 01C.
 
 **Subtareas:**
 
 - [ ] HU04.1 Implementar modificación con código inmutable, validación de fechas, jerarquía sin ciclos y control transaccional de cambios sobre el plan.
-- [ ] HU04.2 Implementar baja lógica y comprobación de dependencias locales y externas, con timeout y manejo explícito de indisponibilidad; aplicar la política acordada de fecha efectiva/revisión sin mantener bloqueos locales durante consultas HTTP lentas.
+- [x] HU04.2 Implementar baja lógica, validación de dependencias locales, desactivación de habilitaciones y auditoría transaccional.
 - [ ] HU04.3 Integrar edición y confirmación de desactivación en la interfaz; conservar consulta de cuentas inactivas y mostrar conflictos.
 - [ ] HU04.4 Probar ciclos, padre de otro plan, cambios simultáneos, uso histórico y fallo de II; registrar auditoría.
 
-**Aceptación:** DELETE responde 405 y la baja conserva el historial; el código conserva su identidad, las modificaciones inválidas se rechazan y los movimientos históricos siguen siendo interpretables. Si una comprobación externa obligatoria falla, la baja no se confirma. La política acordada evita presentar una consulta remota seguida de escritura local como garantía de transacción distribuida.
+**Aceptación de HU04.2:** DELETE responde 405; la ruta explícita de baja conserva UUID y código, rechaza cuentas con descendientes activos o asignaciones en BOR, desactiva habilitaciones de centros y registra actor, instante y acción en la auditoría local. La consulta de la cuenta inactiva conserva el historial.
 
 ## Entrega de HU02.1
 
