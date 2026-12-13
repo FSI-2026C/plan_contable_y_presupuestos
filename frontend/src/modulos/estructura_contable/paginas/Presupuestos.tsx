@@ -9,6 +9,7 @@ import {
   type Presupuesto,
 } from '../api/presupuestos';
 import { DetallePresupuesto } from '../componentes/DetallePresupuesto';
+import { EdicionMensualPresupuesto } from '../componentes/EdicionMensualPresupuesto';
 import { FormularioPresupuesto } from '../componentes/FormularioPresupuesto';
 
 type FiltroEstado = 'TODOS' | EstadoPresupuesto;
@@ -56,6 +57,8 @@ export function Presupuestos({
   const [error, setError] = useState<string | null>(null);
   const [seleccionado, setSeleccionado] = useState<Presupuesto | null>(null);
   const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
+  const [mostrarEdicionMensual, setMostrarEdicionMensual] =
+    useState<boolean>(false);
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -152,6 +155,7 @@ export function Presupuestos({
 
   const seleccionarYConsultar = async (presupuesto: Presupuesto) => {
     setSeleccionado(presupuesto);
+    setMostrarEdicionMensual(false);
     setCargandoDetalle(true);
     setError(null);
 
@@ -214,11 +218,35 @@ export function Presupuestos({
       <FormularioPresupuesto enviando={enviando} onCrear={manejarCreacion} />
 
       {seleccionado && (
-        <DetallePresupuesto
-          presupuesto={seleccionado}
-          cargando={cargandoDetalle}
-          onCerrar={() => setSeleccionado(null)}
-        />
+        <div className="space-y-4">
+          <DetallePresupuesto
+            presupuesto={seleccionado}
+            cargando={cargandoDetalle}
+            onCerrar={() => {
+              setSeleccionado(null);
+              setMostrarEdicionMensual(false);
+            }}
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setMostrarEdicionMensual((actual) => !actual)}
+              className="rounded-lg border border-[#7d0b14] bg-white px-4 py-2 text-xs font-semibold text-[#7d0b14] hover:bg-[#7d0b14]/5"
+            >
+              {mostrarEdicionMensual
+                ? 'Ocultar techos y distribución mensual'
+                : 'Gestionar techos y distribución mensual'}
+            </button>
+          </div>
+          {mostrarEdicionMensual && (
+            <EdicionMensualPresupuesto
+              codigoEmpresa={codigoEmpresa}
+              idPlan={idPlan}
+              presupuesto={seleccionado}
+              onSesionExpirada={onSesionExpirada}
+            />
+          )}
+        </div>
       )}
 
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
