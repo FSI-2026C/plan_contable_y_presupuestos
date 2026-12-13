@@ -279,6 +279,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_techos_presupuesto"];
+        put?: never;
+        post: operations["crear_techo_presupuesto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consultar_techo_presupuesto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["editar_techo_presupuesto"];
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/asignaciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar_asignaciones_techo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/asignaciones/{id_cuenta}/{mes}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Fija un importe absoluto por techo/cuenta/mes. Repetir el mismo PUT conserva una sola asignacion y no suma el importe otra vez. Solo BOR; importes en texto decimal. La vigencia se valida al primer dia del mes del anio presupuestado. */
+        put: operations["guardar_asignacion_mensual"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/estado/": {
         parameters: {
             query?: never;
@@ -316,6 +381,19 @@ export interface components {
             /** @default A */
             estado_registro: components["schemas"]["EstadoRegistroEnum"];
         };
+        AsignacionSalida: {
+            /** Format: uuid */
+            readonly id_asignacion: string;
+            /** Format: uuid */
+            readonly id_techo: string;
+            /** Format: uuid */
+            readonly id_cuenta: string;
+            readonly codigo_cuenta: string;
+            readonly nombre_cuenta: string;
+            readonly mes: number;
+            /** Format: decimal */
+            readonly importe: string;
+        };
         CentroCostoRequest: {
             codigo_centro: string;
             nombre_centro: string;
@@ -338,6 +416,11 @@ export interface components {
             version: number;
             /** @default PEN */
             codigo_moneda: string;
+        };
+        CrearTechoRequest: {
+            codigo_centro: string;
+            /** Format: decimal */
+            importe_anual: string;
         };
         CredencialesRequest: {
             nombre_usuario: string;
@@ -418,6 +501,10 @@ export interface components {
          * @enum {string}
          */
         EstadoRegistroEnum: "A" | "I";
+        GuardarAsignacionRequest: {
+            /** Format: decimal */
+            importe: string;
+        };
         /**
          * @description * `D` - Deudora
          *     * `A` - Acreedora
@@ -458,6 +545,10 @@ export interface components {
             /** @default A */
             estado_registro: components["schemas"]["EstadoRegistroEnum"];
         };
+        PatchedEditarTechoRequest: {
+            /** Format: decimal */
+            importe_anual?: string;
+        };
         PlanContable: {
             /** Format: uuid */
             readonly id_plan: string;
@@ -496,6 +587,19 @@ export interface components {
         Sesion: {
             usuario: components["schemas"]["Usuario"];
             empresas: components["schemas"]["Empresa"][];
+        };
+        TechoSalida: {
+            /** Format: uuid */
+            readonly id_techo: string;
+            /** Format: uuid */
+            readonly id_presupuesto: string;
+            readonly codigo_centro: string;
+            /** Format: decimal */
+            readonly importe_anual: string;
+            /** Format: decimal */
+            readonly total_asignado: string;
+            /** Format: decimal */
+            readonly saldo_disponible: string;
         };
         Usuario: {
             codigo_usuario: string;
@@ -2069,6 +2173,467 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    listar_techos_presupuesto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechoSalida"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    crear_techo_presupuesto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrearTechoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CrearTechoRequest"];
+                "multipart/form-data": components["schemas"]["CrearTechoRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechoSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_techo_presupuesto: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+                id_techo: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechoSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    editar_techo_presupuesto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+                id_techo: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEditarTechoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEditarTechoRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEditarTechoRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechoSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    listar_asignaciones_techo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+                id_presupuesto: string;
+                id_techo: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsignacionSalida"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    guardar_asignacion_mensual: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_cuenta: string;
+                id_plan: string;
+                id_presupuesto: string;
+                id_techo: string;
+                mes: 1 | 10 | 11 | 12 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardarAsignacionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GuardarAsignacionRequest"];
+                "multipart/form-data": components["schemas"]["GuardarAsignacionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsignacionSalida"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AsignacionSalida"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

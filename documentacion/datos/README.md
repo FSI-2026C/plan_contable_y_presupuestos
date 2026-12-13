@@ -57,7 +57,7 @@ El complemento posterior al Excel agrega `fin_comun.usuario` y `fin_comun.usuari
 
 ### Propuesta física inicial para TT03.2
 
-**Estado:** borrador para revisión con Tania y el integrador. Las reglas de unicidad y validación se proponen a continuación; los nombres físicos, el esquema PostgreSQL, las claves externas y el componente responsable de cada migración siguen pendientes de confirmación. Este apartado no es DDL ni sustituye las migraciones de las historias.
+**Estado:** antecedente de diseno de TT03.2. Sandra aprueba el [modelo local implementado](../integracion/contrato-interno-01c.md) el 13/12/2026, incluidas auditoria y tablas de #40. El mapeo consolidado y las referencias externas siguen pendientes en #60; las migraciones son la fuente ejecutable y no se mantiene un DDL paralelo.
 
 #### Restricciones propuestas
 
@@ -163,3 +163,24 @@ Errores del contrato: 400 solicitud invalida/cabecera contradictoria, 401 sin se
 Se reutiliza el indice unico de `(id_plan, codigo_cuenta)` para acotar al plan y ordenar; no se agregan indices redundantes. La consulta trae plan, PCGE y padre con joins y pagina en SQL: un COUNT y un SELECT de cuentas, sin lecturas adicionales por fila. La busqueda parcial por nombre/codigo puede recorrer las filas del plan; no se promete un indice para esa busqueda ni rendimiento de produccion sin medir volumen y planes de ejecucion reales.
 
 Max puede integrar el listado/detalle en #25 y utilizar la consulta de agrupadoras como apoyo para elegir padre en #21. La API de alta y el catalogo de opciones PCGE completo siguen en #21; no se implementan modificacion, baja ni consulta de dimensiones para II en esta entrega.
+
+## Techos y asignaciones mensuales (HU08.1)
+
+Para la base `/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/` se publican:
+
+| Ruta relativa | Metodo y uso |
+| --- | --- |
+| `techos/` | GET lista centros con techo, total asignado y saldo; POST crea con `codigo_centro` e `importe_anual`. |
+| `techos/{id_techo}/` | GET detalle/totales; PATCH cambia solo `importe_anual`. |
+| `techos/{id_techo}/asignaciones/` | GET lista cuentas, mes e importe del techo. |
+| `techos/{id_techo}/asignaciones/{id_cuenta}/{mes}/` | PUT fija el `importe` absoluto; 201 al crear y 200 al reemplazar o repetir. |
+
+Los importes son cadenas decimales, por ejemplo `"1000.00"`, con hasta 16 posiciones enteras y dos decimales. Se rechazan floats JSON y redondeo implicito. Mes entre 1 y 12; el anio proviene del presupuesto y se verifica vigencia de plan/cuenta al primer dia del mes. Se consulta la cuenta persistida, su pertenencia al plan, su detalle PCGE y su habilitacion para el centro.
+
+La escritura requiere sesion, empresa/plan autorizados, CSRF y estado BOR. Ambos roles contables ADM/USR pueden operar en su empresa asignada. No se aceptan identificadores reservados, estado ni actor en el cuerpo. Los errores respetan el formato comun: 400 para validaciones, 401/403 para acceso, 404 para referencias fuera del contexto, 409 para techo duplicado/excedido/insuficiente o presupuesto no editable, y 503 para fallo de base.
+
+El techo no puede quedar por debajo de la suma asignada. Los servicios bloquean plan, presupuesto, techo existente, centro, cuenta y habilitacion en ese orden; validan y escriben dentro de una transaccion. Cada alta/cambio real genera auditoria en la misma transaccion. Repetir el mismo PUT no suma otra vez ni crea otro evento. Para retirar una asignacion en BOR se fija `"0.00"`; no hay borrado fisico en esta API.
+
+Los totales `total_asignado` y `saldo_disponible` se calculan con decimales en el servidor. Las lecturas conservan presupuestos APR/ANU y referencias inactivas; no autorizan nuevas escrituras. No se exponen endpoints de aprobacion ni se valida ejecucion real de II en esta entrega. Max integra #42 con este contrato y Joaquin verifica #43; Sharon conserva #44.
+
+El [contrato interno aprobado](../integracion/contrato-interno-01c.md) documenta las tablas reales, el mecanismo `auditoria.registrar_evento` y los pendientes externos de TT02/TT03.
