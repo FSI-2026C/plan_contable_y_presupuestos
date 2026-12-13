@@ -8,10 +8,12 @@ export type CentroCostoPatchInput =
   components['schemas']['PatchedCentroCostoPatchRequest'];
 
 export type ResultadoListaCentros =
-  { exito: true; datos: CentroCosto[] } | { exito: false; mensaje: string };
+  | { exito: true; datos: CentroCosto[] }
+  | { exito: false; mensaje: string; sesionExpirada?: boolean };
 
 export type ResultadoCentro =
-  { exito: true; dato: CentroCosto } | { exito: false; mensaje: string };
+  | { exito: true; dato: CentroCosto }
+  | { exito: false; mensaje: string; sesionExpirada?: boolean };
 
 function extraerMensajeError(error: unknown, porDefecto: string): string {
   if (error && typeof error === 'object' && 'error' in error) {
@@ -76,6 +78,14 @@ export async function listarCentrosCosto(
       },
     );
 
+    if (response.status === 401) {
+      return {
+        exito: false,
+        sesionExpirada: true,
+        mensaje: 'Su sesión ha expirado. Inicie sesión nuevamente.',
+      };
+    }
+
     if (response.ok && data) {
       return { exito: true, datos: data };
     }
@@ -124,6 +134,14 @@ export async function consultarCentroCosto(
         },
       },
     );
+
+    if (response.status === 401) {
+      return {
+        exito: false,
+        sesionExpirada: true,
+        mensaje: 'Su sesión ha expirado. Inicie sesión nuevamente.',
+      };
+    }
 
     if (response.ok && data) {
       return { exito: true, dato: data };
@@ -183,6 +201,14 @@ export async function crearCentroCosto(
       },
     );
 
+    if (response.status === 401) {
+      return {
+        exito: false,
+        sesionExpirada: true,
+        mensaje: 'Su sesión ha expirado. Inicie sesión nuevamente.',
+      };
+    }
+
     if ((response.status === 201 || response.ok) && data) {
       return { exito: true, dato: data };
     }
@@ -237,6 +263,14 @@ export async function actualizarCentroCosto(
         body: datos,
       },
     );
+
+    if (response.status === 401) {
+      return {
+        exito: false,
+        sesionExpirada: true,
+        mensaje: 'Su sesión ha expirado. Inicie sesión nuevamente.',
+      };
+    }
 
     if (response.ok && data) {
       return { exito: true, dato: data };

@@ -9,6 +9,7 @@ export interface FormularioCuentaProps {
   nodosPcge: NodoPcge[];
   cuentasPadre: CuentaConsulta[];
   enviando: boolean;
+  deshabilitado?: boolean;
   onCrear: (datos: CrearCuentaInput) => Promise<boolean>;
 }
 
@@ -20,6 +21,7 @@ export function FormularioCuenta({
   nodosPcge,
   cuentasPadre,
   enviando,
+  deshabilitado = false,
   onCrear,
 }: FormularioCuentaProps) {
   const [codigoPcge, setCodigoPcge] = useState<string>('');
@@ -56,6 +58,10 @@ export function FormularioCuenta({
 
   const manejarEnvio = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (enviando || deshabilitado) {
+      return;
+    }
 
     const exito = await onCrear({
       codigo_pcge: codigoPcge,
@@ -98,7 +104,7 @@ export function FormularioCuenta({
           <select
             id="referencia-pcge-cuenta"
             required
-            disabled={enviando}
+            disabled={enviando || deshabilitado}
             value={codigoPcge}
             onChange={(e) => manejarCambioPcge(e.target.value)}
             className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
@@ -122,7 +128,7 @@ export function FormularioCuenta({
           </label>
           <select
             id="padre-cuenta"
-            disabled={enviando}
+            disabled={enviando || deshabilitado}
             value={idPadre}
             onChange={(e) => setIdPadre(e.target.value)}
             className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
@@ -149,7 +155,7 @@ export function FormularioCuenta({
             required
             maxLength={24}
             pattern="[0-9]{1,24}"
-            disabled={enviando}
+            disabled={enviando || deshabilitado}
             placeholder="6211001"
             value={codigoCuenta}
             onChange={(e) => setCodigoCuenta(e.target.value)}
@@ -169,7 +175,7 @@ export function FormularioCuenta({
             type="text"
             required
             maxLength={150}
-            disabled={enviando}
+            disabled={enviando || deshabilitado}
             placeholder="Sueldos administrativos"
             value={nombreCuenta}
             onChange={(e) => setNombreCuenta(e.target.value)}
@@ -186,7 +192,7 @@ export function FormularioCuenta({
           </label>
           <select
             id="naturaleza-cuenta-nueva"
-            disabled={enviando}
+            disabled={enviando || deshabilitado}
             value={naturaleza}
             onChange={(e) => setNaturaleza(e.target.value as 'D' | 'A')}
             className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
@@ -208,7 +214,7 @@ export function FormularioCuenta({
               id="fecha-inicio-cuenta"
               type="date"
               required
-              disabled={enviando}
+              disabled={enviando || deshabilitado}
               value={fechaInicio}
               onChange={(e) => setFechaInicio(e.target.value)}
               className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
@@ -224,7 +230,7 @@ export function FormularioCuenta({
             <input
               id="fecha-fin-cuenta"
               type="date"
-              disabled={enviando}
+              disabled={enviando || deshabilitado}
               value={fechaFin}
               onChange={(e) => setFechaFin(e.target.value)}
               className="mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-slate-900 shadow-sm focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
@@ -238,7 +244,7 @@ export function FormularioCuenta({
           <input
             type="checkbox"
             checked={imputable}
-            disabled={enviando}
+            disabled={enviando || deshabilitado}
             onChange={(e) => manejarCambioImputable(e.target.checked)}
           />
           <span>Cuenta imputable</span>
@@ -247,7 +253,7 @@ export function FormularioCuenta({
           <input
             type="checkbox"
             checked={requiereCentro}
-            disabled={enviando || !imputable}
+            disabled={enviando || deshabilitado || !imputable}
             onChange={(e) => setRequiereCentro(e.target.checked)}
           />
           <span>Requiere centro de costo</span>
@@ -256,7 +262,7 @@ export function FormularioCuenta({
           <input
             type="checkbox"
             checked={presupuestable}
-            disabled={enviando || !imputable}
+            disabled={enviando || deshabilitado || !imputable}
             onChange={(e) => setPresupuestable(e.target.checked)}
           />
           <span>Presupuestable</span>
@@ -266,7 +272,7 @@ export function FormularioCuenta({
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={enviando}
+          disabled={enviando || deshabilitado}
           className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#650910] disabled:opacity-50"
         >
           {enviando ? 'Registrando…' : 'Registrar cuenta'}

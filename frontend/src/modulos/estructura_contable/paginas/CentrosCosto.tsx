@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   actualizarCentroCosto,
   consultarCentroCosto,
@@ -15,6 +15,7 @@ export interface CentrosCostoProps {
   codigoEmpresa: string;
   razonSocial: string;
   esAdministrador: boolean;
+  onSesionExpirada?: () => void;
 }
 
 function filtrarCentros(
@@ -40,50 +41,55 @@ function filtrarCentros(
   });
 }
 
-export function CentrosCosto({
+export function CentrosCosto(props: CentrosCostoProps) {
+  return <ContenidoCentros key={props.codigoEmpresa} {...props} />;
+}
+
+function ContenidoCentros({
   codigoEmpresa,
   razonSocial,
   esAdministrador,
+  onSesionExpirada,
 }: CentrosCostoProps) {
   const [centros, setCentros] = useState<CentroCosto[]>([]);
-  const [cargando, setCargando] = useState<boolean>(true);
+  const [cargando, setCargando] = useState(true);
+  const [listaDisponible, setListaDisponible] = useState(false);
+  const [recarga, setRecarga] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>('TODOS');
-  const [busqueda, setBusqueda] = useState<string>('');
+  const [busqueda, setBusqueda] = useState('');
   const [centroSeleccionado, setCentroSeleccionado] =
     useState<CentroCosto | null>(null);
-  const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
-  const [editando, setEditando] = useState<boolean>(false);
-  const [confirmandoEstado, setConfirmandoEstado] = useState<boolean>(false);
-  const [enviando, setEnviando] = useState<boolean>(false);
+  const [cargandoDetalle, setCargandoDetalle] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const [confirmandoEstado, setConfirmandoEstado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const controladorActual = useRef<AbortController | null>(null);
+  const controladorDetalle = useRef<AbortController | null>(null);
 
-  const recargarCentros = useCallback(async () => {
-    setCargando(true);
-    setError(null);
+  const notificarError = useCallback(
+    (resultado: { mensaje: string; sesionExpirada?: boolean }) => {
+      setError(resultado.mensaje);
 
-    try {
-      const resultado = await listarCentrosCosto(codigoEmpresa);
-
-      if (resultado.exito) {
-        setCentros(resultado.datos);
-      } else {
-        setError(resultado.mensaje);
+      if (resultado.sesionExpirada) {
+        setCentros([]);
+        setCentroSeleccionado(null);
+        setListaDisponible(false);
+        onSesionExpirada?.();
       }
-    } finally {
-      setCargando(false);
-    }
-  }, [codigoEmpresa]);
+    },
+    [onSesionExpirada],
+  );
 
   useEffect(() => {
     const controlador = new AbortController();
-
+    controladorActual.current = controlador;
     async function inicializar() {
       setCargando(true);
+      setListaDisponible(false);
+      setCentros([]);
       setError(null);
-      setCentroSeleccionado(null);
-      setEditando(false);
-      setConfirmandoEstado(false);
 
       try {
         const resultado = await listarCentrosCosto(
@@ -97,13 +103,18 @@ export function CentrosCosto({
 
         if (resultado.exito) {
           setCentros(resultado.datos);
+          setListaDisponible(true);
         } else {
-          setError(resultado.mensaje);
+          setCentroSeleccionado(null);
+          notificarError(resultado);
         }
       } catch (err) {
         if (!controlador.signal.aborted) {
-          console.error('Error al inicializar centros de costo:', err);
-          setError('Error de conexión al consultar los centros de costo.');
+          console.error('Error al consultar centros de costo:', err);
+          setCentroSeleccionado(null);
+          notificarError({
+            mensaje: 'Error de conexión al consultar los centros de costo.',
+          });
         }
       } finally {
         if (!controlador.signal.aborted) {
@@ -111,11 +122,13 @@ export function CentrosCosto({
         }
       }
     }
-
     void inicializar();
 
-    return () => controlador.abort();
-  }, [codigoEmpresa]);
+    return () => {
+      controlador.abort();
+      controladorDetalle.current?.abort();
+    };
+  }, [codigoEmpresa, recarga, notificarError]);
 
   const centrosVisibles = useMemo(
     () => filtrarCentros(centros, filtroEstado, busqueda),
@@ -123,6 +136,9 @@ export function CentrosCosto({
   );
 
   const seleccionarYConsultar = async (centro: CentroCosto) => {
+    controladorDetalle.current?.abort();
+    const controlador = new AbortController();
+    controladorDetalle.current = controlador;
     setCentroSeleccionado(centro);
     setEditando(false);
     setConfirmandoEstado(false);
@@ -133,15 +149,31 @@ export function CentrosCosto({
       const resultado = await consultarCentroCosto(
         codigoEmpresa,
         centro.codigo_centro,
+        controlador.signal,
       );
+
+      if (controlador.signal.aborted) {
+        return;
+      }
 
       if (resultado.exito) {
         setCentroSeleccionado(resultado.dato);
       } else {
-        setError(resultado.mensaje);
+        setCentroSeleccionado(null);
+        notificarError(resultado);
+      }
+    } catch (err) {
+      if (!controlador.signal.aborted) {
+        console.error('Error al consultar detalle del centro:', err);
+        setCentroSeleccionado(null);
+        notificarError({
+          mensaje: 'No se pudo consultar el detalle del centro.',
+        });
       }
     } finally {
-      setCargandoDetalle(false);
+      if (!controlador.signal.aborted) {
+        setCargandoDetalle(false);
+      }
     }
   };
 
@@ -150,31 +182,52 @@ export function CentrosCosto({
     nombre_centro: string;
     codigo_centro_padre: string | null;
   }): Promise<boolean> => {
+    if (!esAdministrador || !listaDisponible || cargando || enviando) {
+      return false;
+    }
+
+    const signal = controladorActual.current?.signal;
     setEnviando(true);
     setError(null);
     setMensaje(null);
 
     try {
-      const resultado = await crearCentroCosto(codigoEmpresa, {
-        ...datos,
-        estado_registro: 'A',
-      });
+      const resultado = await crearCentroCosto(
+        codigoEmpresa,
+        { ...datos, estado_registro: 'A' },
+        signal,
+      );
+
+      if (signal?.aborted) {
+        return false;
+      }
 
       if (resultado.exito) {
+        controladorDetalle.current?.abort();
+        setCargandoDetalle(false);
         setMensaje(
           `Centro de costo ${resultado.dato.codigo_centro} registrado correctamente.`,
         );
         setCentroSeleccionado(resultado.dato);
-        await recargarCentros();
+        setRecarga((actual) => actual + 1);
 
         return true;
       }
 
-      setError(resultado.mensaje);
+      notificarError(resultado);
+
+      return false;
+    } catch (err) {
+      if (!signal?.aborted) {
+        console.error('Error al registrar el centro:', err);
+        notificarError({ mensaje: 'No se pudo registrar el centro de costo.' });
+      }
 
       return false;
     } finally {
-      setEnviando(false);
+      if (!signal?.aborted) {
+        setEnviando(false);
+      }
     }
   };
 
@@ -183,10 +236,18 @@ export function CentrosCosto({
     nombre_centro: string;
     codigo_centro_padre: string | null;
   }): Promise<boolean> => {
-    if (!centroSeleccionado) {
+    if (
+      !centroSeleccionado ||
+      !esAdministrador ||
+      !listaDisponible ||
+      cargando ||
+      enviando ||
+      cargandoDetalle
+    ) {
       return false;
     }
 
+    const signal = controladorActual.current?.signal;
     setEnviando(true);
     setError(null);
     setMensaje(null);
@@ -199,7 +260,12 @@ export function CentrosCosto({
           nombre_centro: datos.nombre_centro,
           codigo_centro_padre: datos.codigo_centro_padre,
         },
+        signal,
       );
+
+      if (signal?.aborted) {
+        return false;
+      }
 
       if (resultado.exito) {
         setMensaje(
@@ -207,26 +273,42 @@ export function CentrosCosto({
         );
         setCentroSeleccionado(resultado.dato);
         setEditando(false);
-        await recargarCentros();
+        setRecarga((actual) => actual + 1);
 
         return true;
       }
 
-      setError(resultado.mensaje);
+      notificarError(resultado);
+
+      return false;
+    } catch (err) {
+      if (!signal?.aborted) {
+        console.error('Error al editar el centro:', err);
+        notificarError({ mensaje: 'No se pudo editar el centro de costo.' });
+      }
 
       return false;
     } finally {
-      setEnviando(false);
+      if (!signal?.aborted) {
+        setEnviando(false);
+      }
     }
   };
 
   const manejarCambioEstado = async () => {
-    if (!centroSeleccionado) {
+    if (
+      !centroSeleccionado ||
+      !esAdministrador ||
+      !listaDisponible ||
+      cargando ||
+      enviando ||
+      cargandoDetalle
+    ) {
       return;
     }
 
+    const signal = controladorActual.current?.signal;
     const nuevoEstado = centroSeleccionado.estado_registro === 'A' ? 'I' : 'A';
-
     setEnviando(true);
     setError(null);
     setMensaje(null);
@@ -236,22 +318,32 @@ export function CentrosCosto({
         codigoEmpresa,
         centroSeleccionado.codigo_centro,
         { estado_registro: nuevoEstado },
+        signal,
       );
+
+      if (signal?.aborted) {
+        return;
+      }
 
       if (resultado.exito) {
         setMensaje(
-          `Centro ${resultado.dato.codigo_centro} marcado como ${
-            nuevoEstado === 'A' ? 'activo' : 'inactivo'
-          }.`,
+          `Centro ${resultado.dato.codigo_centro} marcado como ${nuevoEstado === 'A' ? 'activo' : 'inactivo'}.`,
         );
         setCentroSeleccionado(resultado.dato);
         setConfirmandoEstado(false);
-        await recargarCentros();
+        setRecarga((actual) => actual + 1);
       } else {
-        setError(resultado.mensaje);
+        notificarError(resultado);
+      }
+    } catch (err) {
+      if (!signal?.aborted) {
+        console.error('Error al cambiar el estado del centro:', err);
+        notificarError({ mensaje: 'No se pudo cambiar el estado del centro.' });
       }
     } finally {
-      setEnviando(false);
+      if (!signal?.aborted) {
+        setEnviando(false);
+      }
     }
   };
 
@@ -290,11 +382,11 @@ export function CentrosCosto({
         </div>
       )}
 
-      {esAdministrador && !editando && (
+      {esAdministrador && listaDisponible && !editando && (
         <FormularioCentroCosto
           modo="crear"
           centrosDisponibles={centros}
-          enviando={enviando}
+          enviando={enviando || cargando || cargandoDetalle}
           onGuardar={manejarCreacion}
         />
       )}
@@ -305,7 +397,7 @@ export function CentrosCosto({
           modo="editar"
           centrosDisponibles={centros}
           centroInicial={centroSeleccionado}
-          enviando={enviando}
+          enviando={enviando || cargando || cargandoDetalle}
           onGuardar={manejarEdicion}
           onCancelar={() => setEditando(false)}
         />
@@ -317,7 +409,7 @@ export function CentrosCosto({
           cargando={cargandoDetalle}
           esAdministrador={esAdministrador}
           confirmandoEstado={confirmandoEstado}
-          enviando={enviando}
+          enviando={enviando || cargando || cargandoDetalle}
           onSolicitarEdicion={() => {
             setConfirmandoEstado(false);
             setEditando(true);
@@ -326,6 +418,8 @@ export function CentrosCosto({
           onConfirmarCambioEstado={manejarCambioEstado}
           onCancelarCambioEstado={() => setConfirmandoEstado(false)}
           onCerrarDetalle={() => {
+            controladorDetalle.current?.abort();
+            setCargandoDetalle(false);
             setCentroSeleccionado(null);
             setConfirmandoEstado(false);
           }}
@@ -424,6 +518,7 @@ export function CentrosCosto({
                       <td className="px-3 py-2 text-right">
                         <button
                           type="button"
+                          disabled={enviando}
                           onClick={() => void seleccionarYConsultar(centro)}
                           className="font-semibold text-[#7d0b14] hover:underline"
                         >

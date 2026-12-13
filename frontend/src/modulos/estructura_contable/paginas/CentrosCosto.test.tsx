@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as apiCentros from '../api/centrosCosto';
 import { CentrosCosto } from './CentrosCosto';
@@ -27,7 +33,7 @@ const centrosIniciales: apiCentros.CentroCosto[] = [
 
 describe('Maestro de Centros de Costo (HU05.2)', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     vi.mocked(apiCentros.listarCentrosCosto).mockResolvedValue({
       exito: true,
       datos: centrosIniciales,
@@ -202,4 +208,198 @@ describe('Maestro de Centros de Costo (HU05.2)', () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it('limpia la empresa anterior y su formulario aunque falle la nueva consulta', async () => {
+    const { rerender } = render(
+      <CentrosCosto
+        codigoEmpresa="EMP-DEMO"
+        razonSocial="Demo"
+        esAdministrador
+      />,
+    );
+    await screen.findByText('Administración');
+    fireEvent.change(screen.getByLabelText('Código de centro'), {
+      target: { value: 'BORRADOR' },
+    });
+    vi.mocked(apiCentros.listarCentrosCosto).mockResolvedValueOnce({
+      exito: false,
+      mensaje: 'Empresa nueva no disponible',
+    });
+    rerender(
+      <CentrosCosto
+        codigoEmpresa="EMP-02"
+        razonSocial="Otra"
+        esAdministrador
+      />,
+    );
+    expect(screen.queryByText('Administración')).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue('BORRADOR')).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Empresa nueva no disponible',
+    );
+    expect(screen.queryByText('Administración')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Consultar' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Registrar centro' }),
+    ).not.toBeInTheDocument();
+    expect(apiCentros.actualizarCentroCosto).not.toHaveBeenCalled();
+  });
+
+  it('descarta un detalle tardio de la empresa anterior', async () => {
+    let resolver!: (resultado: apiCentros.ResultadoCentro) => void;
+    vi.mocked(apiCentros.consultarCentroCosto).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolver = resolve;
+        }),
+    );
+    const { rerender } = render(
+      <CentrosCosto
+        codigoEmpresa="EMP-DEMO"
+        razonSocial="Demo"
+        esAdministrador
+      />,
+    );
+    await screen.findByText('Administración');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Consultar' })[0]!);
+    vi.mocked(apiCentros.listarCentrosCosto).mockResolvedValueOnce({
+      exito: true,
+      datos: [],
+    });
+    rerender(
+      <CentrosCosto
+        codigoEmpresa="EMP-02"
+        razonSocial="Otra"
+        esAdministrador
+      />,
+    );
+    await screen.findByText(/No hay centros de costo registrados/);
+    await act(async () =>
+      resolver({ exito: true, dato: centrosIniciales[0]! }),
+    );
+    expect(screen.queryByText('ADM · Administración')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Editar centro' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('conserva el ultimo detalle seleccionado si las respuestas llegan fuera de orden', async () => {
+    let resolver!: (resultado: apiCentros.ResultadoCentro) => void;
+    vi.mocked(apiCentros.consultarCentroCosto)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolver = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({ exito: true, dato: centrosIniciales[1]! });
+    render(
+      <CentrosCosto
+        codigoEmpresa="EMP-DEMO"
+        razonSocial="Demo"
+        esAdministrador
+      />,
+    );
+    await screen.findByText('Administración');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Consultar' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar' }));
+    await screen.findByText('LOG-ANT · Logística Antigua');
+    await act(async () =>
+      resolver({ exito: true, dato: centrosIniciales[0]! }),
+    );
+    expect(screen.getByText('LOG-ANT · Logística Antigua')).toBeInTheDocument();
+    expect(screen.queryByText('ADM · Administración')).not.toBeInTheDocument();
+  });
+
+  it.each(['lista', 'detalle', 'alta', 'edicion', 'estado'])(
+    'notifica sesion vencida al portal durante %s',
+    async (operacion) => {
+      const fallo = {
+        exito: false as const,
+        sesionExpirada: true,
+        mensaje: 'Su sesión ha expirado.',
+      };
+      const onSesionExpirada = vi.fn();
+      vi.mocked(apiCentros.consultarCentroCosto).mockResolvedValue({
+        exito: true,
+        dato: centrosIniciales[0]!,
+      });
+
+      if (operacion === 'lista') {
+        vi.mocked(apiCentros.listarCentrosCosto).mockResolvedValueOnce(fallo);
+      }
+
+      if (operacion === 'detalle') {
+        vi.mocked(apiCentros.consultarCentroCosto).mockResolvedValueOnce(fallo);
+      }
+
+      vi.mocked(apiCentros.crearCentroCosto).mockResolvedValue(fallo);
+      vi.mocked(apiCentros.actualizarCentroCosto).mockResolvedValue(fallo);
+      render(
+        <CentrosCosto
+          codigoEmpresa="EMP-DEMO"
+          razonSocial="Demo"
+          esAdministrador
+          onSesionExpirada={onSesionExpirada}
+        />,
+      );
+
+      if (operacion !== 'lista') {
+        await screen.findByText('Administración');
+
+        if (operacion === 'alta') {
+          fireEvent.change(screen.getByLabelText('Código de centro'), {
+            target: { value: 'VEN' },
+          });
+          fireEvent.change(screen.getByLabelText('Nombre del centro'), {
+            target: { value: 'Ventas' },
+          });
+          fireEvent.click(
+            screen.getByRole('button', { name: 'Registrar centro' }),
+          );
+        } else {
+          fireEvent.click(
+            screen.getAllByRole('button', { name: 'Consultar' })[0]!,
+          );
+
+          if (operacion === 'edicion' || operacion === 'estado') {
+            await waitFor(() =>
+              expect(
+                screen.getByRole('button', { name: 'Editar centro' }),
+              ).toBeEnabled(),
+            );
+
+            if (operacion === 'edicion') {
+              fireEvent.click(
+                screen.getByRole('button', { name: 'Editar centro' }),
+              );
+              fireEvent.change(screen.getByLabelText('Nombre del centro'), {
+                target: { value: 'Cambio' },
+              });
+              fireEvent.click(
+                screen.getByRole('button', { name: 'Guardar cambios' }),
+              );
+            } else {
+              fireEvent.click(
+                screen.getByRole('button', { name: 'Inactivar centro' }),
+              );
+              fireEvent.click(
+                screen.getByRole('button', { name: 'Confirmar inactivación' }),
+              );
+            }
+          }
+        }
+      }
+
+      await waitFor(() => expect(onSesionExpirada).toHaveBeenCalledOnce());
+      expect(
+        screen.queryByRole('button', { name: 'Consultar' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Registrar centro' }),
+      ).not.toBeInTheDocument();
+    },
+  );
 });

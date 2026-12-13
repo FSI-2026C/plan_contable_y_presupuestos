@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as apiCentros from '../../estructura_contable/api/centrosCosto';
 import * as apiAdministracion from '../api/administracion';
 import * as apiSesion from '../api/sesion';
 import { Portal } from './Portal';
@@ -329,5 +330,40 @@ describe('Portal común y acceso a los módulos (HU01.2)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Iniciar sesión' }),
     ).toBeInTheDocument();
+  });
+
+  it('regresa al login y limpia la empresa al recibir 401 en centros', async () => {
+    const usuario = {
+      codigo_usuario: 'USR-01',
+      nombre_usuario: 'contador',
+      rol_usuario: 'USR' as const,
+    };
+    vi.mocked(apiSesion.consultarSesion).mockResolvedValue({
+      autenticado: true,
+      sesion: {
+        usuario,
+        empresas: [{ codigo_empresa: 'EMP-01', razon_social: 'Empresa Norte' }],
+      },
+    });
+    vi.mocked(apiSesion.validarAccesoEmpresa).mockResolvedValue({
+      autorizado: true,
+      acceso: { codigo_empresa: 'EMP-01', usuario },
+    });
+    vi.mocked(apiCentros.listarCentrosCosto).mockResolvedValueOnce({
+      exito: false,
+      sesionExpirada: true,
+      mensaje: 'Su sesión ha expirado.',
+    });
+    render(<Portal />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Ingresar al Módulo I' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Iniciar sesión' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Maestro de Centros de Costo' }),
+    ).not.toBeInTheDocument();
+    expect(sessionStorage.getItem('portal_comun_empresa_activa')).toBeNull();
   });
 });

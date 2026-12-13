@@ -356,14 +356,14 @@ class ConsultaCuentasApiTests(TestCase):
         )
         self.assertEqual(campo_reservado.status_code, 400)
 
-    def test_alta_cuenta_requiere_adm_y_pcge_lista_nodos(self):
+    def test_alta_cuenta_usr_autorizado_y_pcge_lista_nodos(self):
         self.cliente.get(reverse("portal-csrf"))
         token = self.cliente.cookies["csrftoken"].value
-        prohibido = self.cliente.post(
+        respuesta = self.cliente.post(
             self.lista,
             data={
                 "codigo_cuenta": "6211097",
-                "nombre_cuenta": "Sin permiso",
+                "nombre_cuenta": "Alta del analista",
                 "codigo_pcge": "6211",
                 "naturaleza": "D",
                 "fecha_inicio": "2026-01-01",
@@ -371,8 +371,63 @@ class ConsultaCuentasApiTests(TestCase):
             content_type="application/json",
             HTTP_X_CSRFTOKEN=token,
         )
-        self.assertEqual(prohibido.status_code, 403)
+        self.assertEqual(respuesta.status_code, 201)
+        self.assertEqual(respuesta.json()["estado_registro"], "A")
+        self.assertEqual(self.cliente.get(self.lista).status_code, 200)
 
         pcge = self.cliente.get(reverse("catalogo-pcge"))
         self.assertEqual(pcge.status_code, 200)
         self.assertTrue(any(n["codigo_pcge"] == "6211" for n in pcge.json()))
+
+    def test_alta_conserva_sesion_csrf_y_aislamiento(self):
+        datos = {
+            "codigo_cuenta": "6211096",
+            "nombre_cuenta": "Alta protegida",
+            "codigo_pcge": "6211",
+            "naturaleza": "D",
+            "fecha_inicio": "2026-01-01",
+        }
+        self.cliente.get(reverse("portal-csrf"))
+        token = self.cliente.cookies["csrftoken"].value
+        anonimo = Client(enforce_csrf_checks=True)
+        anonimo.get(reverse("portal-csrf"))
+        token_anonimo = anonimo.cookies["csrftoken"].value
+        for nombre, cliente, ruta, cabeceras, estado in (
+            (
+                "sin sesion",
+                anonimo,
+                self.lista,
+                {"HTTP_X_CSRFTOKEN": token_anonimo},
+                401,
+            ),
+            ("sin csrf", self.cliente, self.lista, {}, 403),
+            (
+                "empresa ajena",
+                self.cliente,
+                reverse("plan-cuentas", args=["EMP-02", self.otro_plan.pk]),
+                {"HTTP_X_CSRFTOKEN": token},
+                403,
+            ),
+            (
+                "plan ajeno",
+                self.cliente,
+                reverse("plan-cuentas", args=["EMP-01", self.otro_plan.pk]),
+                {"HTTP_X_CSRFTOKEN": token},
+                404,
+            ),
+            (
+                "cabecera cruzada",
+                self.cliente,
+                self.lista,
+                {"HTTP_X_CSRFTOKEN": token, "HTTP_X_EMPRESA_ID": "EMP-02"},
+                400,
+            ),
+        ):
+            with self.subTest(nombre=nombre):
+                respuesta = cliente.post(
+                    ruta, data=datos, content_type="application/json", **cabeceras
+                )
+                self.assertEqual(respuesta.status_code, estado)
+        self.assertFalse(
+            CuentaContable.objects.filter(codigo_cuenta="6211096").exists()
+        )

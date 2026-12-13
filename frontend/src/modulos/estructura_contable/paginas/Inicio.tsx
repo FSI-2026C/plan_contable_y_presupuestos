@@ -133,6 +133,7 @@ export function Inicio() {
           codigoEmpresa={empresa.codigo_empresa}
           razonSocial={empresa.razon_social}
           esAdministrador={esAdministrador}
+          onSesionExpirada={sesion?.invalidarSesion}
         />
       )}
 
@@ -143,7 +144,6 @@ export function Inicio() {
             razonSocial={empresa.razon_social}
             idPlan={planActivo.id_plan}
             codigoPlan={planActivo.codigo_plan}
-            esAdministrador={esAdministrador}
             onSesionExpirada={() => {
               void sesion?.refrescarSesion();
             }}
