@@ -1,28 +1,22 @@
 """Validate account and cost center dimensions for operational dates."""
 
-from dataclasses import dataclass
-from datetime import date
-from uuid import UUID
-
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
 from . import repositorio_centros
-from .models import HabilitacionCuentaCentro, PlanContable
+from .models import CuentaContable, HabilitacionCuentaCentro, PlanContable
 
 
-@dataclass(frozen=True)
-class CuentaReferencia:
-    """Provide the account fields needed by dimension rules."""
-
-    id_cuenta: UUID
-    id_plan: UUID
-    estado_registro: str
-    fecha_inicio: date
-    fecha_fin: date | None = None
-    imputable: bool = True
-    requiere_centro: bool = False
-    presupuestable: bool = False
+def obtener_cuenta_persistida(referencia, *, bloquear=False):
+    """Recarga la cuenta; nunca confia en atributos suministrados por el llamador."""
+    identificador = getattr(referencia, "id_cuenta", referencia)
+    consulta = CuentaContable.objects
+    if bloquear:
+        consulta = consulta.select_for_update()
+    try:
+        return consulta.get(pk=identificador)
+    except (CuentaContable.DoesNotExist, ValueError, TypeError) as error:
+        raise ValidationError({"id_cuenta": "La cuenta no existe."}) from error
 
 
 def validar_vigencia_cuenta(cuenta, fecha_operacion):
@@ -41,10 +35,12 @@ def validar_vigencia_cuenta(cuenta, fecha_operacion):
         raise ValidationError({"id_cuenta": "La cuenta debe admitir imputaciones."})
 
 
+@transaction.atomic
 def habilitar_centro(cuenta, codigo_centro, fecha_operacion):
     """Enable one active center for an account within its plan company."""
+    cuenta = obtener_cuenta_persistida(cuenta, bloquear=True)
     validar_vigencia_cuenta(cuenta, fecha_operacion)
-    plan = _obtener_plan_vigente(cuenta.id_plan, fecha_operacion)
+    plan = _obtener_plan_vigente(cuenta.plan_id, fecha_operacion)
     centro = repositorio_centros.obtener_centro(plan.codigo_empresa, codigo_centro)
 
     if centro is None:
@@ -67,14 +63,14 @@ def habilitar_centro(cuenta, codigo_centro, fecha_operacion):
                         {"codigo_centro": "La cuenta ya tiene habilitado este centro."}
                     )
 
-                existente.plan_id = cuenta.id_plan
+                existente.plan_id = cuenta.plan_id
                 existente.estado_registro = "A"
                 existente.save(update_fields=["plan", "estado_registro"])
                 return existente
 
             return HabilitacionCuentaCentro.objects.create(
-                plan_id=cuenta.id_plan,
-                id_cuenta=cuenta.id_cuenta,
+                plan_id=cuenta.plan_id,
+                cuenta_id=cuenta.id_cuenta,
                 codigo_centro=codigo_centro,
             )
     except IntegrityError as error:
@@ -91,8 +87,9 @@ def validar_centro_para_operacion(
     es_presupuesto=False,
 ):
     """Enforce required and optional center rules for expenses and budgets."""
+    cuenta = obtener_cuenta_persistida(cuenta)
     validar_vigencia_cuenta(cuenta, fecha_operacion)
-    plan = _obtener_plan_vigente(cuenta.id_plan, fecha_operacion)
+    plan = _obtener_plan_vigente(cuenta.plan_id, fecha_operacion)
     centro_obligatorio = (
         es_presupuesto or cuenta.presupuestable or cuenta.requiere_centro
     )
@@ -118,12 +115,12 @@ def validar_centro_para_operacion(
         )
 
     habilitacion = HabilitacionCuentaCentro.objects.filter(
-        id_cuenta=cuenta.id_cuenta,
+        cuenta_id=cuenta.id_cuenta,
         codigo_centro=codigo_centro,
         estado_registro="A",
     ).first()
 
-    if habilitacion is None or str(habilitacion.plan_id) != str(cuenta.id_plan):
+    if habilitacion is None or str(habilitacion.plan_id) != str(cuenta.plan_id):
         raise ValidationError(
             {"codigo_centro": "El centro no está habilitado para esta cuenta."}
         )
@@ -135,7 +132,7 @@ def _buscar_habilitacion(id_cuenta, codigo_centro):
     return (
         HabilitacionCuentaCentro.objects.select_for_update()
         .filter(
-            id_cuenta=id_cuenta,
+            cuenta_id=id_cuenta,
             codigo_centro=codigo_centro,
         )
         .first()

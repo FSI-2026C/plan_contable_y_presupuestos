@@ -141,3 +141,6 @@ Para cada caso, preparar datos aislados, ejecutar ambas operaciones solapadas, e
 - [ ] TT06.5 Si se acuerda un servidor público, concretar dominio, HTTPS, hosts, orígenes CSRF, secretos y exposición de puertos; comprobar ese entorno antes de anunciarlo como desplegado.
 
 **Dependencias:** entregables esenciales, TT04 y TT05. La preparación de documentación y recuperación puede comenzar antes. El servidor público es una condición adicional sujeta al entorno de entrega acordado, no un proveedor cloud impuesto por este backlog.
+
+
+La prueba concurrente de aprobacion de #104 comprueba solo la restriccion unica de PostgreSQL mediante actualizaciones directas. No prueba permisos, reglas, auditoria ni el servicio BOR→APR, que sigue pendiente en HU09. Las pruebas de habilitacion y de alta de cuentas si utilizan los servicios y cuentas persistidas.

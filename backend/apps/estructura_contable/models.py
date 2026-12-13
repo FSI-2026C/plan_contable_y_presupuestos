@@ -2,6 +2,7 @@
 
 import uuid
 
+from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import F, Q
 
@@ -94,6 +95,83 @@ class Presupuesto(models.Model):
         ]
 
 
+class NodoPcge(models.Model):
+    """Referencia PCGE versionada, separada del detalle de cada empresa."""
+
+    codigo_pcge = models.CharField(
+        primary_key=True,
+        max_length=5,
+        validators=[RegexValidator(r"\A[0-9]{1,5}\Z")],
+    )
+    descripcion = models.CharField(max_length=150)
+    padre = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT)
+
+    class Meta:
+        db_table = "F1M_PCGE"
+        ordering = ["codigo_pcge"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(codigo_pcge__regex=r"\A[0-9]{1,5}\Z"),
+                name="pcge_codigo_numerico",
+            ),
+        ]
+
+
+class CuentaContable(models.Model):
+    """Cuenta empresarial agrupadora o imputable de un plan contable."""
+
+    id_cuenta = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    plan = models.ForeignKey(
+        PlanContable, on_delete=models.PROTECT, db_column="id_plan"
+    )
+    codigo_cuenta = models.CharField(
+        max_length=24, validators=[RegexValidator(r"\A[0-9]{1,24}\Z")]
+    )
+    nombre_cuenta = models.CharField(max_length=150)
+    nodo_pcge = models.ForeignKey(
+        NodoPcge, on_delete=models.PROTECT, db_column="codigo_pcge"
+    )
+    padre = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT)
+    naturaleza = models.CharField(
+        max_length=1, choices=[("D", "Deudora"), ("A", "Acreedora")]
+    )
+    imputable = models.BooleanField(default=True)
+    requiere_centro = models.BooleanField(default=False)
+    presupuestable = models.BooleanField(default=False)
+    fecha_inicio = models.DateField()
+    fecha_fin = models.DateField(null=True, blank=True)
+    estado_registro = models.CharField(max_length=1, default="A")
+
+    class Meta:
+        db_table = "F1M_CUENTA_CONT"
+        ordering = ["codigo_cuenta"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plan", "codigo_cuenta"], name="cuenta_plan_codigo_unico"
+            ),
+            models.CheckConstraint(
+                condition=Q(codigo_cuenta__regex=r"\A[0-9]{1,24}\Z"),
+                name="cuenta_codigo_numerico",
+            ),
+            models.CheckConstraint(
+                condition=Q(estado_registro__in=["A", "I"]), name="cuenta_estado_valido"
+            ),
+            models.CheckConstraint(
+                condition=Q(naturaleza__in=["D", "A"]), name="cuenta_naturaleza_valida"
+            ),
+            models.CheckConstraint(
+                condition=Q(fecha_fin__isnull=True)
+                | Q(fecha_fin__gte=F("fecha_inicio")),
+                name="cuenta_vigencia_valida",
+            ),
+            models.CheckConstraint(
+                condition=Q(imputable=True)
+                | Q(requiere_centro=False, presupuestable=False),
+                name="cuenta_agrupadora_sin_imputacion",
+            ),
+        ]
+
+
 class HabilitacionCuentaCentro(models.Model):
     id_habilitacion = models.UUIDField(
         primary_key=True, default=uuid.uuid4, editable=False
@@ -103,18 +181,19 @@ class HabilitacionCuentaCentro(models.Model):
         on_delete=models.PROTECT,
         related_name="habilitaciones_centro",
         db_column="id_plan",
-        db_constraint=False,
     )
-    id_cuenta = models.UUIDField()
+    cuenta = models.ForeignKey(
+        CuentaContable, on_delete=models.PROTECT, db_column="id_cuenta"
+    )
     codigo_centro = models.CharField(max_length=24)
     estado_registro = models.CharField(max_length=1, default="A")
 
     class Meta:
-        ordering = ["id_cuenta", "codigo_centro"]
-        db_table = '"F1M_CUENTA_CENTRO"'
+        ordering = ["cuenta_id", "codigo_centro"]
+        db_table = "F1M_CUENTA_CENTRO"
         constraints = [
             models.UniqueConstraint(
-                fields=["id_cuenta", "codigo_centro"],
+                fields=["cuenta", "codigo_centro"],
                 name="cuenta_centro_unica",
             ),
             models.CheckConstraint(

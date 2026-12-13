@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.core.validators import DecimalValidator
 
-from .dimensiones import validar_centro_para_operacion
+from .dimensiones import obtener_cuenta_persistida, validar_centro_para_operacion
 
 BASES_PRESUPUESTALES = frozenset({"6211", "6352", "6361"})
 VALIDAR_IMPORTE = DecimalValidator(max_digits=18, decimal_places=2)
@@ -22,6 +22,17 @@ def validar_asignacion_mensual(
     tiene_detalle_empresarial,
 ):
     """Check account, center, month, amount, and essential expense detail."""
+    cuenta = obtener_cuenta_persistida(cuenta)
+    if not cuenta.presupuestable:
+        raise ValidationError(
+            {"id_cuenta": "La cuenta no esta habilitada para presupuesto."}
+        )
+    if codigo_base_pcge != cuenta.nodo_pcge_id or tiene_detalle_empresarial != (
+        len(cuenta.codigo_cuenta) > len(cuenta.nodo_pcge_id)
+    ):
+        raise ValidationError(
+            {"id_cuenta": "PCGE y detalle deben coincidir con la cuenta guardada."}
+        )
     if isinstance(mes, bool) or not isinstance(mes, int) or not 1 <= mes <= 12:
         raise ValidationError({"mes": "El mes debe ser un entero entre 1 y 12."})
 
