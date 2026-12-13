@@ -15,6 +15,7 @@ from .consulta_cuentas import (
     CuentasPlanView,
     PcgeListView,
 )
+from .dimensiones_views import HabilitacionesCuentaCentroView
 from .planes import PlanesView, PlanView
 from .presupuestos import (
     AnularPresupuestoView,
@@ -51,6 +52,11 @@ urlpatterns = [
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/cuentas/<uuid:id_cuenta>/baja/",
         BajaCuentaView.as_view(),
         name="plan-cuenta-baja",
+    ),
+    path(
+        "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/cuentas/<uuid:id_cuenta>/dimensiones/",
+        HabilitacionesCuentaCentroView.as_view(),
+        name="cuenta-dimensiones",
     ),
     path(
         "empresas/<str:codigo_empresa>/planes/<uuid:id_plan>/presupuestos/",

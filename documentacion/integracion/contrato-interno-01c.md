@@ -19,7 +19,7 @@ Se reutilizan la cookie de sesion del portal y la validacion de empresa autoriza
 
 Las consultas publicadas de planes, cuentas, centros y presupuestos mantienen el contexto de empresa/plan. Las cuentas y los presupuestos historicos permanecen consultables; una cuenta o centro inactivo no habilita nuevas operaciones. El detalle distingue UUID, codigo empresarial, base PCGE y dimension.
 
-La consulta HTTP de habilitaciones con fecha de operacion corresponde a #35; la conformidad del consumidor II se registra en #26. La consulta de movimientos/ejecucion que debe ofrecer II y sus errores se concretan en #58. La existencia de OpenAPI en I no demuestra que II o III lo esten consumiendo.
+La consulta local de dimensiones por fecha de operacion esta implementada en `GET /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/dimensiones/`; `POST` en la misma ruta habilita un centro enviando `codigo_centro` y `fecha_operacion`. La respuesta incluye los atributos de la cuenta y los centros habilitados y activos para esa fecha. La conformidad del consumidor II se registra en #26 y sigue pendiente. La consulta de movimientos/ejecucion que debe ofrecer II y sus errores se concretan en #58. La existencia de OpenAPI en I no demuestra que II o III lo esten consumiendo.
 
 Para cambios concurrentes se fija el punto de corte ya aprobado: II valida cuentas/centros antes de su transaccion local y conserva las referencias utilizadas. Una baja posterior no invalida una contabilizacion basada en esa validacion. Si la consulta obligatoria falla, no se contabiliza; al reintentar se valida de nuevo. No se presupone una transaccion distribuida. La implementacion y comprobacion de este comportamiento en II siguen pendientes.
 

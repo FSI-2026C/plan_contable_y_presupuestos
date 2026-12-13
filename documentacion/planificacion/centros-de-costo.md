@@ -42,7 +42,7 @@ Asignación aprobada; consultar el seguimiento de su ejecución en GitHub Projec
 **Subtareas:**
 
 - [x] HU06.1 Implementar la relación cuenta–centro y sus restricciones de pertenencia, vigencia y unicidad.
-- [ ] HU06.2 Implementar la interfaz de habilitación y el endpoint acordado de consulta de dimensiones para el módulo II, incluida la fecha de operación, utilizando las reglas de HU06.1.
+- [x] HU06.2 Implementar la interfaz local de habilitación y la consulta HTTP de dimensiones por fecha de operación (`GET/POST .../cuentas/{id_cuenta}/dimensiones/`) utilizando las reglas de HU06.1. La adopción por II permanece pendiente en #26.
 - [x] HU06.3 Probar asociaciones duplicadas, centros de otra empresa, referencias inactivas y exigencia de centro para gastos presupuestables.
 
 ### HU06.3 · Validación de cuenta y centro de costo

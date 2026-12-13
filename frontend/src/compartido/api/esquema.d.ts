@@ -266,6 +266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/dimensiones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Devuelve las dimensiones habilitadas y activas para la cuenta en la fecha de operación indicada. Contrato local de 01C; su adopción por otros módulos es independiente. */
+        get: operations["consultar_dimensiones_cuenta"];
+        put?: never;
+        post: operations["habilitar_centro_cuenta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/": {
         parameters: {
             query?: never;
@@ -557,6 +574,22 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        DimensionesCuenta: {
+            /** Format: uuid */
+            cuenta_id: string;
+            codigo_cuenta: string;
+            nombre: string;
+            estado: string;
+            imputable: boolean;
+            requiere_centro: boolean;
+            /** Format: date */
+            fecha_inicio: string;
+            /** Format: date */
+            fecha_fin: string | null;
+            /** Format: date */
+            fecha_operacion: string;
+            centros_habilitados: string[];
+        };
         Empresa: {
             codigo_empresa: string;
             razon_social: string;
@@ -604,6 +637,11 @@ export interface components {
         GuardarAsignacionRequest: {
             /** Format: decimal */
             importe: string;
+        };
+        HabilitarCentroRequest: {
+            codigo_centro: string;
+            /** Format: date */
+            fecha_operacion: string;
         };
         MotivoAnulacionRequest: {
             motivo: string;
@@ -2294,6 +2332,149 @@ export interface operations {
                 };
             };
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_dimensiones_cuenta: {
+        parameters: {
+            query: {
+                fecha_operacion: string;
+            };
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_cuenta: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionesCuenta"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    habilitar_centro_cuenta: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_cuenta: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabilitarCentroRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HabilitarCentroRequest"];
+                "multipart/form-data": components["schemas"]["HabilitarCentroRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DimensionesCuenta"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
