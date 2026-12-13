@@ -295,6 +295,47 @@ class AsignacionServicioTests(TestCase):
                 self.assertEqual(error.exception.codigo, "PRESUPUESTO_NO_EDITABLE")
         self.assertEqual(EventoAuditoria.objects.count(), 0)
 
+    def test_nueva_version_no_copia_techos_ni_asignaciones_y_conserva_anulada(self):
+        asignacion, creada = self.guardar("25.50", mes=3)
+        self.assertTrue(creada)
+
+        Presupuesto.objects.filter(pk=self.presupuesto.pk).update(
+            estado_presupuesto="APR"
+        )
+        Presupuesto.objects.filter(pk=self.presupuesto.pk).update(
+            estado_presupuesto="ANU"
+        )
+        nueva_version = Presupuesto.objects.create(
+            plan=self.plan,
+            codigo_presupuesto="PRE-2026-V2",
+            anio=self.presupuesto.anio,
+            version=2,
+            codigo_moneda=self.presupuesto.codigo_moneda,
+            estado_presupuesto="BOR",
+        )
+
+        self.presupuesto.refresh_from_db()
+        self.assertEqual(self.presupuesto.estado_presupuesto, "ANU")
+        self.assertEqual(
+            TechoPresupuesto.objects.filter(presupuesto=self.presupuesto).count(), 1
+        )
+        self.assertEqual(
+            list(
+                AsignacionMensual.objects.filter(
+                    techo__presupuesto=self.presupuesto
+                ).values_list("pk", "importe")
+            ),
+            [(asignacion.pk, Decimal("25.50"))],
+        )
+        self.assertEqual(nueva_version.estado_presupuesto, "BOR")
+        self.assertEqual(
+            TechoPresupuesto.objects.filter(presupuesto=nueva_version).count(), 0
+        )
+        self.assertEqual(
+            AsignacionMensual.objects.filter(techo__presupuesto=nueva_version).count(),
+            0,
+        )
+
     def test_cuenta_habilitacion_y_vigencia_se_leen_de_la_base(self):
         HabilitacionCuentaCentro.objects.filter(cuenta=self.cuentas[0]).update(
             estado_registro="I"
@@ -640,6 +681,51 @@ class AsignacionApiTests(TestCase):
         self.assertEqual(anulada.json()["estado_presupuesto"], "ANU")
         evento = EventoAuditoria.objects.get(entidad="PRESUPUESTO", accion="ANULAR")
         self.assertEqual(evento.motivo, "Corrección anual")
+
+    def test_api_crea_nuevo_borrador_tras_anular_y_conserva_el_historial(self):
+        asignacion = self.enviar("put", self.mensual, {"importe": "25.00"})
+        self.assertEqual(asignacion.status_code, 201)
+
+        aprobar = reverse("presupuesto-aprobar", args=self.argumentos)
+        aprobada = self.enviar("post", aprobar, {})
+        self.assertEqual(aprobada.status_code, 200)
+        self.assertEqual(aprobada.json()["estado_presupuesto"], "APR")
+
+        anular = reverse("presupuesto-anular", args=self.argumentos)
+        anulada = self.enviar("post", anular, {"motivo": "Corrección de planificación"})
+        self.assertEqual(anulada.status_code, 200)
+        self.assertEqual(anulada.json()["estado_presupuesto"], "ANU")
+
+        crear = reverse("plan-presupuestos", args=["EMP-01", self.plan.pk])
+        respuesta = self.enviar(
+            "post",
+            crear,
+            {
+                "codigo_presupuesto": "PRE-2026-CORREGIDO",
+                "nombre_presupuesto": "Presupuesto corregido",
+                "anio": 2026,
+                "version": 2,
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 201)
+        nuevo = Presupuesto.objects.get(pk=respuesta.json()["id_presupuesto"])
+        self.presupuesto.refresh_from_db()
+        self.assertEqual((nuevo.estado_presupuesto, nuevo.version), ("BOR", 2))
+        self.assertEqual(self.presupuesto.estado_presupuesto, "ANU")
+        anterior = AsignacionMensual.objects.get(techo__presupuesto=self.presupuesto)
+        self.assertEqual(str(anterior.pk), asignacion.json()["id_asignacion"])
+        self.assertEqual(anterior.importe, Decimal("25.00"))
+        evento = EventoAuditoria.objects.get(
+            entidad="PRESUPUESTO",
+            identificador_registro=self.presupuesto.pk,
+            accion="ANULAR",
+        )
+        self.assertEqual(evento.motivo, "Corrección de planificación")
+        self.assertFalse(TechoPresupuesto.objects.filter(presupuesto=nuevo).exists())
+        self.assertFalse(
+            AsignacionMensual.objects.filter(techo__presupuesto=nuevo).exists()
+        )
 
     def test_transiciones_exigen_empresa_autorizada_y_csrf(self):
         aprobar = reverse("presupuesto-aprobar", args=self.argumentos)
