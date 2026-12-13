@@ -283,6 +283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/ejecucion-mensual/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Consulta informativa mensual que compara el monto presupuestado del presupuesto aprobado (APR) con la ejecución contabilizada en f2.f2t_asiento_cab / f2.f2t_asiento_det y devuelve la diferencia exacta con dos decimales en PEN. */
+        get: operations["consultar_ejecucion_mensual"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/": {
         parameters: {
             query?: never;
@@ -589,6 +606,37 @@ export interface components {
             /** Format: date */
             fecha_operacion: string;
             centros_habilitados: string[];
+        };
+        EjecucionMensual: {
+            codigo_empresa: string;
+            /** Format: uuid */
+            id_plan: string;
+            codigo_plan: string;
+            /** Format: uuid */
+            id_presupuesto: string;
+            codigo_presupuesto: string;
+            anio: number;
+            mes: number;
+            codigo_moneda: string;
+            simbolo_moneda: string;
+            /** Format: uuid */
+            id_cuenta: string;
+            codigo_cuenta: string;
+            nombre_cuenta: string;
+            naturaleza: string;
+            codigo_centro: string;
+            nombre_centro: string;
+            tiene_asignacion: boolean;
+            /** Format: decimal */
+            presupuestado: string;
+            /** Format: decimal */
+            ejecutado: string;
+            /** Format: decimal */
+            diferencia: string;
+            cantidad_movimientos: number;
+            origen_ejecucion: string;
+            fuente_ejecucion: string;
+            informativa: boolean;
         };
         Empresa: {
             codigo_empresa: string;
@@ -2448,6 +2496,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DimensionesCuenta"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    consultar_ejecucion_mensual: {
+        parameters: {
+            query: {
+                anio: number;
+                codigo_centro: string;
+                id_cuenta: string;
+                mes: number;
+            };
+            header?: {
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EjecucionMensual"];
                 };
             };
             400: {

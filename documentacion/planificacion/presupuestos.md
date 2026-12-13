@@ -76,7 +76,7 @@ La función `validar_asignacion_mensual` implementa estas reglas de entrada y la
 
 - [x] HU09.1 Implementar BOR → APR y anulación a ANU con motivo; validar al menos un techo y una asignación válidos y como máximo un APR por empresa/plan/año.
 - [ ] HU09.2 Implementar confirmaciones y representación del estado; proteger todas las rutas de escritura de un aprobado o anulado.
-- [ ] HU09.3 Permitir crear un nuevo BOR tras anular el aprobado, conservando su versión anterior y sin copia automática.
+- [x] HU09.3 Permitir crear un nuevo BOR tras anular el aprobado, conservando su versión anterior y sin copia automática.
 - [ ] HU09.4 Probar aprobaciones simultáneas, intentos de edición por API, permisos y trazabilidad de las transiciones.
 
 ### HU09.1 · Transiciones y rechazos implementados
@@ -95,6 +95,10 @@ Los endpoints de aprobación y anulación aplican las reglas de dominio sobre la
 La API expone `POST .../presupuestos/{id_presupuesto}/aprobar/` sin campos editables y `POST .../presupuestos/{id_presupuesto}/anular/` con motivo obligatorio. Un BOR vacío se conserva en BOR cuando no cumple las condiciones de aprobación; solo APR puede pasar a ANU.
 
 **Aceptación:** un aprobado queda protegido; un usuario sin acceso activo a la empresa no aprueba ni anula; dos aprobaciones concurrentes no producen dos presupuestos APR para el mismo ámbito. La corrección conserva el presupuesto anterior y su motivo de anulación.
+
+### HU09.3 · Nueva versión tras anulación
+
+La API permite crear la versión siguiente en BOR después de anular el aprobado. La prueba de recorrido cubre asignación, aprobación, anulación con motivo y creación del nuevo BOR; verifica que auditoría conserva el motivo, que la versión ANU retiene sus asignaciones y que la versión nueva no copia techos ni asignaciones. `make pruebas` pasó: 142 pruebas de backend y 72 de frontend.
 
 
 ## Entrega de HU08.1
