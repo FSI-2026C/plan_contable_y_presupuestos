@@ -1737,6 +1737,102 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorPortal'
           description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/ejecucion-mensual/:
+    get:
+      operationId: consultar_ejecucion_mensual
+      description: Consulta informativa mensual que compara el monto presupuestado
+        del presupuesto aprobado (APR) con la ejecución contabilizada en f2.f2t_asiento_cab
+        / f2.f2t_asiento_det y devuelve la diferencia exacta con dos decimales en
+        PEN.
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: query
+        name: anio
+        schema:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        required: true
+      - in: query
+        name: codigo_centro
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 24
+        required: true
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: mes
+        schema:
+          type: integer
+          maximum: 12
+          minimum: 1
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EjecucionMensual'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/:
     get:
       operationId: listar_presupuestos_plan
@@ -3148,6 +3244,90 @@ components:
       - imputable
       - nombre
       - requiere_centro
+    EjecucionMensual:
+      type: object
+      properties:
+        codigo_empresa:
+          type: string
+        id_plan:
+          type: string
+          format: uuid
+        codigo_plan:
+          type: string
+        id_presupuesto:
+          type: string
+          format: uuid
+        codigo_presupuesto:
+          type: string
+        anio:
+          type: integer
+        mes:
+          type: integer
+        codigo_moneda:
+          type: string
+        simbolo_moneda:
+          type: string
+        id_cuenta:
+          type: string
+          format: uuid
+        codigo_cuenta:
+          type: string
+        nombre_cuenta:
+          type: string
+        naturaleza:
+          type: string
+          pattern: ^[DA]$
+        codigo_centro:
+          type: string
+        nombre_centro:
+          type: string
+        tiene_asignacion:
+          type: boolean
+        presupuestado:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        ejecutado:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        diferencia:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        cantidad_movimientos:
+          type: integer
+          minimum: 0
+        origen_ejecucion:
+          type: string
+        fuente_ejecucion:
+          type: string
+        informativa:
+          type: boolean
+      required:
+      - anio
+      - cantidad_movimientos
+      - codigo_centro
+      - codigo_cuenta
+      - codigo_empresa
+      - codigo_moneda
+      - codigo_plan
+      - codigo_presupuesto
+      - diferencia
+      - ejecutado
+      - fuente_ejecucion
+      - id_cuenta
+      - id_plan
+      - id_presupuesto
+      - informativa
+      - mes
+      - naturaleza
+      - nombre_centro
+      - nombre_cuenta
+      - origen_ejecucion
+      - presupuestado
+      - simbolo_moneda
+      - tiene_asignacion
     Empresa:
       type: object
       properties:
