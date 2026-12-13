@@ -35,7 +35,59 @@ export interface EdicionMensualPresupuestoProps {
   onSesionExpirada?: () => void;
 }
 
-export function EdicionMensualPresupuesto({
+type ConsultaAsignaciones = {
+  clave: string;
+  estado: 'cargando' | 'lista' | 'error';
+  datos: AsignacionSalida[];
+};
+
+async function cargarCuentasPresupuestables(
+  codigoEmpresa: string,
+  idPlan: string,
+  signal: AbortSignal,
+) {
+  const cuentas = new Map<string, CuentaConsulta>();
+  let pagina = 1;
+  let totalPaginas = 1;
+
+  do {
+    const resultado = await listarCuentasPlan(
+      codigoEmpresa,
+      idPlan,
+      { estado_registro: 'A', imputable: true, pagina, tamano_pagina: 100 },
+      signal,
+    );
+
+    if (signal.aborted) {
+      return { exito: false as const, mensaje: 'Consulta cancelada.' };
+    }
+
+    if (!resultado.exito) {
+      return resultado;
+    }
+
+    for (const cuenta of resultado.pagina.resultados) {
+      if (cuenta.presupuestable) {
+        cuentas.set(cuenta.id_cuenta, cuenta);
+      }
+    }
+
+    totalPaginas = resultado.pagina.total_paginas;
+    pagina += 1;
+  } while (pagina <= totalPaginas);
+
+  return { exito: true as const, cuentas: [...cuentas.values()] };
+}
+
+export function EdicionMensualPresupuesto(
+  props: EdicionMensualPresupuestoProps,
+) {
+  const claveContexto = `${props.codigoEmpresa}:${props.idPlan}:${props.presupuesto.id_presupuesto}`;
+
+  return <EdicionMensualContenido key={claveContexto} {...props} />;
+}
+
+function EdicionMensualContenido({
   codigoEmpresa,
   idPlan,
   presupuesto,
@@ -45,7 +97,12 @@ export function EdicionMensualPresupuesto({
   const [centros, setCentros] = useState<CentroCosto[]>([]);
   const [cuentas, setCuentas] = useState<CuentaConsulta[]>([]);
   const [techoSeleccionadoId, setTechoSeleccionadoId] = useState<string>('');
-  const [asignaciones, setAsignaciones] = useState<AsignacionSalida[]>([]);
+  const [consultaAsignaciones, setConsultaAsignaciones] =
+    useState<ConsultaAsignaciones>({
+      clave: '',
+      estado: 'cargando',
+      datos: [],
+    });
   const [cuentaSeleccionadaId, setCuentaSeleccionadaId] = useState<string>('');
   const [borradoresMes, setBorradoresMes] = useState<Record<string, string>>(
     {},
@@ -62,6 +119,12 @@ export function EdicionMensualPresupuesto({
   const [error, setError] = useState<string | null>(null);
 
   const esBorrador = (presupuesto.estado_presupuesto ?? 'BOR') === 'BOR';
+  const claveAsignaciones = `${techoSeleccionadoId}:${recarga}`;
+  const asignacionesListas =
+    !!techoSeleccionadoId &&
+    consultaAsignaciones.clave === claveAsignaciones &&
+    consultaAsignaciones.estado === 'lista';
+  const asignaciones = asignacionesListas ? consultaAsignaciones.datos : [];
 
   useEffect(() => {
     const controlador = new AbortController();
@@ -79,15 +142,9 @@ export function EdicionMensualPresupuesto({
             controlador.signal,
           ),
           listarCentrosCosto(codigoEmpresa, controlador.signal),
-          listarCuentasPlan(
+          cargarCuentasPresupuestables(
             codigoEmpresa,
             idPlan,
-            {
-              estado_registro: 'A',
-              imputable: true,
-              pagina: 1,
-              tamano_pagina: 100,
-            },
             controlador.signal,
           ),
         ]);
@@ -104,40 +161,57 @@ export function EdicionMensualPresupuesto({
           }
 
           setError(resTechos.mensaje);
-        } else {
-          setTechos(resTechos.techos);
-          setTechoSeleccionadoId((actual) => {
-            if (actual && resTechos.techos.some((t) => t.id_techo === actual)) {
-              return actual;
-            }
+          setTechos([]);
 
-            return resTechos.techos[0]?.id_techo ?? '';
-          });
+          return;
         }
 
-        if (resCentros.exito) {
-          const activos = resCentros.datos.filter(
-            (c) => c.estado_registro === 'A',
-          );
+        if (!resCentros.exito) {
+          setError(resCentros.mensaje);
+          setTechos([]);
 
-          setCentros(activos);
-          setNuevoCentro((actual) => actual || activos[0]?.codigo_centro || '');
+          return;
         }
 
-        if (resCuentas.exito) {
-          const presupuestables = resCuentas.pagina.resultados.filter(
-            (c) => c.presupuestable,
-          );
+        if (!resCuentas.exito) {
+          if (resCuentas.sesionExpirada && onSesionExpirada) {
+            onSesionExpirada();
 
-          setCuentas(presupuestables);
-          setCuentaSeleccionadaId(
-            (actual) => actual || presupuestables[0]?.id_cuenta || '',
-          );
+            return;
+          }
+
+          setError(resCuentas.mensaje);
+          setTechos([]);
+
+          return;
         }
+
+        setTechos(resTechos.techos);
+        setTechoSeleccionadoId((actual) =>
+          resTechos.techos.some((t) => t.id_techo === actual)
+            ? actual
+            : (resTechos.techos[0]?.id_techo ?? ''),
+        );
+        const activos = resCentros.datos.filter(
+          (c) => c.estado_registro === 'A',
+        );
+        setCentros(activos);
+        setNuevoCentro((actual) =>
+          activos.some((c) => c.codigo_centro === actual)
+            ? actual
+            : (activos[0]?.codigo_centro ?? ''),
+        );
+        setCuentas(resCuentas.cuentas);
+        setCuentaSeleccionadaId((actual) =>
+          resCuentas.cuentas.some((c) => c.id_cuenta === actual)
+            ? actual
+            : (resCuentas.cuentas[0]?.id_cuenta ?? ''),
+        );
       } catch (err) {
         if (!controlador.signal.aborted) {
           console.error('Error al cargar techos y catálogos:', err);
           setError('Error de conexión al cargar techos del presupuesto.');
+          setTechos([]);
         }
       } finally {
         if (!controlador.signal.aborted) {
@@ -173,6 +247,12 @@ export function EdicionMensualPresupuesto({
     const controlador = new AbortController();
 
     async function cargarAsignaciones() {
+      setConsultaAsignaciones({
+        clave: claveAsignaciones,
+        estado: 'cargando',
+        datos: [],
+      });
+
       try {
         const res = await listarAsignacionesTecho(
           codigoEmpresa,
@@ -187,7 +267,11 @@ export function EdicionMensualPresupuesto({
         }
 
         if (res.exito) {
-          setAsignaciones(res.asignaciones);
+          setConsultaAsignaciones({
+            clave: claveAsignaciones,
+            estado: 'lista',
+            datos: res.asignaciones,
+          });
         } else {
           if (res.sesionExpirada && onSesionExpirada) {
             onSesionExpirada();
@@ -196,10 +280,21 @@ export function EdicionMensualPresupuesto({
           }
 
           setError(res.mensaje);
+          setConsultaAsignaciones({
+            clave: claveAsignaciones,
+            estado: 'error',
+            datos: [],
+          });
         }
       } catch (err) {
         if (!controlador.signal.aborted) {
           console.error('Error al cargar asignaciones:', err);
+          setError('No se pudieron cargar las asignaciones del centro.');
+          setConsultaAsignaciones({
+            clave: claveAsignaciones,
+            estado: 'error',
+            datos: [],
+          });
         }
       }
     }
@@ -212,12 +307,18 @@ export function EdicionMensualPresupuesto({
     idPlan,
     presupuesto.id_presupuesto,
     techoSeleccionadoId,
+    claveAsignaciones,
     recarga,
     onSesionExpirada,
   ]);
 
   const manejarCrearTecho = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (!esBorrador || cargando || enviando) {
+      return;
+    }
+
     setEnviando(true);
     setError(null);
     setMensaje(null);
@@ -257,7 +358,7 @@ export function EdicionMensualPresupuesto({
   const manejarEditarTecho = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!techoActivo) {
+    if (!techoActivo || !esBorrador || cargando || enviando) {
       return;
     }
 
@@ -295,6 +396,10 @@ export function EdicionMensualPresupuesto({
   };
 
   const obtenerImporteMes = (mesNumero: number): string => {
+    if (!asignacionesListas) {
+      return '';
+    }
+
     const clave = `${techoSeleccionadoId}-${cuentaSeleccionadaId}-${mesNumero}`;
 
     if (clave in borradoresMes) {
@@ -309,7 +414,14 @@ export function EdicionMensualPresupuesto({
   };
 
   const manejarGuardarMes = async (mesNumero: MesPresupuesto) => {
-    if (!techoActivo || !cuentaSeleccionadaId) {
+    if (
+      !techoActivo ||
+      !cuentaSeleccionadaId ||
+      !esBorrador ||
+      cargando ||
+      enviando ||
+      !asignacionesListas
+    ) {
       return;
     }
 
@@ -411,7 +523,7 @@ export function EdicionMensualPresupuesto({
             <select
               id="nuevo-techo-centro"
               required
-              disabled={enviando}
+              disabled={enviando || cargando}
               value={nuevoCentro}
               onChange={(e) => setNuevoCentro(e.target.value)}
               className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
@@ -448,7 +560,7 @@ export function EdicionMensualPresupuesto({
           </div>
           <button
             type="submit"
-            disabled={enviando || !nuevoCentro}
+            disabled={enviando || cargando || !nuevoCentro}
             className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white hover:bg-[#650910] disabled:opacity-50"
           >
             Agregar techo
@@ -586,6 +698,21 @@ export function EdicionMensualPresupuesto({
               </div>
 
               <div className="max-w-md">
+                {!asignacionesListas &&
+                  (consultaAsignaciones.clave === claveAsignaciones &&
+                  consultaAsignaciones.estado === 'error' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setRecarga((actual) => actual + 1);
+                      }}
+                    >
+                      Reintentar asignaciones
+                    </button>
+                  ) : (
+                    <p aria-live="polite">Cargando asignaciones del centro…</p>
+                  ))}
                 <label
                   htmlFor="cuenta-asignacion-mensual"
                   className="block text-xs font-medium text-slate-700"
@@ -630,7 +757,9 @@ export function EdicionMensualPresupuesto({
                           id={`mes-${mes.numero}`}
                           type="text"
                           inputMode="decimal"
-                          disabled={!esBorrador || enviando}
+                          disabled={
+                            !esBorrador || enviando || !asignacionesListas
+                          }
                           value={obtenerImporteMes(mes.numero)}
                           onChange={(e) => {
                             const clave = `${techoSeleccionadoId}-${cuentaSeleccionadaId}-${mes.numero}`;
@@ -645,7 +774,7 @@ export function EdicionMensualPresupuesto({
                         {esBorrador && (
                           <button
                             type="button"
-                            disabled={enviando}
+                            disabled={enviando || !asignacionesListas}
                             onClick={() => void manejarGuardarMes(mes.numero)}
                             className="rounded-md bg-[#7d0b14] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#650910] disabled:opacity-50"
                           >
