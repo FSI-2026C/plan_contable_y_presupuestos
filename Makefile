@@ -1,10 +1,10 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := ayuda
 
-.PHONY: ayuda instalar hooks db backend frontend migrar formato formato-check lint tipos pruebas build contrato contrato-check check docker-up docker-down docker-migrar
+.PHONY: ayuda instalar hooks db backend frontend migrar cargar-demo formato formato-check lint tipos pruebas build contrato contrato-check check docker-up docker-down docker-migrar
 
 ayuda:
-	@echo "instalar hooks db migrar backend frontend formato formato-check lint tipos pruebas build contrato contrato-check check docker-up docker-migrar docker-down"
+	@echo "instalar hooks db migrar cargar-demo backend frontend formato formato-check lint tipos pruebas build contrato contrato-check check docker-up docker-migrar docker-down"
 
 instalar:
 	cd backend && uv sync
@@ -25,6 +25,9 @@ frontend:
 
 migrar:
 	cd backend && uv run python manage.py migrate
+
+cargar-demo:
+	cd backend && uv run python manage.py cargar_datos_demo
 
 formato:
 	cd backend && uv run ruff check --fix . && uv run ruff format .

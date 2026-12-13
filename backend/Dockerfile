@@ -6,7 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_CACHE_DIR=/tmp/uv-cache
 WORKDIR /app
 COPY --from=uv /uv /usr/local/bin/uv
-COPY . .
+COPY backend/ .
+COPY documentacion/datos/catalogo_inicial_pcge.csv ./datos/catalogo_inicial_pcge.csv
 RUN if [ -f uv.lock ]; then uv sync --locked --no-dev --no-install-project; \
     else uv sync --no-dev --no-install-project; fi
 RUN DJANGO_SECRET_KEY=build-only-collectstatic-key .venv/bin/python manage.py collectstatic --noinput \

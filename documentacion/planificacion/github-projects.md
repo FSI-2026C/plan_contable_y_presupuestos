@@ -78,3 +78,9 @@ Los workflows incorporados pueden añadir elementos al Project y actualizar esta
 Al seleccionar trabajo, revisar criterios, tamaño, dependencias y disponibilidad de cada persona. Durante el avance, enlazar PR y registrar bloqueos concretos. Al terminar cada periodo o entregable, demostrar el resultado, revisar criterios, actualizar el estado y preparar las siguientes tarjetas.
 
 El avance del producto se demuestra con historias aceptadas y la integración funcional. El avance individual se demuestra con subtareas, commits, PR y pruebas propios, según la [guía de evidencias](../evidencias.md). Los [encargados](reparto.md) están aprobados para su publicación. Las fechas tentativas se ajustarán cuando se confirme el calendario. La publicación no acredita la ejecución de las tareas.
+
+## Contrato y ramas del portal y centros
+
+Tania (`tniia`) coordina y publica en OpenAPI el contrato de HU01.1 y HU05.1. Max (`mramirezcc`) implementa HU01.2 y HU05.2; puede preparar pantallas, pero conserva sus PR en Draft hasta integrar y verificar las API de Tania. Un Draft no se marca como resultado aceptado.
+
+Todas las ramas de trabajo abren PR hacia `develop`. La publicación se realiza mediante PR de `develop` hacia `main`, con las verificaciones del incremento integrado. No se envían ramas de trabajo directamente a `main`.

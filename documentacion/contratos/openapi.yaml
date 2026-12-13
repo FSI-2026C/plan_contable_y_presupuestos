@@ -4,6 +4,2284 @@ info:
   version: 0.1.0
   description: API del módulo I, grupo 01C. Base técnica inicial.
 paths:
+  /api/comun/v1/acceso/:
+    get:
+      operationId: validar_acceso_portal
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: query
+        name: codigo_empresa
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acceso'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/comun/v1/asignaciones/:
+    get:
+      operationId: comun_v1_asignaciones_list
+      parameters:
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AsignacionAdministrativa'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: comun_v1_asignaciones_create
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AsignacionAdministrativaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AsignacionAdministrativaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AsignacionAdministrativaRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsignacionAdministrativa'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/comun/v1/asignaciones/{codigo_usuario}/{codigo_empresa}/:
+    patch:
+      operationId: comun_v1_asignaciones_partial_update
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: codigo_usuario
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionAsignacionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionAsignacionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionAsignacionRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsignacionAdministrativa'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/comun/v1/csrf/:
+    get:
+      operationId: preparar_csrf_portal
+      description: Prepara la cookie CSRF del navegador para el portal común.
+      tags:
+      - portal_comun
+      responses:
+        '204':
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: Cookie csrftoken para las operaciones del portal.
+          description: No response body
+  /api/comun/v1/empresas/:
+    get:
+      operationId: comun_v1_empresas_list
+      parameters:
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmpresaAdministrativa'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: comun_v1_empresas_create
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmpresaAdministrativaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmpresaAdministrativaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmpresaAdministrativaRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmpresaAdministrativa'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/comun/v1/empresas/{codigo_empresa}/:
+    patch:
+      operationId: comun_v1_empresas_partial_update
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionEmpresaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionEmpresaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionEmpresaRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmpresaAdministrativa'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/comun/v1/sesion/:
+    get:
+      operationId: consultar_sesion_portal
+      parameters:
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sesion'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: iniciar_sesion_portal
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredencialesRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CredencialesRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CredencialesRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    delete:
+      operationId: cerrar_sesion_portal
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      responses:
+        '204':
+          description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/comun/v1/usuarios/:
+    get:
+      operationId: comun_v1_usuarios_list
+      parameters:
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsuarioAdministrativo'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: comun_v1_usuarios_create
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioAdministrativoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UsuarioAdministrativoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UsuarioAdministrativoRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioAdministrativo'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/comun/v1/usuarios/{codigo_usuario}/:
+    patch:
+      operationId: comun_v1_usuarios_partial_update
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: codigo_usuario
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - portal_comun
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionUsuarioRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionUsuarioRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEdicionUsuarioRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioAdministrativo'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/centros-costo/:
+    get:
+      operationId: listar_centros_costo_empresa
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CentroCostoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: crear_centro_costo_empresa
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CentroCostoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CentroCostoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CentroCostoRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CentroCostoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/centros-costo/{codigo_centro}/:
+    get:
+      operationId: consultar_centro_costo_empresa
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_centro
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CentroCostoSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    patch:
+      operationId: actualizar_centro_costo_empresa
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_centro
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCentroCostoPatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCentroCostoPatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCentroCostoPatchRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CentroCostoSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/:
+    get:
+      operationId: listar_planes_empresa
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlanContable'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/:
+    get:
+      operationId: consultar_plan_empresa
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanContable'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/:
+    get:
+      operationId: listar_cuentas_plan
+      description: Lista cuentas activas e inactivas del plan autorizado, incluidas
+        las historicas. Buscar coincide parcialmente con codigo o nombre, sin distinguir
+        mayusculas. Orden por codigo textual; pagina inicial 1, tamano 25, maximo
+        100. Un listado vacio tiene total 0 y una pagina vacia. Una pagina inexistente
+        responde 400.
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: query
+        name: buscar
+        schema:
+          type: string
+          maxLength: 150
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: estado_registro
+        schema:
+          enum:
+          - A
+          - I
+          type: string
+          minLength: 1
+        description: |-
+          * `A` - A
+          * `I` - I
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: imputable
+        schema:
+          type: boolean
+      - in: query
+        name: pagina
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: tamano_pagina
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaCuentas'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: crear_cuenta_plan
+      description: Crea una cuenta contable activa en el plan autorizado usando los
+        servicios de dominio de HU02.1. ADM y USR autorizados pueden crear; requiere
+        cabecera CSRF.
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCuentaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearCuentaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearCuentaRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaConsulta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/:
+    get:
+      operationId: consultar_cuenta_plan
+      description: Consulta por UUID en el plan autorizado. Conserva acceso de lectura
+        a cuentas y planes inactivos para su historial; esta lectura no autoriza nuevas
+        imputaciones.
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaConsulta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    patch:
+      operationId: modificar_cuenta_plan
+      description: Modifica nombre, padre o vigencia de una cuenta activa de 01C.
+        Mantiene el código, la referencia PCGE y el estado. La baja conserva su flujo
+        independiente.
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarCuentaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarCuentaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarCuentaRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaConsulta'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/:
+    get:
+      operationId: listar_presupuestos_plan
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: query
+        name: anio
+        schema:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: estado_presupuesto
+        schema:
+          enum:
+          - BOR
+          - APR
+          - ANU
+          type: string
+          minLength: 1
+        description: |-
+          * `BOR` - BOR
+          * `APR` - APR
+          * `ANU` - ANU
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Presupuesto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: crear_presupuesto_plan
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearPresupuestoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearPresupuestoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearPresupuestoRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presupuesto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/:
+    get:
+      operationId: consultar_presupuesto_plan
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Presupuesto'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/:
+    get:
+      operationId: listar_techos_presupuesto
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TechoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    post:
+      operationId: crear_techo_presupuesto
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearTechoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CrearTechoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CrearTechoRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/:
+    get:
+      operationId: consultar_techo_presupuesto
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_techo
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+    patch:
+      operationId: editar_techo_presupuesto
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_techo
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarTechoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarTechoRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEditarTechoRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TechoSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/asignaciones/:
+    get:
+      operationId: listar_asignaciones_techo
+      parameters:
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_techo
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AsignacionSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+  ? /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/{id_presupuesto}/techos/{id_techo}/asignaciones/{id_cuenta}/{mes}/
+  : put:
+      operationId: guardar_asignacion_mensual
+      description: Fija un importe absoluto por techo/cuenta/mes. Repetir el mismo
+        PUT conserva una sola asignacion y no suma el importe otra vez. Solo BOR;
+        importes en texto decimal. La vigencia se valida al primer dia del mes del
+        anio presupuestado.
+      parameters:
+      - in: header
+        name: X-CSRFToken
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-Empresa-ID
+        schema:
+          type: string
+      - in: path
+        name: codigo_empresa
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id_cuenta
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_plan
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_presupuesto
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id_techo
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: mes
+        schema:
+          type: integer
+          enum:
+          - 1
+          - 10
+          - 11
+          - 12
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+        required: true
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuardarAsignacionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GuardarAsignacionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GuardarAsignacionRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsignacionSalida'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AsignacionSalida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
   /api/v1/estado/:
     get:
       operationId: consultar_estado
@@ -23,8 +2301,454 @@ paths:
               schema:
                 $ref: '#/components/schemas/Estado'
           description: ''
+  /api/v1/pcge/:
+    get:
+      operationId: listar_catalogo_pcge
+      description: Lista las referencias del catalogo PCGE disponibles.
+      parameters:
+      - in: cookie
+        name: sessionid
+        schema:
+          type: string
+        required: true
+      tags:
+      - estructura_contable
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NodoPcge'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorPortal'
+          description: ''
 components:
   schemas:
+    Acceso:
+      type: object
+      properties:
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+        codigo_empresa:
+          type: string
+      required:
+      - codigo_empresa
+      - usuario
+    AsignacionAdministrativa:
+      type: object
+      properties:
+        codigo_usuario:
+          type: string
+          maxLength: 64
+        codigo_empresa:
+          type: string
+          maxLength: 64
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+      required:
+      - codigo_empresa
+      - codigo_usuario
+    AsignacionAdministrativaRequest:
+      type: object
+      properties:
+        codigo_usuario:
+          type: string
+          minLength: 1
+          maxLength: 64
+        codigo_empresa:
+          type: string
+          minLength: 1
+          maxLength: 64
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+      required:
+      - codigo_empresa
+      - codigo_usuario
+    AsignacionSalida:
+      type: object
+      properties:
+        id_asignacion:
+          type: string
+          format: uuid
+          readOnly: true
+        id_techo:
+          type: string
+          format: uuid
+          readOnly: true
+        id_cuenta:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_cuenta:
+          type: string
+          readOnly: true
+        nombre_cuenta:
+          type: string
+          readOnly: true
+        mes:
+          type: integer
+          readOnly: true
+        importe:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - codigo_cuenta
+      - id_asignacion
+      - id_cuenta
+      - id_techo
+      - importe
+      - mes
+      - nombre_cuenta
+    CentroCostoRequest:
+      type: object
+      properties:
+        codigo_centro:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[^/]+$
+        nombre_centro:
+          type: string
+          minLength: 1
+        codigo_centro_padre:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 24
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+      required:
+      - codigo_centro
+      - nombre_centro
+    CentroCostoSalida:
+      type: object
+      properties:
+        codigo_centro:
+          type: string
+        nombre_centro:
+          type: string
+        codigo_centro_padre:
+          type: string
+          nullable: true
+        estado_registro:
+          $ref: '#/components/schemas/EstadoRegistroEnum'
+      required:
+      - codigo_centro
+      - codigo_centro_padre
+      - estado_registro
+      - nombre_centro
+    CrearCuentaNaturalezaEnum:
+      enum:
+      - D
+      - A
+      type: string
+      description: |-
+        * `D` - D
+        * `A` - A
+    CrearCuentaRequest:
+      type: object
+      properties:
+        codigo_cuenta:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[0-9]{1,24}$
+        nombre_cuenta:
+          type: string
+          minLength: 1
+          maxLength: 150
+        codigo_pcge:
+          type: string
+          minLength: 1
+          maxLength: 5
+          pattern: ^[0-9]{1,5}$
+        naturaleza:
+          $ref: '#/components/schemas/CrearCuentaNaturalezaEnum'
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        id_padre:
+          type: string
+          format: uuid
+          nullable: true
+        imputable:
+          type: boolean
+          default: true
+        requiere_centro:
+          type: boolean
+          default: false
+        presupuestable:
+          type: boolean
+          default: false
+      required:
+      - codigo_cuenta
+      - codigo_pcge
+      - fecha_inicio
+      - naturaleza
+      - nombre_cuenta
+    CrearPresupuestoRequest:
+      type: object
+      properties:
+        codigo_presupuesto:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[^/]+$
+        nombre_presupuesto:
+          type: string
+          default: ''
+          maxLength: 150
+        anio:
+          type: integer
+          maximum: 2100
+          minimum: 2000
+        version:
+          type: integer
+          maximum: 32767
+          minimum: 1
+          default: 1
+        codigo_moneda:
+          type: string
+          minLength: 1
+          default: PEN
+          maxLength: 3
+      required:
+      - anio
+      - codigo_presupuesto
+    CrearTechoRequest:
+      type: object
+      properties:
+        codigo_centro:
+          type: string
+          minLength: 1
+          maxLength: 24
+        importe_anual:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - codigo_centro
+      - importe_anual
+    CredencialesRequest:
+      type: object
+      properties:
+        nombre_usuario:
+          type: string
+          minLength: 1
+          maxLength: 150
+        contrasena:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1024
+      required:
+      - contrasena
+      - nombre_usuario
+    CuentaConsulta:
+      type: object
+      properties:
+        id_cuenta:
+          type: string
+          format: uuid
+          readOnly: true
+        id_plan:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_empresa:
+          type: string
+          readOnly: true
+        codigo_plan:
+          type: string
+          readOnly: true
+        codigo_cuenta:
+          type: string
+          readOnly: true
+        nombre_cuenta:
+          type: string
+          readOnly: true
+        codigo_pcge:
+          type: string
+          readOnly: true
+        descripcion_pcge:
+          type: string
+          readOnly: true
+        id_cuenta_padre:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        codigo_cuenta_padre:
+          type: string
+          readOnly: true
+          nullable: true
+        naturaleza:
+          allOf:
+          - $ref: '#/components/schemas/CuentaConsultaNaturalezaEnum'
+          readOnly: true
+        imputable:
+          type: boolean
+          readOnly: true
+        requiere_centro:
+          type: boolean
+          readOnly: true
+        presupuestable:
+          type: boolean
+          readOnly: true
+        fecha_inicio:
+          type: string
+          format: date
+          readOnly: true
+        fecha_fin:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        estado_registro:
+          type: string
+          readOnly: true
+      required:
+      - codigo_cuenta
+      - codigo_cuenta_padre
+      - codigo_empresa
+      - codigo_pcge
+      - codigo_plan
+      - descripcion_pcge
+      - estado_registro
+      - fecha_fin
+      - fecha_inicio
+      - id_cuenta
+      - id_cuenta_padre
+      - id_plan
+      - imputable
+      - naturaleza
+      - nombre_cuenta
+      - presupuestable
+      - requiere_centro
+    CuentaConsultaNaturalezaEnum:
+      enum:
+      - D
+      - A
+      type: string
+      description: |-
+        * `D` - Deudora
+        * `A` - Acreedora
+    DetalleError:
+      type: object
+      properties:
+        codigo:
+          type: string
+        mensaje:
+          type: string
+        campos:
+          type: object
+          additionalProperties: {}
+      required:
+      - campos
+      - codigo
+      - mensaje
+    Empresa:
+      type: object
+      properties:
+        codigo_empresa:
+          type: string
+        razon_social:
+          type: string
+      required:
+      - codigo_empresa
+      - razon_social
+    EmpresaAdministrativa:
+      type: object
+      properties:
+        codigo_empresa:
+          type: string
+          maxLength: 64
+          pattern: ^[^/]+$
+        ruc:
+          type: string
+          pattern: ^[0-9]{11}$
+        razon_social:
+          type: string
+          maxLength: 200
+        empresa_prueba:
+          $ref: '#/components/schemas/EmpresaPruebaEnum'
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+      required:
+      - codigo_empresa
+      - empresa_prueba
+      - razon_social
+      - ruc
+    EmpresaAdministrativaRequest:
+      type: object
+      properties:
+        codigo_empresa:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[^/]+$
+        ruc:
+          type: string
+          minLength: 1
+          pattern: ^[0-9]{11}$
+        razon_social:
+          type: string
+          minLength: 1
+          maxLength: 200
+        empresa_prueba:
+          $ref: '#/components/schemas/EmpresaPruebaEnum'
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+      required:
+      - codigo_empresa
+      - empresa_prueba
+      - razon_social
+      - ruc
+    EmpresaPruebaEnum:
+      enum:
+      - S
+      - N
+      type: string
+      description: |-
+        * `S` - S
+        * `N` - N
+    ErrorPortal:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/DetalleError'
+      required:
+      - error
     Estado:
       type: object
       properties:
@@ -40,3 +2764,383 @@ components:
       description: |-
         * `disponible` - disponible
         * `no_disponible` - no_disponible
+    EstadoRegistroEnum:
+      enum:
+      - A
+      - I
+      type: string
+      description: |-
+        * `A` - A
+        * `I` - I
+    GuardarAsignacionRequest:
+      type: object
+      properties:
+        importe:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - importe
+    NodoPcge:
+      type: object
+      properties:
+        codigo_pcge:
+          type: string
+          readOnly: true
+        descripcion:
+          type: string
+          readOnly: true
+        codigo_padre:
+          type: string
+          readOnly: true
+          nullable: true
+        es_hoja:
+          type: boolean
+          readOnly: true
+      required:
+      - codigo_padre
+      - codigo_pcge
+      - descripcion
+      - es_hoja
+    PaginaCuentas:
+      type: object
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        pagina:
+          type: integer
+          minimum: 1
+        tamano_pagina:
+          type: integer
+          maximum: 100
+          minimum: 1
+        total_paginas:
+          type: integer
+          minimum: 1
+        resultados:
+          type: array
+          items:
+            $ref: '#/components/schemas/CuentaConsulta'
+      required:
+      - pagina
+      - resultados
+      - tamano_pagina
+      - total
+      - total_paginas
+    PatchedCentroCostoPatchRequest:
+      type: object
+      properties:
+        nombre_centro:
+          type: string
+          minLength: 1
+        codigo_centro_padre:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 24
+        estado_registro:
+          $ref: '#/components/schemas/EstadoRegistroEnum'
+    PatchedEdicionAsignacionRequest:
+      type: object
+      properties:
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+    PatchedEdicionEmpresaRequest:
+      type: object
+      properties:
+        ruc:
+          type: string
+          minLength: 1
+          pattern: ^[0-9]{11}$
+        razon_social:
+          type: string
+          minLength: 1
+          maxLength: 200
+        empresa_prueba:
+          $ref: '#/components/schemas/EmpresaPruebaEnum'
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+    PatchedEdicionUsuarioRequest:
+      type: object
+      properties:
+        nombre_usuario:
+          type: string
+          minLength: 1
+          maxLength: 150
+        nombre_completo:
+          type: string
+          minLength: 1
+          maxLength: 200
+        correo:
+          type: string
+          format: email
+          nullable: true
+          minLength: 1
+          maxLength: 254
+        contrasena:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1024
+        rol_usuario:
+          allOf:
+          - $ref: '#/components/schemas/RolUsuarioEnum'
+          default: USR
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+    PatchedEditarCuentaRequest:
+      type: object
+      properties:
+        nombre_cuenta:
+          type: string
+          minLength: 1
+          maxLength: 150
+        id_cuenta_padre:
+          type: string
+          format: uuid
+          nullable: true
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+    PatchedEditarTechoRequest:
+      type: object
+      properties:
+        importe_anual:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+    PlanContable:
+      type: object
+      properties:
+        id_plan:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_empresa:
+          type: string
+          maxLength: 64
+        codigo_plan:
+          type: string
+          maxLength: 24
+        codigo_tipo_plan:
+          type: string
+          maxLength: 2
+        nombre_plan:
+          type: string
+          maxLength: 150
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        estado_registro:
+          type: string
+          maxLength: 1
+      required:
+      - codigo_empresa
+      - codigo_plan
+      - codigo_tipo_plan
+      - fecha_inicio
+      - id_plan
+      - nombre_plan
+    Presupuesto:
+      type: object
+      properties:
+        id_presupuesto:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_empresa:
+          type: string
+          readOnly: true
+        id_plan:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_plan:
+          type: string
+          readOnly: true
+        codigo_presupuesto:
+          type: string
+          maxLength: 24
+        nombre_presupuesto:
+          type: string
+          maxLength: 150
+        anio:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        version:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        codigo_moneda:
+          type: string
+          maxLength: 3
+        estado_presupuesto:
+          type: string
+          maxLength: 3
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - anio
+      - codigo_empresa
+      - codigo_plan
+      - codigo_presupuesto
+      - creado_en
+      - id_plan
+      - id_presupuesto
+    RolUsuarioEnum:
+      enum:
+      - ADM
+      - USR
+      type: string
+      description: |-
+        * `ADM` - ADM
+        * `USR` - USR
+    Sesion:
+      type: object
+      properties:
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+        empresas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Empresa'
+      required:
+      - empresas
+      - usuario
+    TechoSalida:
+      type: object
+      properties:
+        id_techo:
+          type: string
+          format: uuid
+          readOnly: true
+        id_presupuesto:
+          type: string
+          format: uuid
+          readOnly: true
+        codigo_centro:
+          type: string
+          readOnly: true
+        importe_anual:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          readOnly: true
+        total_asignado:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          readOnly: true
+        saldo_disponible:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - codigo_centro
+      - id_presupuesto
+      - id_techo
+      - importe_anual
+      - saldo_disponible
+      - total_asignado
+    Usuario:
+      type: object
+      properties:
+        codigo_usuario:
+          type: string
+        nombre_usuario:
+          type: string
+        rol_usuario:
+          $ref: '#/components/schemas/RolUsuarioEnum'
+      required:
+      - codigo_usuario
+      - nombre_usuario
+      - rol_usuario
+    UsuarioAdministrativo:
+      type: object
+      properties:
+        codigo_usuario:
+          type: string
+          maxLength: 64
+          pattern: ^[^/]+$
+        nombre_usuario:
+          type: string
+          maxLength: 150
+        nombre_completo:
+          type: string
+          maxLength: 200
+        correo:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
+        rol_usuario:
+          allOf:
+          - $ref: '#/components/schemas/RolUsuarioEnum'
+          default: USR
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+      required:
+      - codigo_usuario
+      - nombre_completo
+      - nombre_usuario
+    UsuarioAdministrativoRequest:
+      type: object
+      properties:
+        codigo_usuario:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[^/]+$
+        nombre_usuario:
+          type: string
+          minLength: 1
+          maxLength: 150
+        nombre_completo:
+          type: string
+          minLength: 1
+          maxLength: 200
+        correo:
+          type: string
+          format: email
+          nullable: true
+          minLength: 1
+          maxLength: 254
+        contrasena:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1024
+        rol_usuario:
+          allOf:
+          - $ref: '#/components/schemas/RolUsuarioEnum'
+          default: USR
+        estado_registro:
+          allOf:
+          - $ref: '#/components/schemas/EstadoRegistroEnum'
+          default: A
+      required:
+      - codigo_usuario
+      - contrasena
+      - nombre_completo
+      - nombre_usuario

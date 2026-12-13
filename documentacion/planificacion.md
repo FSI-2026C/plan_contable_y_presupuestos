@@ -31,7 +31,7 @@ Se proponen **16 tarjetas principales: 10 historias de usuario y 6 tareas técni
 
 En GitHub, cada tarjeta principal puede ser un issue. Sus pasos pueden comenzar como una lista de comprobación; cuando un paso necesite responsable, estado o revisión propios, conviene convertirlo en una sub-issue. La relación padre–subtarea permite seguir su progreso en Projects. [Sub-issues en GitHub](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/adding-sub-issues).
 
-Los roles del equipo son responsabilidades transversales. Cada integrante podrá tomar una subtarea de implementación, pruebas o automatización y conservar sus commits y PR. La historia completa puede involucrar a varias personas. Los roles de Scrum tampoco equivalen a los permisos de la aplicación: estos son Consulta y Responsable contable.
+Los roles del equipo son responsabilidades transversales. Cada integrante podrá tomar una subtarea de implementación, pruebas o automatización y conservar sus commits y PR. La historia completa puede involucrar a varias personas. Los roles de Scrum tampoco equivalen a los permisos de la aplicación: el portal común utiliza los roles generales ADM y USR, definidos en el [complemento de empresas y usuarios](integracion/README.md). Las menciones anteriores a Consulta/Responsable contable se conservan como antecedente funcional; no crean roles adicionales en el portal.
 
 Las subtareas tienen un encargado definido en el reparto aprobado. Cada historia incluye las migraciones que necesite, contrato actualizado, pruebas, documentación y evidencia de su recorrido.
 

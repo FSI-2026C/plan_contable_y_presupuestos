@@ -67,6 +67,8 @@ El trabajo existente se reconoce como base técnica. No se vuelve a repartir com
 
 **Resultado:** contratos y responsables externos identificados, con ejemplos aceptados por los consumidores.
 
+**Avance del 13/11/2026:** la [guía mínima de integración](../integracion/minimo-funcional.md) define la estructura y el emisor de sesión de 01C, la validación de acceso, ADM/USR, PEN y los centros iniciales ADM/VEN/LOG. Las definiciones están preparadas; siguen pendientes las confirmaciones de II/III sobre acceso y centros y el mapeo físico del integrador. TT02.1 y TT02.2 permanecen abiertas por esos acuerdos externos. Tania publica la implementación en OpenAPI; la existencia de la guía no acredita endpoints disponibles.
+
 - [ ] TT02.1 Acordar identificador de empresa, emisor y validación de identidad, acceso a empresas y mapeo de permisos de aplicación.
 - [ ] TT02.2 Confirmar propietario de centros, códigos compartidos y consulta de moneda PEN con III.
 - [ ] TT02.3 Acordar con II consulta de cuentas/dimensiones, uso histórico y política de cambios concurrentes; concretar UUID frente a código de hasta 24 dígitos en cada referencia.
@@ -84,9 +86,13 @@ El trabajo existente se reconoce como base técnica. No se vuelve a repartir com
 - [ ] TT03.3 Implementar un comando de carga controlada y repetible del subconjunto PCGE con sus ancestros y un conjunto de prueba autorizado: plan, ADM/VEN/LOG, 6211001, 6352001, 6361001 y 1041001; comprobar su ejecución con los modelos disponibles.
 - [ ] TT03.4 Verificar que repetir la preparación no duplique registros ni modifique datos ajenos a la demostración; documentar referencia de empresa y moneda externas.
 
+La [conciliación del diccionario](../datos/README.md#conciliación-del-diccionario-tt031) documenta las equivalencias y las decisiones físicas que requieren revisión en TT03.2.
+
 **Cierre:** diccionario revisado y datos consistentes. Las migraciones se implementan con las historias que utilizan cada entidad; no se mantiene un DDL paralelo. La justificación de formas normales corresponde al modelo esencial; auxiliares y su relación independiente siguen como ampliación.
 
 ## TT04 · Verificar calidad transversal por entregable
+
+La [matriz de aceptación](../matriz-aceptacion.md) reúne los casos por historia y los resultados por hito de TT04.1. Los casos preparados y las pruebas aisladas no acreditan aceptación integrada.
 
 **Resultado:** evidencia de que las funciones preservan seguridad, integridad y compatibilidad.
 
@@ -95,6 +101,19 @@ El trabajo existente se reconoce como base técnica. No se vuelve a repartir com
 - [ ] TT04.3 Probar concurrencia de códigos, jerarquías, asignaciones y aprobaciones sobre PostgreSQL real, con transacciones y restricciones pertinentes.
 - [ ] TT04.4 Comprobar contratos, nulos, paginación, decimales, timeouts y servicios externos indisponibles; validar el formato común de errores de negocio y los códigos 400/401/403/404/409/503 acordados, conservando el contrato propio del endpoint de estado. Confirmar que los simuladores no acrediten integración final.
 - [ ] TT04.5 Medir consultas del listado para detectar lecturas repetidas por fila, revisar auditoría y comprobar que cada defecto corregido tenga una verificación de regresión pertinente.
+
+### TT04.3 · Escenarios concurrentes
+
+La verificación usa PostgreSQL real, transacciones independientes y comprueba los invariantes persistidos. Los escenarios de concurrencia de centros (códigos duplicados y jerarquías cíclicas cruzadas) están en las pruebas de API de centros. Esta entrega añade carreras de alta cuenta–centro duplicada y de aprobación de dos presupuestos del mismo plan y año.
+
+| Operación concurrente                                           | Invariante a comprobar                                                         |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Dos altas con el mismo código de cuenta y plan                  | Solo una alta se confirma; la otra recibe conflicto y no duplica el código.    |
+| Dos cambios que juntos crearían un ciclo jerárquico             | La jerarquía final sigue acíclica; al menos una operación se rechaza.          |
+| Dos asignaciones que compiten por el saldo restante de un techo | La suma confirmada no supera el techo anual; una operación incompatible falla. |
+| Dos aprobaciones del mismo ámbito empresa/plan/año              | Como máximo una termina en APR.                                                |
+
+Para cada caso, preparar datos aislados, ejecutar ambas operaciones solapadas, esperar su finalización y comprobar tanto respuestas como invariantes persistidos. No usar SQLite como sustituto de la prueba PostgreSQL.
 
 **Cierre:** resultados vinculados a las historias y defectos resueltos o explícitamente pendientes. Las pruebas de cada historia se implementan con ella; esta tarea reúne las comprobaciones entre componentes y los resultados por hito.
 
@@ -122,3 +141,6 @@ El trabajo existente se reconoce como base técnica. No se vuelve a repartir com
 - [ ] TT06.5 Si se acuerda un servidor público, concretar dominio, HTTPS, hosts, orígenes CSRF, secretos y exposición de puertos; comprobar ese entorno antes de anunciarlo como desplegado.
 
 **Dependencias:** entregables esenciales, TT04 y TT05. La preparación de documentación y recuperación puede comenzar antes. El servidor público es una condición adicional sujeta al entorno de entrega acordado, no un proveedor cloud impuesto por este backlog.
+
+
+La prueba concurrente de aprobacion de #104 comprueba solo la restriccion unica de PostgreSQL mediante actualizaciones directas. No prueba permisos, reglas, auditoria ni el servicio BOR→APR, que sigue pendiente en HU09. Las pruebas de habilitacion y de alta de cuentas si utilizan los servicios y cuentas persistidas.

@@ -4,18 +4,24 @@ Cada integrante puede implementar código, pruebas o configuración ejecutable. 
 
 ## Flujo de trabajo
 
-1. Seleccionar trabajo del [backlog](documentacion/planificacion.md), revisar sus dependencias, actualizar `main` y crear una rama siguiendo los [nombres de ramas](#nombres-de-ramas).
+1. Seleccionar trabajo del [backlog](documentacion/planificacion.md), revisar sus dependencias, actualizar `develop` y crear una rama siguiendo los [nombres de ramas](#nombres-de-ramas).
 2. Trabajar en un cambio pequeño con un resultado comprobable. Coordinar antes de modificar contratos o archivos que esté utilizando otra persona.
 3. Aplicar `make formato`; ejecutar las verificaciones relacionadas y, antes de solicitar revisión, `make check` con PostgreSQL disponible.
 4. Revisar `git diff` y crear commits siguiendo los [mensajes de commit](#mensajes-de-commit). Cada persona usa su identidad de Git y un correo vinculado a su GitHub.
-5. Abrir un PR con el cambio, verificación y evidencia. Solicitar revisión a otro integrante. Una revisión no equivale a autoría del código.
-6. Integrar cuando los criterios funcionales y las verificaciones correspondan. Actualizar avances con el PR y su resultado.
+5. Abrir un PR hacia `develop` con el cambio, verificación y evidencia. Solicitar revisión a otro integrante. Una revisión no equivale a autoría del código.
+6. Integrar en `develop` cuando se cumplan los criterios y las verificaciones. Para publicar un incremento validado, abrir un PR de `develop` hacia `main` y revisar el recorrido integrado antes del merge.
+
+El flujo acordado es `rama de trabajo → develop → main`. Las ramas `feat/`, `fix/`, `test/`, `refactor/` y `chore/` se integran primero en `develop`; no se abren PR directos desde esas ramas hacia `main`. `main` recibe los incrementos revisados de `develop`. No se hacen pushes directos a estas ramas como parte del trabajo individual.
+
+En una pila de PR, el seguimiento puede tener temporalmente como base la rama del PR anterior para mostrar solo sus cambios. Primero se integra el PR padre en `develop`; después se cambia la base del seguimiento a `develop`, se ejecutan sus verificaciones y se integra allí. No se fusiona el seguimiento en la rama de otro integrante.
+
+Para el portal y los centros, Tania coordina el contrato con Max, Fabiana y los consumidores de II/III, y lo publica en OpenAPI. Max puede preparar sus pantallas en paralelo, pero mantiene su PR en Draft mientras el contrato o la API necesarios no estén disponibles. Solo lo pasa a listo para revisión después de integrar y comprobar el backend real. Un Draft no acredita integración terminada.
 
 Se propone conservar los commits de cada autor al integrar mediante un merge commit, sujeto a las reglas del repositorio. Evitar dividir artificialmente cambios, añadir código innecesario o producir commits vacíos para aumentar métricas. Las líneas modificadas sirven como indicio de actividad; no sustituyen un resultado funcional. Los archivos generados y lockfiles tampoco acreditan que se haya implementado su contenido manualmente.
 
 ## Nombres de ramas
 
-Crear una rama por cambio concreto a partir de `main`. Usar esta estructura:
+Crear una rama por cambio concreto a partir de `develop`. Usar esta estructura:
 
 ```text
 tipo/descripcion-en-kebab-case
@@ -31,9 +37,12 @@ El prefijo identifica el propósito. La descripción se escribe en español, en 
 | `refactor/` | Reorganizar código conservando su comportamiento          | `refactor/servicio-de-presupuestos` |
 | `chore/`    | Documentación, dependencias, herramientas o configuración | `chore/documentar-contribucion`     |
 
-Por ejemplo, para empezar la creación de cuentas desde una `main` actualizada:
+Por ejemplo, para empezar la creación de cuentas desde una `develop` actualizada:
 
 ```sh
+git fetch origin
+git switch develop
+git pull --ff-only origin develop
 git switch -c feat/crear-cuentas
 ```
 
@@ -114,6 +123,8 @@ Los hooks usan un único flujo con prek y las herramientas declaradas en el proy
 
 Cambiar primero serializers/vistas, ejecutar `make contrato` y revisar el esquema y los tipos regenerados. Tras normalizar la primera instantánea, no editar esos archivos a mano. Si cambia un modelo, generar y revisar su migración; no duplicar su DDL en scripts SQL sueltos.
 
-El primer CRUD debe incluir aislamiento por empresa, permisos y casos de error. No implementar empresas o usuarios duplicados mientras sus propietarios y contratos externos sigan pendientes. Consultar [integración](documentacion/integracion/README.md).
+Tania coordina la definición de rutas, cuerpos, respuestas, autenticación, empresa autorizada y errores del portal y centros con los consumidores. La versión implementada se publica en `documentacion/contratos/openapi.yaml`, se regenera el cliente y se comprueba con `make contrato-check`. Las propuestas se identifican como pendientes hasta tener contrato y API utilizables. Los PR de backend y frontend tienen como base `develop`.
+
+El primer CRUD debe incluir aislamiento por empresa, permisos y casos de error. El portal común administra una sola estructura de empresas y usuarios en la base compartida; los módulos no duplican estos maestros. Consultar [integración](documentacion/integracion/README.md).
 
 La definición de terminado exige el resultado funcional acordado, verificación pertinente, documentación afectada y revisión. Un check verde por sí solo no acredita la integración con otros módulos. Ver [evidencias](documentacion/evidencias.md) para distinguir aportes individuales y colectivos.
