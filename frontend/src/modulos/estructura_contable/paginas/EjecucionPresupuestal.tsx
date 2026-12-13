@@ -61,8 +61,8 @@ function calcularResumenEstado(
     if (ejecutado > 0) {
       return {
         etiqueta: 'Sobreejecución sin presupuesto',
-        claseInsignia: 'border-red-200 bg-red-50 text-red-800',
-        claseBarra: 'bg-red-600',
+        claseInsignia: 'border-red-300 bg-red-50 text-red-800',
+        claseBarra: 'bg-red-700',
         porcentajeTexto: 'Sin monto presupuestado',
         porcentajeAncho: 100,
       };
@@ -72,7 +72,7 @@ function calcularResumenEstado(
       etiqueta: resultado.tiene_asignacion
         ? 'Presupuesto en cero'
         : 'Sin asignación mensual',
-      claseInsignia: 'border-slate-200 bg-slate-100 text-slate-700',
+      claseInsignia: 'border-slate-300 bg-slate-100 text-slate-700',
       claseBarra: 'bg-slate-400',
       porcentajeTexto: 'Sin monto presupuestado',
       porcentajeAncho: 0,
@@ -86,8 +86,8 @@ function calcularResumenEstado(
   if (diferencia < 0) {
     return {
       etiqueta: 'Sobreejecución',
-      claseInsignia: 'border-red-200 bg-red-50 text-red-800',
-      claseBarra: 'bg-red-600',
+      claseInsignia: 'border-red-300 bg-red-50 text-red-800',
+      claseBarra: 'bg-red-700',
       porcentajeTexto,
       porcentajeAncho: 100,
     };
@@ -96,8 +96,8 @@ function calcularResumenEstado(
   if (diferencia === 0) {
     return {
       etiqueta: 'Ejecutado al límite',
-      claseInsignia: 'border-amber-200 bg-amber-50 text-amber-800',
-      claseBarra: 'bg-amber-500',
+      claseInsignia: 'border-amber-300 bg-amber-50 text-amber-800',
+      claseBarra: 'bg-amber-600',
       porcentajeTexto,
       porcentajeAncho: 100,
     };
@@ -106,8 +106,8 @@ function calcularResumenEstado(
   if (porcentaje >= 85) {
     return {
       etiqueta: 'Próximo al límite',
-      claseInsignia: 'border-amber-200 bg-amber-50 text-amber-800',
-      claseBarra: 'bg-amber-500',
+      claseInsignia: 'border-amber-300 bg-amber-50 text-amber-800',
+      claseBarra: 'bg-amber-600',
       porcentajeTexto,
       porcentajeAncho,
     };
@@ -115,7 +115,7 @@ function calcularResumenEstado(
 
   return {
     etiqueta: 'Saldo disponible',
-    claseInsignia: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    claseInsignia: 'border-emerald-300 bg-emerald-50 text-emerald-800',
     claseBarra: 'bg-emerald-600',
     porcentajeTexto,
     porcentajeAncho,
@@ -345,13 +345,13 @@ function ContenidoEjecucionPresupuestal({
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#7d0b14]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7d0b14]">
           Ejecución · {codigoEmpresa} · {codigoPlan}
         </p>
-        <h2 className="text-xl font-bold text-slate-900">
+        <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
           Consulta mensual de ejecución presupuestal
         </h2>
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500">
           Empresa activa: {razonSocial}. Compara el presupuesto aprobado (APR)
           frente a los asientos contabilizados del periodo en PEN.
         </p>
@@ -359,10 +359,10 @@ function ContenidoEjecucionPresupuestal({
 
       <form
         onSubmit={(event) => void manejarConsulta(event)}
-        className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-5"
+        className="grid gap-4 rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:grid-cols-2 lg:grid-cols-5"
       >
-        <label className="space-y-1 text-xs font-medium text-slate-700 lg:col-span-2">
-          <span>Cuenta presupuestable</span>
+        <label className="space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 lg:col-span-2">
+          <span className="block">Cuenta presupuestable</span>
           <select
             aria-label="Cuenta presupuestable"
             value={cuentaId}
@@ -374,7 +374,7 @@ function ContenidoEjecucionPresupuestal({
             disabled={
               cargandoReferencias || cuentas.length === 0 || consultando
             }
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs font-normal normal-case tracking-normal text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           >
             <option value="">
               {cargandoReferencias
@@ -389,8 +389,8 @@ function ContenidoEjecucionPresupuestal({
           </select>
         </label>
 
-        <label className="space-y-1 text-xs font-medium text-slate-700">
-          <span>Centro de costo</span>
+        <label className="space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+          <span className="block">Centro de costo</span>
           <select
             aria-label="Centro de costo"
             value={codigoCentro}
@@ -402,7 +402,7 @@ function ContenidoEjecucionPresupuestal({
             disabled={
               cargandoReferencias || centrosActivos.length === 0 || consultando
             }
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs font-normal normal-case tracking-normal text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           >
             <option value="">
               {cargandoReferencias
@@ -417,8 +417,8 @@ function ContenidoEjecucionPresupuestal({
           </select>
         </label>
 
-        <label className="space-y-1 text-xs font-medium text-slate-700">
-          <span>Año</span>
+        <label className="space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+          <span className="block">Año</span>
           <input
             aria-label="Año"
             type="number"
@@ -431,12 +431,12 @@ function ContenidoEjecucionPresupuestal({
               setCodigoError(null);
             }}
             disabled={consultando}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="block w-full rounded-none border border-slate-300 bg-white px-3 py-2 font-mono tabular-nums text-xs font-normal normal-case tracking-normal text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </label>
 
-        <label className="space-y-1 text-xs font-medium text-slate-700">
-          <span>Mes</span>
+        <label className="space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+          <span className="block">Mes</span>
           <select
             aria-label="Mes"
             value={mes}
@@ -446,7 +446,7 @@ function ContenidoEjecucionPresupuestal({
               setCodigoError(null);
             }}
             disabled={consultando}
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs font-normal normal-case tracking-normal text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           >
             {MESES.map((item) => (
               <option key={item.numero} value={item.numero}>
@@ -456,13 +456,13 @@ function ContenidoEjecucionPresupuestal({
           </select>
         </label>
 
-        <div className="flex items-end justify-end sm:col-span-2 lg:col-span-5">
+        <div className="flex items-end justify-end border-t border-slate-100 pt-3 sm:col-span-2 lg:col-span-5">
           <button
             type="submit"
             disabled={
               cargandoReferencias || consultando || !cuentaId || !codigoCentro
             }
-            className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white hover:bg-[#650910] disabled:opacity-50"
+            className="rounded-none bg-[#7d0b14] px-5 py-2 text-xs font-semibold tracking-wide text-white transition-colors hover:bg-[#650910] disabled:opacity-50"
           >
             {consultando ? 'Consultando…' : 'Consultar ejecución'}
           </button>
@@ -470,13 +470,19 @@ function ContenidoEjecucionPresupuestal({
       </form>
 
       {!cargandoReferencias && cuentas.length === 0 && (
-        <p role="status" className="text-xs text-slate-500">
+        <p
+          role="status"
+          className="rounded-none border border-slate-200 border-l-4 border-l-slate-500 bg-slate-50 px-4 py-3 text-xs text-slate-700"
+        >
           No hay cuentas activas y presupuestables en este plan.
         </p>
       )}
 
       {!cargandoReferencias && centrosActivos.length === 0 && (
-        <p role="status" className="text-xs text-slate-500">
+        <p
+          role="status"
+          className="rounded-none border border-slate-200 border-l-4 border-l-slate-500 bg-slate-50 px-4 py-3 text-xs text-slate-700"
+        >
           No hay centros de costo activos para esta empresa.
         </p>
       )}
@@ -484,13 +490,13 @@ function ContenidoEjecucionPresupuestal({
       {error && (
         <div
           role="alert"
-          className={`rounded-lg border p-4 text-xs ${
+          className={`rounded-none border border-l-4 px-4 py-3.5 text-xs ${
             codigoError === 'EJECUCION_NO_DISPONIBLE'
-              ? 'border-amber-300 bg-amber-50 text-amber-950'
-              : 'border-red-200 bg-red-50 text-red-800'
+              ? 'border-amber-200 border-l-amber-600 bg-amber-50/80 text-amber-950'
+              : 'border-red-200 border-l-red-700 bg-red-50/80 text-red-900'
           }`}
         >
-          <p className="font-semibold">
+          <p className="font-bold">
             {codigoError === 'EJECUCION_NO_DISPONIBLE'
               ? 'Fuente de ejecución no disponible'
               : 'No se pudo completar la consulta'}
@@ -503,33 +509,37 @@ function ContenidoEjecucionPresupuestal({
         <div className="space-y-4">
           <div
             role="note"
-            className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900"
+            className="rounded-none border border-amber-200/80 border-l-4 border-l-[#b8892c] bg-amber-50/40 px-4 py-3 text-xs text-slate-800"
           >
             <span className="font-semibold">
               Origen: Datos de demostración precargados (
-              <code className="font-mono">{resultado.fuente_ejecucion}</code>)
-              {' · '}Consulta informativa
+              <code className="bg-amber-100/70 px-1.5 py-0.5 font-mono text-[11px] text-slate-900">
+                {resultado.fuente_ejecucion}
+              </code>
+              ){' · '}Consulta informativa
             </span>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
-            <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-6">
+            <div className="flex flex-col gap-3 border-b-2 border-slate-200 pb-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-500">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Presupuesto aprobado{' '}
-                  <span className="font-mono font-semibold text-slate-800">
+                  <span className="font-mono tabular-nums font-bold text-slate-800">
                     {resultado.codigo_presupuesto}
                   </span>{' '}
                   · {nombreMes(resultado.mes)} {resultado.anio} · Moneda{' '}
                   {resultado.codigo_moneda} ({resultado.simbolo_moneda})
                 </p>
-                <h3 className="mt-1 text-base font-bold text-slate-900">
-                  <span className="font-mono">{resultado.codigo_cuenta}</span> ·{' '}
-                  {resultado.nombre_cuenta}
+                <h3 className="mt-1.5 text-lg font-bold tracking-tight text-slate-900">
+                  <span className="font-mono tabular-nums">
+                    {resultado.codigo_cuenta}
+                  </span>{' '}
+                  · {resultado.nombre_cuenta}
                 </h3>
-                <p className="text-xs text-slate-600">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Centro de costo:{' '}
-                  <span className="font-mono font-semibold">
+                  <span className="font-mono tabular-nums font-semibold text-slate-900">
                     {resultado.codigo_centro}
                   </span>{' '}
                   · {resultado.nombre_centro}
@@ -537,7 +547,7 @@ function ContenidoEjecucionPresupuestal({
               </div>
               <div className="flex items-center gap-2">
                 <span
-                  className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${resumenEstado.claseInsignia}`}
+                  className={`inline-flex items-center rounded-none border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${resumenEstado.claseInsignia}`}
                 >
                   {resumenEstado.etiqueta}
                 </span>
@@ -545,30 +555,30 @@ function ContenidoEjecucionPresupuestal({
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-medium text-slate-600">
+              <div className="rounded-none border border-slate-200 border-t-2 border-t-slate-700 bg-slate-50/50 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Presupuestado ({resultado.simbolo_moneda})
                 </p>
                 <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
                   {resultado.simbolo_moneda}{' '}
                   {formatearMonto(resultado.presupuestado)}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-2 border-t border-slate-200/80 pt-2 text-xs text-slate-500">
                   {resultado.tiene_asignacion
                     ? 'Asignación mensual registrada'
                     : 'Sin asignación mensual registrada'}
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-medium text-slate-600">
+              <div className="rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-slate-50/50 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Ejecutado ({resultado.simbolo_moneda})
                 </p>
                 <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-900">
                   {resultado.simbolo_moneda}{' '}
                   {formatearMonto(resultado.ejecutado)}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-2 border-t border-slate-200/80 pt-2 text-xs text-slate-500">
                   {resultado.cantidad_movimientos === 0
                     ? '0 movimientos contabilizados (cero confirmado)'
                     : resultado.cantidad_movimientos === 1
@@ -577,8 +587,14 @@ function ContenidoEjecucionPresupuestal({
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="text-xs font-medium text-slate-600">
+              <div
+                className={`rounded-none border border-slate-200 border-t-2 bg-slate-50/50 p-4 ${
+                  resultado.diferencia.startsWith('-')
+                    ? 'border-t-red-700'
+                    : 'border-t-emerald-600'
+                }`}
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Diferencia ({resultado.simbolo_moneda})
                 </p>
                 <p
@@ -591,22 +607,24 @@ function ContenidoEjecucionPresupuestal({
                   {resultado.simbolo_moneda}{' '}
                   {formatearMonto(resultado.diferencia)}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-2 border-t border-slate-200/80 pt-2 text-xs text-slate-500">
                   Presupuestado menos ejecutado neto
                 </p>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs text-slate-600">
-                <span>Nivel de ejecución del periodo</span>
-                <span className="font-semibold text-slate-800">
+            <div className="space-y-2 border-t border-slate-200 pt-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                  Nivel de ejecución del periodo
+                </span>
+                <span className="font-mono tabular-nums font-bold text-slate-900">
                   {resumenEstado.porcentajeTexto}
                 </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-2.5 w-full overflow-hidden rounded-none bg-slate-200">
                 <div
-                  className={`h-full rounded-full transition-all ${resumenEstado.claseBarra}`}
+                  className={`h-full rounded-none transition-all ${resumenEstado.claseBarra}`}
                   style={{ width: `${resumenEstado.porcentajeAncho}%` }}
                 />
               </div>

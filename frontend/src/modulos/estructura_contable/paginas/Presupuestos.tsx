@@ -294,13 +294,13 @@ export function Presupuestos({
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#7d0b14]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7d0b14]">
           Presupuestos · {codigoEmpresa} · {codigoPlan}
         </p>
-        <h2 className="text-xl font-bold text-slate-900">
+        <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
           Cabeceras de Presupuesto
         </h2>
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-500">
           Empresa activa: {razonSocial}. Registro de borradores (BOR), consulta
           de versión, moneda y estado.
         </p>
@@ -309,7 +309,7 @@ export function Presupuestos({
       {mensaje && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"
+          className="rounded-none border border-emerald-200 border-l-4 border-l-emerald-600 bg-emerald-50/80 px-4 py-3 text-xs font-medium text-emerald-900"
         >
           {mensaje}
         </div>
@@ -318,7 +318,7 @@ export function Presupuestos({
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+          className="rounded-none border border-red-200 border-l-4 border-l-red-700 bg-red-50/80 px-4 py-3 text-xs font-medium text-red-900"
         >
           {error}
         </div>
@@ -343,7 +343,7 @@ export function Presupuestos({
             <button
               type="button"
               onClick={() => setMostrarEdicionMensual((actual) => !actual)}
-              className="rounded-lg border border-[#7d0b14] bg-white px-4 py-2 text-xs font-semibold text-[#7d0b14] hover:bg-[#7d0b14]/5"
+              className="rounded-none border border-[#7d0b14] bg-white px-4 py-2 text-xs font-semibold tracking-wide text-[#7d0b14] transition-colors hover:bg-[#7d0b14] hover:text-white"
             >
               {mostrarEdicionMensual
                 ? 'Ocultar techos y distribución mensual'
@@ -363,9 +363,9 @@ export function Presupuestos({
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-sm font-semibold text-slate-800">
+      <div className="rounded-none border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+        <div className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="text-sm font-bold tracking-tight text-slate-900">
             Presupuestos registrados ({presupuestos.length})
           </h3>
           <div className="flex flex-wrap items-center gap-2">
@@ -377,13 +377,13 @@ export function Presupuestos({
               max={2100}
               value={anioFiltro}
               onChange={(e) => setAnioFiltro(e.target.value)}
-              className="w-36 rounded-md border border-slate-300 px-3 py-1 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none"
+              className="w-36 rounded-none border border-slate-300 bg-white px-3 py-1.5 font-mono tabular-nums text-xs text-slate-900 transition-colors placeholder:text-slate-400 focus:border-[#7d0b14] focus:outline-none"
             />
             <select
               aria-label="Filtrar presupuestos por estado"
               value={estadoFiltro}
               onChange={(e) => setEstadoFiltro(e.target.value as FiltroEstado)}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none"
+              className="rounded-none border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none"
             >
               <option value="TODOS">Todos los estados</option>
               <option value="BOR">BOR · Borrador</option>
@@ -400,34 +400,34 @@ export function Presupuestos({
             No hay presupuestos registrados para los filtros actuales.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border border-slate-200">
             <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-50">
+              <thead className="bg-slate-100/90 border-b-2 border-slate-300">
                 <tr>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Código
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Nombre
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Año
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Versión
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Moneda
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Estado
                   </th>
-                  <th className="px-3 py-2 text-right font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Acciones
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200 bg-white">
                 {presupuestos.map((pres) => {
                   const esSeleccionado =
                     seleccionado?.id_presupuesto === pres.id_presupuesto;
@@ -437,42 +437,48 @@ export function Presupuestos({
                     <tr
                       key={pres.id_presupuesto}
                       className={
-                        esSeleccionado ? 'bg-[#7d0b14]/5' : 'hover:bg-slate-50'
+                        esSeleccionado
+                          ? 'bg-[#7d0b14]/[0.04]'
+                          : 'transition-colors hover:bg-slate-50/80'
                       }
                     >
-                      <td className="px-3 py-2 font-mono font-medium text-slate-900">
+                      <td className="px-3 py-2.5 font-mono tabular-nums font-semibold text-slate-900">
                         {pres.codigo_presupuesto}
                       </td>
-                      <td className="px-3 py-2 text-slate-700">
+                      <td className="px-3 py-2.5 text-slate-700">
                         {pres.nombre_presupuesto || '—'}
                       </td>
-                      <td className="px-3 py-2 font-mono text-slate-700">
+                      <td className="px-3 py-2.5 font-mono tabular-nums text-slate-700">
                         {pres.anio}
                       </td>
-                      <td className="px-3 py-2 font-mono text-slate-700">
+                      <td className="px-3 py-2.5 font-mono tabular-nums text-slate-700">
                         v{pres.version ?? 1}
                       </td>
-                      <td className="px-3 py-2 font-mono text-slate-700">
+                      <td className="px-3 py-2.5 font-mono tabular-nums text-slate-700">
                         {pres.codigo_moneda ?? 'PEN'}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2.5">
                         <span
-                          className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                          className={`inline-block rounded-none border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                             estado === 'APR'
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                               : estado === 'ANU'
-                                ? 'bg-slate-100 text-slate-600'
-                                : 'bg-amber-50 text-amber-800'
+                                ? 'border-slate-300 bg-slate-100 text-slate-600'
+                                : 'border-amber-300 bg-amber-50 text-amber-800'
                           }`}
                         >
                           {etiquetasTablaEstado[estado] ?? estado}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => void seleccionarYConsultar(pres)}
-                          className="font-semibold text-[#7d0b14] hover:underline"
+                          className={`rounded-none px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            esSeleccionado
+                              ? 'border border-[#7d0b14]/30 bg-[#7d0b14]/10 text-[#7d0b14]'
+                              : 'border border-transparent text-[#7d0b14] hover:border-[#7d0b14]/30 hover:bg-[#7d0b14]/5'
+                          }`}
                         >
                           {esSeleccionado ? 'Seleccionado' : 'Consultar'}
                         </button>

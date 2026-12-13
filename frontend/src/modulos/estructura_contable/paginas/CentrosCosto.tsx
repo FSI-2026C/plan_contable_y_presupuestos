@@ -350,13 +350,13 @@ function ContenidoCentros({
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#7d0b14]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7d0b14]">
           Centros de costo · {codigoEmpresa}
         </p>
-        <h2 className="text-xl font-bold text-slate-900">
+        <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
           Maestro de Centros de Costo
         </h2>
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-600">
           Empresa activa: {razonSocial}.{' '}
           {esAdministrador
             ? 'Consulta, registro, edición e inactivación.'
@@ -367,7 +367,7 @@ function ContenidoCentros({
       {mensaje && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"
+          className="rounded-none border border-emerald-200 border-l-4 border-l-emerald-600 bg-emerald-50/80 px-4 py-3 text-xs font-medium text-emerald-900"
         >
           {mensaje}
         </div>
@@ -376,7 +376,7 @@ function ContenidoCentros({
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+          className="rounded-none border border-red-200 border-l-4 border-l-red-600 bg-red-50/80 px-4 py-3 text-xs font-medium text-red-900"
         >
           {error}
         </div>
@@ -426,9 +426,9 @@ function ContenidoCentros({
         />
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h3 className="text-sm font-semibold text-slate-800">
+      <div className="space-y-4 rounded-none border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-col gap-3 border-b border-slate-200 pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-slate-800">
             Centros registrados
           </h3>
           <div className="flex flex-wrap items-center gap-2">
@@ -438,13 +438,13 @@ function ContenidoCentros({
               placeholder="Buscar por código o nombre…"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
-              className="rounded-md border border-slate-300 px-3 py-1 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none"
+              className="rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none"
             />
             <select
               aria-label="Filtrar por estado"
               value={filtroEstado}
               onChange={(e) => setFiltroEstado(e.target.value as FiltroEstado)}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none"
+              className="rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#7d0b14] focus:outline-none"
             >
               <option value="TODOS">Todos (activos e inactivos)</option>
               <option value="A">Solo activos</option>
@@ -454,34 +454,36 @@ function ContenidoCentros({
         </div>
 
         {cargando ? (
-          <p className="text-xs text-slate-500">Cargando centros de costo…</p>
+          <p className="py-2 text-xs text-slate-500">
+            Cargando centros de costo…
+          </p>
         ) : centrosVisibles.length === 0 ? (
-          <p className="text-xs text-slate-500">
+          <p className="border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
             No hay centros de costo registrados para los criterios actuales.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border border-slate-200">
             <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-50">
+              <thead className="border-b-2 border-slate-300 bg-slate-100/90">
                 <tr>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Código
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Nombre
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Centro padre
                   </th>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Estado
                   </th>
-                  <th className="px-3 py-2 text-right font-semibold text-slate-700">
+                  <th className="px-3.5 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Acciones
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200 bg-white">
                 {centrosVisibles.map((centro) => {
                   const seleccionado =
                     centroSeleccionado?.codigo_centro === centro.codigo_centro;
@@ -490,24 +492,26 @@ function ContenidoCentros({
                     <tr
                       key={centro.codigo_centro}
                       className={
-                        seleccionado ? 'bg-[#7d0b14]/5' : 'hover:bg-slate-50'
+                        seleccionado
+                          ? 'border-l-2 border-l-[#7d0b14] bg-[#7d0b14]/[0.06]'
+                          : 'transition-colors hover:bg-[#7d0b14]/[0.03]'
                       }
                     >
-                      <td className="px-3 py-2 font-mono font-medium text-slate-900">
+                      <td className="px-3.5 py-2.5 font-mono font-semibold tabular-nums text-slate-900">
                         {centro.codigo_centro}
                       </td>
-                      <td className="px-3 py-2 text-slate-700">
+                      <td className="px-3.5 py-2.5 text-slate-800">
                         {centro.nombre_centro}
                       </td>
-                      <td className="px-3 py-2 font-mono text-slate-500">
+                      <td className="px-3.5 py-2.5 font-mono tabular-nums text-slate-500">
                         {centro.codigo_centro_padre ?? '—'}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3.5 py-2.5">
                         <span
-                          className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
+                          className={`inline-block rounded-none border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                             centro.estado_registro === 'A'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                              : 'border-slate-300 bg-slate-100 text-slate-600'
                           }`}
                         >
                           {centro.estado_registro === 'A'
@@ -515,12 +519,16 @@ function ContenidoCentros({
                             : 'Inactivo'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3.5 py-2.5 text-right">
                         <button
                           type="button"
                           disabled={enviando}
                           onClick={() => void seleccionarYConsultar(centro)}
-                          className="font-semibold text-[#7d0b14] hover:underline"
+                          className={`rounded-none border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                            seleccionado
+                              ? 'border-[#7d0b14] bg-[#7d0b14] text-white'
+                              : 'border-[#7d0b14]/30 bg-[#7d0b14]/[0.04] text-[#7d0b14] hover:bg-[#7d0b14] hover:text-white'
+                          }`}
                         >
                           {seleccionado ? 'Seleccionado' : 'Consultar'}
                         </button>

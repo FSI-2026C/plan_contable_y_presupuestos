@@ -472,18 +472,18 @@ function EdicionMensualContenido({
   const moneda = presupuesto.codigo_moneda ?? 'PEN';
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+    <div className="rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7d0b14]">
             Techos y distribución mensual ({presupuesto.anio} · {moneda})
           </span>
-          <h4 className="text-base font-bold text-slate-900">
+          <h4 className="mt-0.5 font-mono tabular-nums text-base font-bold tracking-tight text-slate-900">
             {presupuesto.codigo_presupuesto}
           </h4>
         </div>
         {!esBorrador && (
-          <span className="rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
+          <span className="rounded-none border border-slate-300 bg-slate-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
             Solo lectura (estado {presupuesto.estado_presupuesto})
           </span>
         )}
@@ -492,7 +492,7 @@ function EdicionMensualContenido({
       {mensaje && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"
+          className="rounded-none border border-emerald-200 border-l-4 border-l-emerald-600 bg-emerald-50/80 px-4 py-3 text-xs font-medium text-emerald-900"
         >
           {mensaje}
         </div>
@@ -501,7 +501,7 @@ function EdicionMensualContenido({
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+          className="rounded-none border border-red-200 border-l-4 border-l-red-700 bg-red-50/80 px-4 py-3 text-xs font-medium text-red-900"
         >
           {error}
         </div>
@@ -511,12 +511,12 @@ function EdicionMensualContenido({
       {esBorrador && (
         <form
           onSubmit={(e) => void manejarCrearTecho(e)}
-          className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3 sm:items-end"
+          className="grid gap-4 rounded-none border border-slate-200 border-l-4 border-l-[#7d0b14] bg-slate-50/70 p-4 sm:grid-cols-3 sm:items-end"
         >
           <div>
             <label
               htmlFor="nuevo-techo-centro"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
             >
               Centro de costo
             </label>
@@ -526,7 +526,7 @@ function EdicionMensualContenido({
               disabled={enviando || cargando}
               value={nuevoCentro}
               onChange={(e) => setNuevoCentro(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+              className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
             >
               {centros.length === 0 ? (
                 <option value="">Sin centros activos</option>
@@ -542,7 +542,7 @@ function EdicionMensualContenido({
           <div>
             <label
               htmlFor="nuevo-techo-importe"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
             >
               Techo anual ({moneda})
             </label>
@@ -555,13 +555,13 @@ function EdicionMensualContenido({
               placeholder="12000.00"
               value={nuevoImporteAnual}
               onChange={(e) => setNuevoImporteAnual(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900"
+              className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 font-mono tabular-nums text-xs text-slate-900 transition-colors placeholder:text-slate-400 focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
             />
           </div>
           <button
             type="submit"
             disabled={enviando || cargando || !nuevoCentro}
-            className="rounded-lg bg-[#7d0b14] px-4 py-2 text-xs font-semibold text-white hover:bg-[#650910] disabled:opacity-50"
+            className="rounded-none bg-[#7d0b14] px-4 py-2 text-xs font-semibold tracking-wide text-white transition-colors hover:bg-[#650910] disabled:opacity-50"
           >
             Agregar techo
           </button>
@@ -576,29 +576,29 @@ function EdicionMensualContenido({
           No hay techos registrados en este presupuesto.
         </p>
       ) : (
-        <div className="space-y-4">
-          <div className="overflow-x-auto">
+        <div className="space-y-5">
+          <div className="overflow-x-auto border border-slate-200">
             <table className="min-w-full divide-y divide-slate-200 text-xs">
-              <thead className="bg-slate-50">
+              <thead className="bg-slate-100/90 border-b-2 border-slate-300">
                 <tr>
-                  <th className="px-3 py-2 text-left font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Centro
                   </th>
-                  <th className="px-3 py-2 text-right font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Techo anual
                   </th>
-                  <th className="px-3 py-2 text-right font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Total asignado
                   </th>
-                  <th className="px-3 py-2 text-right font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Saldo disponible
                   </th>
-                  <th className="px-3 py-2 text-right font-semibold text-slate-700">
+                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                     Acciones
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200 bg-white">
                 {techos.map((techo) => {
                   const activo = techo.id_techo === techoSeleccionadoId;
 
@@ -606,29 +606,35 @@ function EdicionMensualContenido({
                     <tr
                       key={techo.id_techo}
                       className={
-                        activo ? 'bg-[#7d0b14]/5' : 'hover:bg-slate-50'
+                        activo
+                          ? 'bg-[#7d0b14]/[0.04]'
+                          : 'transition-colors hover:bg-slate-50/80'
                       }
                     >
-                      <td className="px-3 py-2 font-mono font-semibold text-slate-900">
+                      <td className="px-3 py-2.5 font-mono tabular-nums font-semibold text-slate-900">
                         {techo.codigo_centro}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-slate-800">
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-800">
                         {techo.importe_anual}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-slate-800">
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-800">
                         {techo.total_asignado}
                       </td>
-                      <td className="px-3 py-2 text-right font-mono font-semibold text-emerald-700">
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-emerald-700">
                         {techo.saldo_disponible}
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={() => {
                             setTechoSeleccionadoId(techo.id_techo);
                             setEdicionTechoImporte(null);
                           }}
-                          className="font-semibold text-[#7d0b14] hover:underline"
+                          className={`rounded-none px-2.5 py-1 text-xs font-semibold transition-colors ${
+                            activo
+                              ? 'border border-[#7d0b14]/30 bg-[#7d0b14]/10 text-[#7d0b14]'
+                              : 'border border-transparent text-[#7d0b14] hover:border-[#7d0b14]/30 hover:bg-[#7d0b14]/5'
+                          }`}
                         >
                           {activo ? 'Seleccionado' : 'Distribuir'}
                         </button>
@@ -641,23 +647,23 @@ function EdicionMensualContenido({
           </div>
 
           {techoActivo && (
-            <div className="space-y-4 border-t border-slate-200 pt-4">
-              <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-4 border-t-2 border-slate-200 pt-5">
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-3.5">
                 <div>
-                  <h5 className="text-sm font-semibold text-slate-800">
+                  <h5 className="text-sm font-bold tracking-tight text-slate-900">
                     Edición mensual · Centro {techoActivo.codigo_centro}
                   </h5>
-                  <p className="text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-600">
                     Techo:{' '}
-                    <span className="font-mono">
+                    <span className="font-mono tabular-nums font-semibold text-slate-900">
                       {techoActivo.importe_anual}
                     </span>{' '}
                     | Asignado:{' '}
-                    <span className="font-mono">
+                    <span className="font-mono tabular-nums font-semibold text-slate-900">
                       {techoActivo.total_asignado}
                     </span>{' '}
                     | Disponible:{' '}
-                    <span className="font-mono font-semibold text-emerald-700">
+                    <span className="font-mono tabular-nums font-semibold text-emerald-700">
                       {techoActivo.saldo_disponible}
                     </span>
                   </p>
@@ -671,7 +677,7 @@ function EdicionMensualContenido({
                     <div>
                       <label
                         htmlFor="editar-techo-importe"
-                        className="block text-[11px] font-medium text-slate-600"
+                        className="block text-[10px] font-semibold uppercase tracking-wider text-slate-600"
                       >
                         Ajustar techo anual
                       </label>
@@ -683,13 +689,13 @@ function EdicionMensualContenido({
                         disabled={enviando}
                         value={valorTechoEditado}
                         onChange={(e) => setEdicionTechoImporte(e.target.value)}
-                        className="mt-1 w-32 rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900"
+                        className="mt-1 w-36 rounded-none border border-slate-300 bg-white px-2.5 py-1.5 font-mono tabular-nums text-xs text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={enviando}
-                      className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className="rounded-none border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-50 disabled:opacity-50"
                     >
                       Actualizar techo
                     </button>
@@ -697,7 +703,7 @@ function EdicionMensualContenido({
                 )}
               </div>
 
-              <div className="max-w-md">
+              <div className="max-w-md space-y-2">
                 {!asignacionesListas &&
                   (consultaAsignaciones.clave === claveAsignaciones &&
                   consultaAsignaciones.estado === 'error' ? (
@@ -707,36 +713,44 @@ function EdicionMensualContenido({
                         setError(null);
                         setRecarga((actual) => actual + 1);
                       }}
+                      className="rounded-none border border-[#7d0b14] bg-white px-3 py-1.5 text-xs font-semibold text-[#7d0b14] transition-colors hover:bg-[#7d0b14]/5"
                     >
                       Reintentar asignaciones
                     </button>
                   ) : (
-                    <p aria-live="polite">Cargando asignaciones del centro…</p>
+                    <p
+                      aria-live="polite"
+                      className="text-xs font-medium text-slate-500"
+                    >
+                      Cargando asignaciones del centro…
+                    </p>
                   ))}
-                <label
-                  htmlFor="cuenta-asignacion-mensual"
-                  className="block text-xs font-medium text-slate-700"
-                >
-                  Cuenta contable presupuestable
-                </label>
-                <select
-                  id="cuenta-asignacion-mensual"
-                  value={cuentaSeleccionadaId}
-                  onChange={(e) => setCuentaSeleccionadaId(e.target.value)}
-                  className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
-                >
-                  {cuentas.length === 0 ? (
-                    <option value="">
-                      No hay cuentas imputables presupuestables
-                    </option>
-                  ) : (
-                    cuentas.map((cuenta) => (
-                      <option key={cuenta.id_cuenta} value={cuenta.id_cuenta}>
-                        {cuenta.codigo_cuenta} - {cuenta.nombre_cuenta}
+                <div>
+                  <label
+                    htmlFor="cuenta-asignacion-mensual"
+                    className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600"
+                  >
+                    Cuenta contable presupuestable
+                  </label>
+                  <select
+                    id="cuenta-asignacion-mensual"
+                    value={cuentaSeleccionadaId}
+                    onChange={(e) => setCuentaSeleccionadaId(e.target.value)}
+                    className="mt-1.5 block w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none"
+                  >
+                    {cuentas.length === 0 ? (
+                      <option value="">
+                        No hay cuentas imputables presupuestables
                       </option>
-                    ))
-                  )}
-                </select>
+                    ) : (
+                      cuentas.map((cuenta) => (
+                        <option key={cuenta.id_cuenta} value={cuenta.id_cuenta}>
+                          {cuenta.codigo_cuenta} - {cuenta.nombre_cuenta}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
               </div>
 
               {cuentaSeleccionadaId && (
@@ -744,11 +758,11 @@ function EdicionMensualContenido({
                   {MESES.map((mes) => (
                     <div
                       key={mes.numero}
-                      className="rounded-lg border border-slate-200 p-3 space-y-2"
+                      className="rounded-none border border-slate-200 border-t-2 border-t-slate-300 bg-white p-3.5 space-y-2 transition-colors focus-within:border-t-[#7d0b14]"
                     >
                       <label
                         htmlFor={`mes-${mes.numero}`}
-                        className="block text-xs font-semibold text-slate-700"
+                        className="block text-[11px] font-semibold uppercase tracking-wider text-slate-700"
                       >
                         {mes.numero}. {mes.nombre}
                       </label>
@@ -769,14 +783,14 @@ function EdicionMensualContenido({
                               [clave]: e.target.value,
                             }));
                           }}
-                          className="w-full rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900 disabled:bg-slate-100"
+                          className="w-full rounded-none border border-slate-300 bg-white px-2.5 py-1.5 font-mono tabular-nums text-xs text-slate-900 transition-colors focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
                         />
                         {esBorrador && (
                           <button
                             type="button"
                             disabled={enviando || !asignacionesListas}
                             onClick={() => void manejarGuardarMes(mes.numero)}
-                            className="rounded-md bg-[#7d0b14] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#650910] disabled:opacity-50"
+                            className="shrink-0 rounded-none bg-[#7d0b14] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#650910] disabled:opacity-50"
                           >
                             Guardar
                           </button>

@@ -1,7 +1,53 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans:
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @layer base {
-  body {
-    @apply m-0 bg-slate-50 font-sans text-slate-900;
+  :root {
+    --brand-primary: #7d0b14;
+    --brand-primary-dark: #5e080f;
+    --brand-gold: #b8892c;
+    color-scheme: light;
   }
+
+  body {
+    @apply m-0 bg-[#f4f5f7] font-sans text-slate-900 antialiased;
+    accent-color: var(--brand-primary);
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+
+  :where(button) {
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      color 150ms ease-out,
+      box-shadow 150ms ease-out,
+      transform 120ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button):active:not(:disabled) {
+      transform: translateY(0.5px);
+    }
+  }
+}
+
+.bg-grid-corporativa {
+  background-color: #f4f5f7;
+  background-image:
+    linear-gradient(to right, rgb(15 23 42 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

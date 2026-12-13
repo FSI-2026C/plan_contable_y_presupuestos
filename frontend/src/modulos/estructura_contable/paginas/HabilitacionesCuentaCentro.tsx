@@ -249,13 +249,13 @@ function ContenidoHabilitaciones({
   return (
     <section className="space-y-6">
       <div className="border-b border-slate-200 pb-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#7d0b14]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7d0b14]">
           Dimensiones · {codigoEmpresa} · {codigoPlan}
         </p>
-        <h2 className="text-xl font-bold text-slate-900">
+        <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900">
           Habilitación de centros por cuenta
         </h2>
-        <p className="text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-600">
           Empresa activa: {razonSocial}. Las dimensiones se consultan según la
           fecha de operación.
         </p>
@@ -264,7 +264,7 @@ function ContenidoHabilitaciones({
       {mensaje && (
         <p
           role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"
+          className="rounded-none border border-emerald-200 border-l-4 border-l-emerald-600 bg-emerald-50/80 px-4 py-3 text-xs font-medium text-emerald-900"
         >
           {mensaje}
         </p>
@@ -273,14 +273,14 @@ function ContenidoHabilitaciones({
       {error && (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+          className="rounded-none border border-red-200 border-l-4 border-l-red-600 bg-red-50/80 px-4 py-3 text-xs font-medium text-red-900"
         >
           {error}
         </p>
       )}
 
-      <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-2">
-        <label className="space-y-1 text-xs font-medium text-slate-700">
+      <div className="grid gap-4 rounded-none border border-slate-200 border-t-2 border-t-[#7d0b14] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:grid-cols-2">
+        <label className="block space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
           <span>Cuenta imputable</span>
           <select
             aria-label="Cuenta imputable"
@@ -296,7 +296,7 @@ function ContenidoHabilitaciones({
               cuentas.length === 0 ||
               enviandoCodigo !== null
             }
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="w-full rounded-none border border-slate-300 bg-white px-3 py-2 text-xs font-normal tracking-normal text-slate-900 normal-case focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           >
             <option value="">
               {cargandoReferencias
@@ -311,7 +311,7 @@ function ContenidoHabilitaciones({
           </select>
         </label>
 
-        <label className="space-y-1 text-xs font-medium text-slate-700">
+        <label className="block space-y-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
           <span>Fecha de operación</span>
           <input
             aria-label="Fecha de operación"
@@ -324,35 +324,44 @@ function ContenidoHabilitaciones({
               setMensaje(null);
             }}
             disabled={enviandoCodigo !== null}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="w-full rounded-none border border-slate-300 bg-white px-3 py-2 font-mono text-xs font-normal tracking-normal tabular-nums text-slate-900 normal-case focus:border-[#7d0b14] focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
           />
         </label>
       </div>
 
       {!cargandoReferencias && cuentas.length === 0 && (
-        <p role="status" className="text-xs text-slate-500">
+        <p
+          role="status"
+          className="rounded-none border border-slate-200 border-l-4 border-l-slate-400 bg-slate-50 px-4 py-3 text-xs text-slate-600"
+        >
           No hay cuentas activas e imputables en este plan.
         </p>
       )}
 
       {cuentaId && (
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <h3 className="text-sm font-semibold text-slate-800">
-            Centros habilitados para la fecha
-          </h3>
+        <div className="space-y-4 rounded-none border border-slate-200 border-l-4 border-l-[#7d0b14] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="border-b border-slate-200 pb-3">
+            <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-slate-800">
+              Centros habilitados para la fecha
+            </h3>
+          </div>
           {cargandoDimensiones ? (
-            <p role="status" className="mt-3 text-xs text-slate-500">
+            <p role="status" className="text-xs text-slate-500">
               Consultando dimensiones…
             </p>
           ) : dimensiones ? (
             <>
-              <p className="mt-2 text-xs text-slate-600">
-                Cuenta {dimensiones.codigo_cuenta} ·{' '}
+              <p className="border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-700">
+                Cuenta{' '}
+                <span className="font-mono font-semibold tabular-nums text-slate-900">
+                  {dimensiones.codigo_cuenta}
+                </span>{' '}
+                ·{' '}
                 {dimensiones.requiere_centro
                   ? 'requiere centro'
                   : 'centro opcional'}
               </p>
-              <ul className="mt-4 divide-y divide-slate-100">
+              <ul className="divide-y divide-slate-200 border border-slate-200 bg-white">
                 {centrosActivos.map((centro) => {
                   const habilitado = dimensiones.centros_habilitados.includes(
                     centro.codigo_centro,
@@ -361,16 +370,16 @@ function ContenidoHabilitaciones({
                   return (
                     <li
                       key={centro.codigo_centro}
-                      className="flex items-center justify-between gap-3 py-3"
+                      className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#7d0b14]/[0.03]"
                     >
-                      <span className="text-sm text-slate-700">
-                        <span className="font-mono font-semibold">
+                      <span className="text-xs text-slate-800">
+                        <span className="font-mono font-semibold tabular-nums text-slate-900">
                           {centro.codigo_centro}
                         </span>{' '}
                         · {centro.nombre_centro}
                       </span>
                       {habilitado ? (
-                        <span className="text-xs font-semibold text-emerald-700">
+                        <span className="rounded-none border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
                           Habilitado
                         </span>
                       ) : (
@@ -380,7 +389,7 @@ function ContenidoHabilitaciones({
                           onClick={() =>
                             void habilitarCentro(centro.codigo_centro)
                           }
-                          className="rounded-md bg-[#7d0b14] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                          className="rounded-none bg-[#7d0b14] px-4 py-1.5 text-xs font-semibold tracking-wide text-white hover:bg-[#5e080f] disabled:opacity-50"
                         >
                           {enviandoCodigo === centro.codigo_centro
                             ? 'Habilitando…'
@@ -392,14 +401,14 @@ function ContenidoHabilitaciones({
                 })}
               </ul>
               {centrosActivos.length === 0 && (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
                   No hay centros activos para esta empresa.
                 </p>
               )}
             </>
           ) : (
             !error && (
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
                 Selecciona una fecha de operación válida para consultar las
                 dimensiones.
               </p>
