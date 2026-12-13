@@ -244,7 +244,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description Modifica nombre, padre o vigencia de una cuenta activa de 01C. Mantiene el código, la referencia PCGE y el estado. La baja conserva su flujo independiente. */
+        patch: operations["modificar_cuenta_plan"];
         trace?: never;
     };
     "/api/v1/empresas/{codigo_empresa}/planes/{id_plan}/presupuestos/": {
@@ -544,6 +545,15 @@ export interface components {
             rol_usuario: components["schemas"]["RolUsuarioEnum"];
             /** @default A */
             estado_registro: components["schemas"]["EstadoRegistroEnum"];
+        };
+        PatchedEditarCuentaRequest: {
+            nombre_cuenta?: string;
+            /** Format: uuid */
+            id_cuenta_padre?: string | null;
+            /** Format: date */
+            fecha_inicio?: string;
+            /** Format: date */
+            fecha_fin?: string | null;
         };
         PatchedEditarTechoRequest: {
             /** Format: decimal */
@@ -1917,6 +1927,80 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuentaConsulta"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorPortal"];
+                };
+            };
+        };
+    };
+    modificar_cuenta_plan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRFToken": string;
+                "X-Empresa-ID"?: string;
+            };
+            path: {
+                codigo_empresa: string;
+                id_cuenta: string;
+                id_plan: string;
+            };
+            cookie: {
+                sessionid: string;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEditarCuentaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEditarCuentaRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEditarCuentaRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {

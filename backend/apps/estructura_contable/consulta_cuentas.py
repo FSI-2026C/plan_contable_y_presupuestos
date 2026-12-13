@@ -1,22 +1,28 @@
 """Consulta paginada de cuentas dentro de la empresa y el plan autorizados."""
 
+from django.core.exceptions import ValidationError as ErrorValidacionDominio
 from django.core.paginator import EmptyPage, Paginator
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.response import Response
 
 from apps.portal_comun import sesiones
 from apps.portal_comun.serializers import ErrorPortalSerializer
 from apps.portal_comun.views import (
+    CABECERA_CSRF,
     COOKIE_SESION,
     ErrorPortal,
     PortalView,
     comprobar_empresa,
 )
 
+from .cuentas import modificar_cuenta
 from .models import CuentaContable, PlanContable
+from .serializers import EntradaEstrictaSerializer
 
 PARAMETROS_CUENTA = [
     COOKIE_SESION,
@@ -87,6 +93,13 @@ class CuentaConsultaSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class EditarCuentaSerializer(EntradaEstrictaSerializer):
+    nombre_cuenta = serializers.CharField(max_length=150, required=False)
+    id_cuenta_padre = serializers.UUIDField(required=False, allow_null=True)
+    fecha_inicio = serializers.DateField(required=False)
+    fecha_fin = serializers.DateField(required=False, allow_null=True)
+
+
 class PaginaCuentasSerializer(serializers.Serializer):
     total = serializers.IntegerField(min_value=0)
     pagina = serializers.IntegerField(min_value=1)
@@ -96,12 +109,16 @@ class PaginaCuentasSerializer(serializers.Serializer):
 
 
 class ConsultaCuentasBaseView(PortalView):
-    def _cuentas_autorizadas(self, request, codigo_empresa, id_plan):
+    def _usuario_autorizado(self, request, codigo_empresa):
         usuario = sesiones.usuario_de_sesion(request)
         if usuario is None:
             raise ErrorPortal(401, "SESION_REQUERIDA", "Inicie sesion para continuar.")
 
         comprobar_empresa(request, usuario, codigo_empresa)
+        return usuario
+
+    def _cuentas_autorizadas(self, request, codigo_empresa, id_plan):
+        self._usuario_autorizado(request, codigo_empresa)
         plan = get_object_or_404(
             PlanContable, pk=id_plan, codigo_empresa=codigo_empresa
         )
@@ -176,4 +193,37 @@ class CuentaPlanView(ConsultaCuentasBaseView):
     def get(self, request, codigo_empresa, id_plan, id_cuenta):
         consulta = self._cuentas_autorizadas(request, codigo_empresa, id_plan)
         cuenta = get_object_or_404(consulta, pk=id_cuenta)
+        return Response(CuentaConsultaSerializer(cuenta).data)
+
+    @extend_schema(
+        operation_id="modificar_cuenta_plan",
+        tags=["estructura_contable"],
+        description=(
+            "Modifica nombre, padre o vigencia de una cuenta activa de 01C. "
+            "Mantiene el código, la referencia PCGE y el estado. "
+            "La baja conserva su flujo independiente."
+        ),
+        parameters=[*PARAMETROS_CUENTA, CABECERA_CSRF],
+        request=EditarCuentaSerializer,
+        responses={200: CuentaConsultaSerializer, **ERRORES_CONSULTA},
+    )
+    def patch(self, request, codigo_empresa, id_plan, id_cuenta):
+        usuario = self._usuario_autorizado(request, codigo_empresa)
+        SessionAuthentication().enforce_csrf(request)
+        entrada = EditarCuentaSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+
+        try:
+            cuenta = modificar_cuenta(
+                codigo_empresa=codigo_empresa,
+                id_plan=id_plan,
+                id_cuenta=id_cuenta,
+                codigo_usuario=usuario.codigo_usuario,
+                cambios=entrada.validated_data,
+            )
+        except CuentaContable.DoesNotExist as error:
+            raise Http404 from error
+        except ErrorValidacionDominio as error:
+            raise serializers.ValidationError(error.message_dict) from error
+
         return Response(CuentaConsultaSerializer(cuenta).data)

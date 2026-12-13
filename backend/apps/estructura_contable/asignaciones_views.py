@@ -19,6 +19,7 @@ from .presupuestos import (
     PARAMETROS_PRESUPUESTO,
     PresupuestoBaseView,
 )
+from .serializers import EntradaEstrictaSerializer
 
 
 class ImporteExactoField(serializers.DecimalField):
@@ -32,17 +33,6 @@ class ImporteExactoField(serializers.DecimalField):
             raise serializers.ValidationError(
                 "Envie el importe como texto decimal, por ejemplo '100.00'."
             )
-        return super().to_internal_value(data)
-
-
-class EntradaEstrictaSerializer(serializers.Serializer):
-    def to_internal_value(self, data):
-        if isinstance(data, dict):
-            desconocidos = data.keys() - self.fields.keys()
-            if desconocidos:
-                raise serializers.ValidationError(
-                    dict.fromkeys(sorted(desconocidos), "Campo no permitido.")
-                )
         return super().to_internal_value(data)
 
 

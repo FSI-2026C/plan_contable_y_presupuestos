@@ -9,8 +9,13 @@ from django.db import IntegrityError, connections, transaction
 from django.test import TestCase, TransactionTestCase
 from django.utils.timezone import localdate
 
-from apps.estructura_contable.cuentas import crear_cuenta
-from apps.estructura_contable.models import CuentaContable, NodoPcge, PlanContable
+from apps.estructura_contable.cuentas import crear_cuenta, modificar_cuenta
+from apps.estructura_contable.models import (
+    CuentaContable,
+    EventoAuditoria,
+    NodoPcge,
+    PlanContable,
+)
 
 
 def preparar_plan(codigo_empresa="EMP-CUENTA"):
@@ -143,3 +148,40 @@ class AltaCuentaConcurrenciaTests(TransactionTestCase):
             resultados = list(ejecutor.map(lambda _: crear(), range(2)))
         self.assertCountEqual(resultados, ["creada", "duplicada"])
         self.assertEqual(CuentaContable.objects.count(), 1)
+
+
+class EdicionCuentaConcurrenciaTests(TransactionTestCase):
+    def test_ediciones_parciales_simultaneas_conservan_ambos_cambios(self):
+        plan = preparar_plan()
+        NodoPcge.objects.create(codigo_pcge="6211", descripcion="Sueldos")
+        cuenta = crear_cuenta(**datos_cuenta(plan))
+        limite = plan.fecha_inicio + timedelta(days=30)
+        barrera = Barrier(2)
+
+        def editar(cambios):
+            connections.close_all()
+            try:
+                barrera.wait(timeout=10)
+                modificar_cuenta(
+                    codigo_empresa=plan.codigo_empresa,
+                    id_plan=plan.pk,
+                    id_cuenta=cuenta.pk,
+                    codigo_usuario="USR-01",
+                    cambios=cambios,
+                )
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as ejecutor:
+            list(
+                ejecutor.map(
+                    editar, [{"nombre_cuenta": "Nómina"}, {"fecha_fin": limite}]
+                )
+            )
+
+        cuenta.refresh_from_db()
+        self.assertEqual(cuenta.nombre_cuenta, "Nómina")
+        self.assertEqual(cuenta.fecha_fin, limite)
+        self.assertEqual(
+            EventoAuditoria.objects.filter(identificador_registro=cuenta.pk).count(), 2
+        )
