@@ -21,7 +21,7 @@ from apps.portal_comun.views import (
     error_portal,
 )
 
-from . import monedas
+from . import auditoria, monedas
 from .models import (
     ESTADOS_PRESUPUESTO,
     PRESUPUESTO_PLAN_ANIO_VERSION_UNICO,
@@ -93,6 +93,20 @@ class FiltroPresupuestosSerializer(serializers.Serializer):
     estado_presupuesto = serializers.ChoiceField(
         choices=ESTADOS_PRESUPUESTO, required=False
     )
+
+
+class MotivoAnulacionSerializer(serializers.Serializer):
+    motivo = serializers.CharField(max_length=2000, trim_whitespace=True)
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict):
+            raise serializers.ValidationError("Envíe un objeto JSON.")
+        campos_invalidos = data.keys() - set(self.fields)
+        if campos_invalidos:
+            raise serializers.ValidationError(
+                dict.fromkeys(sorted(campos_invalidos), "Campo no permitido.")
+            )
+        return super().to_internal_value(data)
 
 
 class PresupuestoSerializer(serializers.ModelSerializer):
@@ -222,6 +236,9 @@ class PresupuestosPlanView(PresupuestoBaseView):
     )
     def post(self, request, codigo_empresa, id_plan):
         SessionAuthentication().enforce_csrf(request)
+        usuario = sesiones.usuario_de_sesion(request)
+        if usuario is None:
+            raise ErrorPortal(401, "SESION_REQUERIDA", "Inicie sesión para continuar.")
         plan = self._resolver_plan(
             request, codigo_empresa, id_plan, exigir_vigente=True
         )
@@ -239,6 +256,19 @@ class PresupuestosPlanView(PresupuestoBaseView):
                 version=datos["version"],
                 codigo_moneda=moneda.codigo_moneda,
                 estado_presupuesto="BOR",
+            )
+            auditoria.registrar_evento(
+                entidad="PRESUPUESTO",
+                identificador=presupuesto.pk,
+                accion="CREAR",
+                codigo_usuario=usuario.codigo_usuario,
+                cambios={
+                    "id_plan": str(plan.pk),
+                    "codigo_presupuesto": presupuesto.codigo_presupuesto,
+                    "anio": presupuesto.anio,
+                    "version": presupuesto.version,
+                    "estado_presupuesto": presupuesto.estado_presupuesto,
+                },
             )
 
         return Response(PresupuestoSerializer(presupuesto).data, status=201)
@@ -259,3 +289,104 @@ class PresupuestoPlanView(PresupuestoBaseView):
             plan=plan,
         )
         return Response(PresupuestoSerializer(presupuesto).data)
+
+
+class TransicionPresupuestoView(PresupuestoBaseView):
+    serializer_class = PresupuestoSerializer
+
+    def _actor(self, request, codigo_empresa):
+        usuario = sesiones.usuario_de_sesion(request)
+        if usuario is None:
+            raise ErrorPortal(401, "SESION_REQUERIDA", "Inicie sesión para continuar.")
+        if usuario.rol_usuario not in {"ADM", "USR"}:
+            raise ErrorPortal(
+                403, "ROL_NO_AUTORIZADO", "El rol no puede modificar el presupuesto."
+            )
+        comprobar_empresa(request, usuario, codigo_empresa)
+        return usuario.codigo_usuario
+
+    def handle_exception(self, exc):
+        from django.core.exceptions import ValidationError as ErrorValidacionDominio
+
+        from .asignaciones import ErrorAsignacion
+
+        if isinstance(exc, ErrorAsignacion):
+            return error_portal(exc.estado, exc.codigo, exc.mensaje)
+        if isinstance(exc, ErrorValidacionDominio):
+            campos = (
+                exc.message_dict
+                if hasattr(exc, "message_dict")
+                else {"detalle": exc.messages}
+            )
+            return error_portal(
+                400, "SOLICITUD_INVALIDA", "Revise la solicitud.", campos
+            )
+        return super().handle_exception(exc)
+
+    def _transicionar(
+        self, request, codigo_empresa, id_plan, id_presupuesto, *, anular
+    ):
+        from . import transiciones_presupuesto
+
+        actor = self._actor(request, codigo_empresa)
+        SessionAuthentication().enforce_csrf(request)
+        plan = self._resolver_plan(request, codigo_empresa, id_plan)
+        if anular:
+            entrada = MotivoAnulacionSerializer(data=request.data)
+            entrada.is_valid(raise_exception=True)
+            presupuesto = transiciones_presupuesto.anular_presupuesto(
+                codigo_empresa=codigo_empresa,
+                id_plan=plan.pk,
+                id_presupuesto=id_presupuesto,
+                codigo_usuario=actor,
+                **entrada.validated_data,
+            )
+        else:
+            if request.data not in ({}, None):
+                raise serializers.ValidationError(
+                    {"detalle": "La aprobación no admite campos en la solicitud."}
+                )
+            presupuesto = transiciones_presupuesto.aprobar_presupuesto(
+                codigo_empresa=codigo_empresa,
+                id_plan=plan.pk,
+                id_presupuesto=id_presupuesto,
+                codigo_usuario=actor,
+            )
+        presupuesto = Presupuesto.objects.select_related("plan").get(pk=presupuesto.pk)
+        return Response(PresupuestoSerializer(presupuesto).data)
+
+
+class AprobarPresupuestoView(TransicionPresupuestoView):
+    @extend_schema(
+        operation_id="aprobar_presupuesto",
+        tags=["estructura_contable"],
+        description=(
+            "Aprueba un BOR después de revalidar techos y asignaciones bajo "
+            "bloqueo transaccional."
+        ),
+        parameters=PARAMETROS_ESCRITURA_PRESUPUESTO,
+        request=None,
+        responses={200: PresupuestoSerializer, **ERRORES_ESCRITURA_PRESUPUESTO},
+    )
+    def post(self, request, codigo_empresa, id_plan, id_presupuesto):
+        return self._transicionar(
+            request, codigo_empresa, id_plan, id_presupuesto, anular=False
+        )
+
+
+class AnularPresupuestoView(TransicionPresupuestoView):
+    @extend_schema(
+        operation_id="anular_presupuesto",
+        tags=["estructura_contable"],
+        description=(
+            "Anula un APR con motivo obligatorio y conserva actor, instante y "
+            "motivo en auditoría."
+        ),
+        parameters=PARAMETROS_ESCRITURA_PRESUPUESTO,
+        request=MotivoAnulacionSerializer,
+        responses={200: PresupuestoSerializer, **ERRORES_ESCRITURA_PRESUPUESTO},
+    )
+    def post(self, request, codigo_empresa, id_plan, id_presupuesto):
+        return self._transicionar(
+            request, codigo_empresa, id_plan, id_presupuesto, anular=True
+        )

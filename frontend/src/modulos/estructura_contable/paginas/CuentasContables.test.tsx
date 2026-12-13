@@ -14,6 +14,7 @@ vi.mock('../api/cuentas', () => ({
   consultarCuentaPlan: vi.fn(),
   listarCatalogoPcge: vi.fn(),
   crearCuentaPlan: vi.fn(),
+  modificarCuentaPlan: vi.fn(),
 }));
 
 const cuentaEjemplo: apiCuentas.CuentaConsulta = {
@@ -36,7 +37,7 @@ const cuentaEjemplo: apiCuentas.CuentaConsulta = {
   estado_registro: 'A',
 };
 
-describe('Catálogo y consulta de cuentas (HU03.2)', () => {
+describe('Catálogo y edición de cuentas (HU03.2, HU04.3)', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(apiCuentas.listarCatalogoPcge).mockResolvedValue({
@@ -258,6 +259,119 @@ describe('Catálogo y consulta de cuentas (HU03.2)', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Cuenta 6211002 registrada correctamente.',
     );
+  });
+
+  it('edita solo nombre, padre y vigencia y conserva los campos inmutables', async () => {
+    const padre = {
+      ...cuentaEjemplo,
+      id_cuenta: '44444444-4444-4444-4444-444444444444',
+      codigo_cuenta: '621',
+      nombre_cuenta: 'Gastos por naturaleza',
+      imputable: false,
+    };
+    vi.mocked(apiCuentas.listarCuentasPlan).mockImplementation(
+      async (_empresa, _plan, filtros) => ({
+        exito: true,
+        pagina: {
+          total: filtros?.imputable === false ? 1 : 2,
+          pagina: filtros?.pagina ?? 1,
+          tamano_pagina: filtros?.tamano_pagina ?? 25,
+          total_paginas: 1,
+          resultados: filtros?.imputable === false ? [padre] : [cuentaEjemplo],
+        },
+      }),
+    );
+    vi.mocked(apiCuentas.modificarCuentaPlan).mockResolvedValue({
+      exito: true,
+      cuenta: {
+        ...cuentaEjemplo,
+        id_cuenta_padre: padre.id_cuenta,
+        codigo_cuenta_padre: padre.codigo_cuenta,
+        nombre_cuenta: 'Sueldos administrativos',
+        fecha_inicio: '2026-02-01',
+        fecha_fin: '2026-12-31',
+      },
+    });
+
+    render(
+      <CuentasContables
+        codigoEmpresa="EMP-DEMO"
+        razonSocial="Empresa Demo S.A.C."
+        idPlan={cuentaEjemplo.id_plan}
+        codigoPlan="GENERAL"
+      />,
+    );
+
+    await screen.findByText('Sueldos y salarios administrativos');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Editar' })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Cuenta padre')).toBeEnabled(),
+    );
+    fireEvent.change(
+      screen.getByLabelText('Nombre de cuenta', {
+        selector: '#nombre-cuenta-editar',
+      }),
+      { target: { value: 'Sueldos administrativos' } },
+    );
+    fireEvent.change(screen.getByLabelText('Cuenta padre'), {
+      target: { value: padre.id_cuenta },
+    });
+    fireEvent.change(screen.getByLabelText('Inicio de vigencia'), {
+      target: { value: '2026-02-01' },
+    });
+    fireEvent.change(screen.getByLabelText('Fin de vigencia'), {
+      target: { value: '2026-12-31' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Cuenta 6211001 actualizada correctamente.',
+    );
+    expect(apiCuentas.modificarCuentaPlan).toHaveBeenCalledWith(
+      'EMP-DEMO',
+      cuentaEjemplo.id_plan,
+      cuentaEjemplo.id_cuenta,
+      {
+        nombre_cuenta: 'Sueldos administrativos',
+        id_cuenta_padre: padre.id_cuenta,
+        fecha_inicio: '2026-02-01',
+        fecha_fin: '2026-12-31',
+      },
+    );
+  });
+
+  it('muestra el conflicto de edición y conserva el formulario abierto', async () => {
+    vi.mocked(apiCuentas.modificarCuentaPlan).mockResolvedValue({
+      exito: false,
+      mensaje: 'La cuenta tiene movimientos y no puede modificarse.',
+    });
+
+    render(
+      <CuentasContables
+        codigoEmpresa="EMP-DEMO"
+        razonSocial="Empresa Demo S.A.C."
+        idPlan={cuentaEjemplo.id_plan}
+        codigoPlan="GENERAL"
+      />,
+    );
+
+    await screen.findByText('Sueldos y salarios administrativos');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Editar' })).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La cuenta tiene movimientos y no puede modificarse.',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Guardar cambios' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('ofrece el alta a usuarios contables sin exigir rol ADM', async () => {
