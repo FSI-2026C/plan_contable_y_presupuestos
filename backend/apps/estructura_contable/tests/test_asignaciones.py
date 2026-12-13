@@ -185,11 +185,23 @@ class AsignacionServicioTests(TestCase):
         self.assertEqual(self.presupuesto.estado_presupuesto, "BOR")
         self.assertFalse(EventoAuditoria.objects.exists())
 
-    def test_no_anula_borrador_sin_motivo_ni_crea_evento(self):
+    def test_no_anula_borrador_ni_crea_evento(self):
+        with self.assertRaises(asignaciones.ErrorAsignacion) as error:
+            transiciones_presupuesto.anular_presupuesto(
+                **contexto(self.plan, self.presupuesto), motivo="Motivo de prueba"
+            )
+        self.assertEqual(error.exception.codigo, "TRANSICION_NO_PERMITIDA")
+        self.assertFalse(EventoAuditoria.objects.exists())
+
+    def test_anulacion_exige_motivo_y_no_altera_aprobado(self):
+        self.presupuesto.estado_presupuesto = "APR"
+        self.presupuesto.save(update_fields=["estado_presupuesto"])
         with self.assertRaises(ValidationError):
             transiciones_presupuesto.anular_presupuesto(
                 **contexto(self.plan, self.presupuesto), motivo="  "
             )
+        self.presupuesto.refresh_from_db()
+        self.assertEqual(self.presupuesto.estado_presupuesto, "APR")
         self.assertFalse(EventoAuditoria.objects.exists())
 
     def test_suma_exacta_reemplazo_y_reintento_sin_duplicados(self):
