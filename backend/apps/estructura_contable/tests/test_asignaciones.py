@@ -264,6 +264,25 @@ class AsignacionServicioTests(TestCase):
         with self.assertRaises(ValidationError):
             self.guardar("1.00", mes=3)
 
+    def test_rechaza_centro_ajeno_y_cuenta_sin_habilitacion(self):
+        cuenta_sin_habilitacion = self.cuentas[1]
+        HabilitacionCuentaCentro.objects.filter(
+            cuenta=cuenta_sin_habilitacion,
+            codigo_centro="ADM",
+        ).delete()
+
+        with self.assertRaises(ValidationError):
+            self.guardar("1.00", cuenta=cuenta_sin_habilitacion)
+
+        self.techo.codigo_centro = "OTRO"
+        self.techo.save(update_fields=["codigo_centro"])
+
+        with self.assertRaises(ValidationError):
+            self.guardar("1.00")
+
+        self.assertEqual(AsignacionMensual.objects.count(), 0)
+        self.assertEqual(EventoAuditoria.objects.count(), 0)
+
     def test_meses_extremos_y_valores_invalidos(self):
         self.guardar("0.00", mes=1)
         self.guardar("0.00", mes=12)
@@ -561,10 +580,13 @@ class AsignacionConcurrenciaTests(TransactionTestCase):
             return list(ejecutor.map(ejecutar, operaciones))
 
     def guardar(self, mes, importe="60.00"):
+        return self.guardar_cuenta(self.cuentas[0], mes, importe)
+
+    def guardar_cuenta(self, cuenta, mes, importe="60.00"):
         fila, _ = asignaciones.guardar_asignacion(
             **contexto(self.plan, self.presupuesto),
             id_techo=self.techo.pk,
-            id_cuenta=self.cuentas[0].pk,
+            id_cuenta=cuenta.pk,
             mes=mes,
             importe=Decimal(importe),
         )
@@ -580,6 +602,20 @@ class AsignacionConcurrenciaTests(TransactionTestCase):
             .total_asignado,
             Decimal("60.00"),
         )
+
+    def test_dos_cuentas_editadas_en_paralelo_respetan_el_techo(self):
+        resultados = self.carrera(
+            [
+                lambda: self.guardar_cuenta(self.cuentas[0], 1),
+                lambda: self.guardar_cuenta(self.cuentas[1], 1),
+            ]
+        )
+
+        self.assertEqual(resultados.count("TECHO_EXCEDIDO"), 1)
+        self.assertEqual(AsignacionMensual.objects.count(), 1)
+        techo = asignaciones.techos_con_totales(self.presupuesto).get(pk=self.techo.pk)
+        self.assertEqual(techo.total_asignado, Decimal("60.00"))
+        self.assertLessEqual(techo.total_asignado, techo.importe_anual)
 
     def test_dos_put_iguales_no_duplican_importe_fila_ni_evento(self):
         resultados = self.carrera([lambda: self.guardar(1), lambda: self.guardar(1)])
