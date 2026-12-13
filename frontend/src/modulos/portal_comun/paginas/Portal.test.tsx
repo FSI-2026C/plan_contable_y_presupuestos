@@ -27,6 +27,13 @@ vi.mock('../../estructura_contable/api/estado', () => ({
   consultarEstado: vi.fn().mockResolvedValue({ estado: 'disponible' }),
 }));
 
+vi.mock('../../estructura_contable/api/centrosCosto', () => ({
+  listarCentrosCosto: vi.fn().mockResolvedValue({ exito: true, datos: [] }),
+  consultarCentroCosto: vi.fn(),
+  crearCentroCosto: vi.fn(),
+  actualizarCentroCosto: vi.fn(),
+}));
+
 describe('Portal común y acceso a los módulos (HU01.2)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
