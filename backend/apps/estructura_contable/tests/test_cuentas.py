@@ -58,7 +58,14 @@ class AltaCuentaTests(TestCase):
         self.assertEqual(CuentaContable.objects.count(), 1)
 
     def test_codigo_de_texto_hasta_24_digitos_y_prefijo_compatible(self):
-        for codigo in ("", "6211ABC", "6311001", "6211" + "0" * 21, 6211001):
+        for codigo in (
+            "",
+            "6211ABC",
+            "6311001",
+            "6211" + "0" * 21,
+            "6211" + "0" * 20 + "1",
+            6211001,
+        ):
             with self.subTest(codigo=codigo), self.assertRaises(ValidationError):
                 crear_cuenta(**datos_cuenta(self.plan, codigo_cuenta=codigo))
         cuenta = crear_cuenta(
@@ -86,6 +93,19 @@ class AltaCuentaTests(TestCase):
                 crear_cuenta(**datos_cuenta(self.plan, **cambio))
         self.assertEqual(CuentaContable.objects.count(), 0)
 
+    def test_rechaza_vigencia_de_cuenta_fuera_del_plan_o_invertida(self):
+        self.plan.fecha_fin = date(2026, 12, 31)
+        self.plan.save(update_fields=["fecha_fin"])
+        invalidos = (
+            {"fecha_inicio": self.plan.fecha_inicio - timedelta(days=1)},
+            {"fecha_fin": self.plan.fecha_fin + timedelta(days=1)},
+            {"fecha_inicio": date(2026, 6, 1), "fecha_fin": date(2026, 5, 31)},
+        )
+        for cambio in invalidos:
+            with self.subTest(cambio=cambio), self.assertRaises(ValidationError):
+                crear_cuenta(**datos_cuenta(self.plan, **cambio))
+        self.assertEqual(CuentaContable.objects.count(), 0)
+
     def test_no_permite_imputar_directamente_la_base_pcge(self):
         with self.assertRaises(ValidationError):
             crear_cuenta(**datos_cuenta(self.plan, codigo_cuenta="6211"))
@@ -103,6 +123,47 @@ class AltaCuentaTests(TestCase):
             crear_cuenta(
                 **datos_cuenta(self.plan, codigo_cuenta="6211002", id_padre=hija.pk)
             )
+
+    def test_padre_debe_ser_activo_y_cubrir_vigencia_de_hija(self):
+        padre = crear_cuenta(
+            **datos_cuenta(
+                self.plan,
+                codigo_cuenta="6211",
+                imputable=False,
+                fecha_fin=date(2026, 6, 30),
+            )
+        )
+        with self.assertRaises(ValidationError):
+            crear_cuenta(
+                **datos_cuenta(
+                    self.plan,
+                    codigo_cuenta="6211002",
+                    id_padre=padre.pk,
+                    fecha_inicio=date(2026, 7, 1),
+                )
+            )
+
+        CuentaContable.objects.filter(pk=padre.pk).update(estado_registro="I")
+        with self.assertRaises(ValidationError):
+            crear_cuenta(
+                **datos_cuenta(self.plan, codigo_cuenta="6211003", id_padre=padre.pk)
+            )
+
+    def test_cuenta_agrupadora_no_admite_centro_ni_presupuesto(self):
+        for cambio in (
+            {"requiere_centro": True},
+            {"presupuestable": True},
+        ):
+            with self.subTest(cambio=cambio), self.assertRaises(ValidationError):
+                crear_cuenta(
+                    **datos_cuenta(
+                        self.plan,
+                        codigo_cuenta="6211",
+                        imputable=False,
+                        **cambio,
+                    )
+                )
+        self.assertEqual(CuentaContable.objects.count(), 0)
 
     def test_plan_inactivo_o_vencido_no_admite_altas(self):
         for cambios in (
