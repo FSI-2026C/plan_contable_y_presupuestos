@@ -184,3 +184,23 @@ El techo no puede quedar por debajo de la suma asignada. Los servicios bloquean 
 Los totales `total_asignado` y `saldo_disponible` se calculan con decimales en el servidor. Las lecturas conservan presupuestos APR/ANU y referencias inactivas; no autorizan nuevas escrituras. No se exponen endpoints de aprobacion ni se valida ejecucion real de II en esta entrega. Max integra #42 con este contrato y Joaquin verifica #43; Sharon conserva #44.
 
 El [contrato interno aprobado](../integracion/contrato-interno-01c.md) documenta las tablas reales, el mecanismo `auditoria.registrar_evento` y los pendientes externos de TT02/TT03.
+
+## Modificación local de cuentas (HU04.1)
+
+`PATCH /api/v1/empresas/{codigo_empresa}/planes/{id_plan}/cuentas/{id_cuenta}/`
+permite editar `nombre_cuenta`, `id_cuenta_padre`, `fecha_inicio` y
+`fecha_fin`. Se requiere una sesión asignada a la empresa y CSRF. Enviar
+`null` permite quitar el padre o dejar la fecha final abierta, si la
+vigencia resultante es válida. El código, el PCGE, el plan y el estado se
+conservan. El contrato se publica en OpenAPI como `modificar_cuenta_plan`.
+
+La operación bloquea el plan antes de la cuenta y verifica la vigencia
+dentro del plan y del padre, la pertenencia, la ausencia de ciclos y las
+fechas de las cuentas hijas. Registra actor y diferencias en
+`F1T_AUDITORIA` dentro de la misma transacción. Repetir una edición sin
+cambios conserva un solo evento.
+
+Las pruebas con PostgreSQL cubren ediciones simultáneas, código y estado
+inmutables, ciclos, padre ajeno, consulta de históricos y rechazo de
+`DELETE`. La comprobación de uso histórico y la indisponibilidad de II al
+solicitar una baja se verifican cuando esté disponible HU04.2.

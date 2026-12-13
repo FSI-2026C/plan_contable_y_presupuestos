@@ -11,7 +11,12 @@ from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from apps.estructura_contable.models import CuentaContable, NodoPcge, PlanContable
+from apps.estructura_contable.models import (
+    CuentaContable,
+    EventoAuditoria,
+    NodoPcge,
+    PlanContable,
+)
 from apps.portal_comun.models import (
     AsignacionEmpresa,
     EmpresaComun,
@@ -431,3 +436,75 @@ class ConsultaCuentasApiTests(TestCase):
         self.assertFalse(
             CuentaContable.objects.filter(codigo_cuenta="6211096").exists()
         )
+
+    def editar_cuenta(self, cambios, ruta=None):
+        return self.cliente.patch(
+            ruta or self.detalle,
+            cambios,
+            content_type="application/json",
+            headers={"X-CSRFToken": self.cliente.cookies["csrftoken"].value},
+        )
+
+    def test_edicion_conserva_el_codigo_y_audita_solo_los_cambios(self):
+        self.assertEqual(self.cliente.patch(self.detalle).status_code, 403)
+        self.assertEqual(
+            self.editar_cuenta({"codigo_cuenta": "6211010"}).status_code, 400
+        )
+        self.assertEqual(self.editar_cuenta({"estado_registro": "I"}).status_code, 400)
+
+        for intento in range(2):
+            with self.subTest(intento=intento):
+                respuesta = self.editar_cuenta({"nombre_cuenta": "Nómina"})
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertEqual(respuesta.json()["codigo_cuenta"], "6211001")
+
+        evento = EventoAuditoria.objects.get(identificador_registro=self.cuenta.pk)
+        self.assertEqual(evento.codigo_usuario, "analista")
+        self.assertEqual(evento.accion, "ACTUALIZAR")
+        self.assertEqual(
+            evento.cambios,
+            {"nombre_cuenta": {"anterior": "Sueldos de ventas", "nuevo": "Nómina"}},
+        )
+
+    def test_edicion_rechaza_ciclos_padres_ajenos_y_fechas_invalidas(self):
+        padre_ajeno = self.crear_cuenta(
+            self.otro_plan, "6211", "Padre externo", imputable=False
+        )
+        ruta_padre = reverse(
+            "plan-cuenta", args=["EMP-01", self.plan.pk, self.padre.pk]
+        )
+
+        for ruta, cambios, campo in (
+            (self.detalle, {"id_cuenta_padre": str(padre_ajeno.pk)}, "id_cuenta_padre"),
+            (ruta_padre, {"id_cuenta_padre": str(self.cuenta.pk)}, "id_cuenta_padre"),
+            (ruta_padre, {"fecha_fin": "2026-03-01"}, "fecha_fin"),
+            (self.detalle, {"fecha_fin": "2025-12-31"}, "fecha_fin"),
+        ):
+            with self.subTest(cambios=cambios):
+                respuesta = self.editar_cuenta(cambios, ruta)
+                self.assertEqual(respuesta.status_code, 400)
+                self.assertIn(campo, respuesta.json()["error"]["campos"])
+
+        self.assertFalse(EventoAuditoria.objects.exists())
+
+    def test_edicion_y_delete_conservan_historial_y_aislamiento(self):
+        detalle_inactivo = reverse(
+            "plan-cuenta", args=["EMP-01", self.plan.pk, self.inactiva.pk]
+        )
+        detalle_ajeno = reverse(
+            "plan-cuenta", args=["EMP-02", self.otro_plan.pk, self.ajena.pk]
+        )
+        self.assertEqual(
+            self.editar_cuenta({"nombre_cuenta": "Cambio"}, detalle_ajeno).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.editar_cuenta(
+                {"nombre_cuenta": "Cambio"}, detalle_inactivo
+            ).status_code,
+            400,
+        )
+        self.assertEqual(self.cliente.delete(detalle_inactivo).status_code, 405)
+        respuesta = self.cliente.get(detalle_inactivo)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json()["estado_registro"], "I")

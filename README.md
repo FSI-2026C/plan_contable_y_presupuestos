@@ -15,16 +15,16 @@
 
 ## Descripción del módulo
 
-El módulo I, **Estructura y planificación contable**, organiza el plan de cuentas por empresa y la formulación de presupuestos. Proporciona referencias contables para que los demás módulos puedan registrar operaciones con cuentas válidas y comparar posteriormente lo presupuestado con la ejecución.
+El módulo I, **Estructura y planificación contable**, organiza el plan de cuentas por empresa y la formulación de presupuestos. Para la entrega del 13/12/2026, 01C tendrá su propia web con frontend, backend y PostgreSQL. La integración operativa con II/III queda como ampliación futura.
 
 El alcance esencial previsto comprende:
 
 - **Planes y cuentas:** mantener la jerarquía de cuentas, su naturaleza, vigencia e imputabilidad, es decir, si permiten registrar movimientos.
-- **Centros de costo:** administrar y consultar los centros utilizados para distribuir los gastos, conforme al acuerdo sobre su maestro compartido.
+- **Centros de costo:** administrar y consultar los centros por empresa utilizados para distribuir los gastos.
 - **Presupuestos:** distribuir gastos por cuenta, centro y mes; aprobar o anular el presupuesto conservando su historial.
-- **Consulta de ejecución:** comparar presupuesto y ejecución a partir de la información publicada por el módulo II.
+- **Consulta de ejecución:** comparar presupuesto y ejecución con una entrada simulada explícitamente identificada, sin requerir el servicio real de II.
 
-En la integración de la tribu contable, el módulo II consume las referencias para validar sus asientos y el módulo III participa en tesorería y mantiene el catálogo de monedas. 01C define un portal común y los maestros compartidos de empresas, usuarios y centros. La [guía mínima de integración](documentacion/integracion/minimo-funcional.md) fija el recorrido y distingue las definiciones de 01C de las confirmaciones pendientes de II/III.
+El [alcance vigente de entrega](documentacion/integracion/README.md) conserva las implementaciones locales y retira la conciliación externa y las tarjetas separadas de pruebas adicionales. Las pruebas existentes y el CI se mantienen. Las guías de integración entre equipos quedan como antecedentes; no se exige adopción de II/III para completar el módulo propio.
 
 La [arquitectura completa](documentacion/arquitectura/Arquitectura_grupo_01C.pdf) desarrolla el alcance, las reglas y el plan de desarrollo. El proyecto utiliza Python con Django REST Framework, React con Vite y TypeScript, PostgreSQL y Tailwind CSS, organizados en un único repositorio.
 

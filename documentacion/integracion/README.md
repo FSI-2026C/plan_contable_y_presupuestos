@@ -1,4 +1,28 @@
-# Integración entre módulos
+# Alcance de entrega e integración
+
+## Decisión vigente de Sandra — 13/12/2026
+
+01C entrega su propia web con frontend, backend y PostgreSQL. La integración operativa con II/III y la conciliación con su base consolidada quedan fuera de esta entrega. Se mantienen el [modelo y contrato local](contrato-interno-01c.md), las migraciones y los tipos generados desde DRF. Utilizar Supabase como alojamiento PostgreSQL propio sería una decisión de despliegue distinta; no obliga a integrar otros módulos.
+
+| Se mantiene para la entrega | Queda fuera de esta entrega |
+| --- | --- |
+| Login, empresas, usuarios, permisos y selección de empresa/plan en 01C | Sesión compartida, redirección y aceptación en los backends de II/III |
+| Cuentas, edición/baja local, centros y habilitaciones | Comprobación remota de uso histórico y conciliación física con el integrador |
+| Presupuestos, techos, asignaciones y transiciones de aprobación/anulación | Recorrido real III → II → I, asientos ajenos y sus reintentos |
+| Consulta presupuesto/ejecución con una entrada simulada explícita | Adaptador real al motor contable de II y consulta real del catálogo de III |
+| Pruebas existentes, CI y comprobación básica de lo que se implementa | Tarjetas separadas de ampliación de pruebas para esta entrega |
+
+Las implementaciones locales pendientes conservan sus tareas y responsables: auditoría (#23), baja de cuentas (#28), interfaz de edición/baja (#29), habilitaciones (#35), aprobación/anulación y sus pantallas (#44–#46), entrada simulada de ejecución (#48) y consulta mensual (#49). Esta lista define el alcance conservado; no afirma que todas estén terminadas. El alta/edición de cuentas conserva código estable, empresa autorizada y validaciones locales. La baja conserva historial y referencias locales; no espera una llamada a II.
+
+La ampliación de pruebas en tarjetas separadas (#26, #30, #33, #39, #47, #50, #64 y #66) se retira de la entrega por decisión de Sandra. No se elimina código de pruebas ni se desactiva el CI. Los defectos funcionales o requisitos de implementación identificados allí se mantienen en sus tareas de implementación; la auditoría pendiente de cabeceras BOR de #39 se conserva en #44.
+
+La conciliación externa #60 y los acuerdos/escenarios externos #58 y #69–#72 no bloquean el cierre local. El avance documental de #110 se conserva como antecedente en su rama; no acredita migración ni publicación en Supabase. Las tarjetas retiradas se cierran como fuera de alcance, no como funcionalidad implementada.
+
+Los datos simulados deben identificarse como tales en la demostración. La consulta mensual debe distinguir presupuesto, ejecución simulada y diferencia calculada con decimales; no presentar una simulación como asiento o integración real. La prueba de ejemplo conserva S/1 000 presupuestados, S/100 de ejecución simulada y S/900 de diferencia.
+
+## Antecedentes de la propuesta entre módulos
+
+Los apartados siguientes conservan la propuesta anterior y sus evidencias. Los requisitos de integración externa que describen no son criterios de aceptación de la entrega vigente; prevalece la decisión anterior.
 
 **Decision vigente de 01C (13/12/2026):** Sandra aprueba el [contrato y modelo local](contrato-interno-01c.md). Este documento fija identificadores, reglas, tablas reales, auditoria y contratos internos; la adopcion externa y el mapeo consolidado siguen pendientes en las tareas indicadas. Las propuestas historicas de esta guia se interpretan con esa decision.
 
